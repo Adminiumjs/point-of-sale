@@ -41,7 +41,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+
+import { build } from "esbuild";
 
 type Theme = "light" | "dark";
 type Lang = "en-US" | "ar-EG" | "de-DE";
@@ -64,6 +67,25 @@ const PHONE_DARK = look("dark", 390);
 
 /** Tue 28 Jul 2026, 10:00 in San Francisco: the evening's times are all ahead. */
 const NOW = Date.parse("2026-07-28T17:00:00Z");
+
+/**
+ * The kit's own checks of a drawn page (`@adminiumjs/skin-kit/testing`'s `contractButtonProblems` and
+ * `rulesScreenProblems`), bundled for the browser and run on the page itself. Nothing on these pages makes a payment
+ * duty, so no contract button is drawn: the first check proves there is none in a slot or with a skin's class; the
+ * second refuses a slot inside a rules screen's main (every guest page is one).
+ */
+const KIT_CHECKS = (async () => {
+  const dist = dirname(createRequire(import.meta.url).resolve("@adminiumjs/skin-kit"));
+  const out = await build({
+    stdin: { contents: `export { contractButtonProblems, rulesScreenProblems } from ${JSON.stringify(join(dist, "conformance.js"))};`, resolveDir: dist, loader: "js" },
+    bundle: true,
+    write: false,
+    format: "iife",
+    globalName: "__kitChecks",
+    platform: "browser",
+  });
+  return out.outputFiles[0]!.text;
+})();
 
 /** The page's handles, as `src/main.tsx` puts them on the window (the demo build's `?guests=` only). */
 interface Pos {
@@ -136,7 +158,8 @@ async function still(page: Page, place: "top" | string): Promise<void> {
   await page.evaluate(
     async ({ place }) => {
       await document.fonts.ready;
-      if (place === "top") document.querySelectorAll("main").forEach((m) => m.scrollTo(0, 0));
+      // The page scrolls in its column (`.pos-scroll`: main, footer, legal band), not in the window.
+      if (place === "top") document.querySelectorAll(".pos-scroll, main").forEach((m) => m.scrollTo(0, 0));
       else document.querySelector(place)?.scrollIntoView({ block: "center", inline: "nearest" });
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     },
@@ -377,6 +400,16 @@ for (const state of STATES) {
         expect(await page.locator("main [data-slot]").count(), "a slot inside a screen's main").toBe(0);
         expect(await page.locator("[data-legal] [data-slot], [data-slot] [data-legal]").count(), "a legal part inside a slot").toBe(0);
 
+        // The kit's own checks, on the drawn page: no slot inside a rules screen's main (each main is marked), and no
+        // contract button anywhere it should not be.
+        expect(await page.locator("main[data-kit-rules-main]").count(), "the main marked a rules screen's").toBe(1);
+        await page.addScriptTag({ content: await KIT_CHECKS });
+        const kitProblems = await page.evaluate(() => {
+          const k = (window as unknown as { __kitChecks: { contractButtonProblems(r: ParentNode): string[]; rulesScreenProblems(r: ParentNode): string[] } }).__kitChecks;
+          return { contract: k.contractButtonProblems(document), rules: k.rulesScreenProblems(document) };
+        });
+        expect(kitProblems).toEqual({ contract: [], rules: [] });
+
         const result = await new AxeBuilder({ page })
           .withTags(TAGS)
           .options({ rules: { "color-contrast": { enabled: true }, "target-size": { enabled: true } } })
@@ -403,3 +436,19 @@ for (const state of STATES) {
     }
   });
 }
+
+// The kit's check refuses what the page must never do: a slot drawn inside a rules screen's main. Proved on the
+// booking form, changed in place after it is drawn (no shot).
+test("the kit's checks refuse a slot inside a guest page's main", async ({ page }) => {
+  await open(page, BASE, "book");
+  await page.addScriptTag({ content: await KIT_CHECKS });
+  const problems = await page.evaluate(() => {
+    const k = (window as unknown as { __kitChecks: { rulesScreenProblems(r: ParentNode): string[] } }).__kitChecks;
+    const before = k.rulesScreenProblems(document);
+    const slot = document.querySelector("[data-slot]")!;
+    document.querySelector("main[data-kit-rules-main]")!.appendChild(slot.cloneNode(true));
+    return { before, after: k.rulesScreenProblems(document).length };
+  });
+  expect(problems.before).toEqual([]);
+  expect(problems.after).toBeGreaterThan(0);
+});

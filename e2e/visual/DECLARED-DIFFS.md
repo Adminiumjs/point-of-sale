@@ -30,3 +30,11 @@ book-filled at 390) scroll to the same place as before, with the footer further 
 
 ### §4 Brand (`baba63e`): nothing moved
 The tagline and the owner's accent pair are new settings; the demo café has neither, so nothing is drawn.
+
+## C3 (the skin boot)
+
+### §5 Nothing the boot drew; three shots start at the top now
+The kit's start-up (`src/skin/kit.tsx`), the `guests` container on `.pos-guests`, `data-kit-rules-main` on the main:
+nothing moved. The harness's `still()` scrolled `main`, which no longer scrolls since §3 (the column around it does),
+so a state whose last press scrolled the column was shot where the press left it. It now resets `.pos-scroll` too:
+`book-details` (390), `manage-booking` (dark 1280) and `manage-late` (1280) are shot from the top, as every other state.
