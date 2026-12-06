@@ -72,6 +72,57 @@
     Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono",
     Menlo, Consolas, monospace;
+
+  /* ── plan 84: the shared token names the guests' pages read (the kit's SKIN_TOKENS and APP_TOKENS), with the
+   * café's own values, 1:1 with the literals they replaced. The till reads none of them. A look (a built-in skin, a
+   * skin package, the owner's held accent) sets these on the guests' pages only. ── */
+  /* O1: a control's edge (a field, a tile, an outline button) at 3:1 on every ground. */
+  --border-control: #84848f;
+  --accent-2: #191920;
+  --accent-2-fg: #ffffff;
+  --shadow-color: rgba(20, 20, 35, 0.2);
+  --scrim-photo: rgba(10, 10, 15, 0.6);
+  --scrim-fg: #ffffff;
+  /* The cancel sheet's own scrim and lift (no look reaches these). */
+  --pos-sheet-scrim: rgba(10, 10, 15, 0.55);
+  --pos-sheet-shadow: 0 -12px 40px rgba(10, 10, 20, 0.26);
+  --radius-card: 16px;
+  --radius-control: 14px;
+  --radius-chip: 12px;
+  --radius-pill: 20px;
+  --radius-block: min(var(--radius-control), 14px);
+  /* The type scale: the kit's steps, and the café's in-between ones (`--text-12h` = 12.5px) kept as they were. */
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-base: 15px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 26px;
+  --text-4xl: 44px;
+  --text-10h: 10.5px;
+  --text-11h: 11.5px;
+  --text-12h: 12.5px;
+  --text-13h: 13.5px;
+  --text-14h: 14.5px;
+  --text-15h: 15.5px;
+  --text-16h: 16.5px;
+  --text-18: 18px;
+  --text-19: 19px;
+  --text-23: 23px;
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+  /* Faces: the app's own (locked: figures on a rules screen read --app-font-mono), and the three a look may set. */
+  --app-font-text: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --app-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --font-display: var(--app-font-text);
+  --font-heading: var(--app-font-text);
+  --font-text: var(--app-font-text);
 }
 
 /* Dark palette — shared by the OS preference and the explicit override. */
@@ -104,6 +155,10 @@
     --accent: var(--accent-dark);
     --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
     --accent-hover: color-mix(in srgb, var(--accent) 88%, #fff);
+    --border-control: #8b8b96;
+    --accent-2: #f4f4f6;
+    --accent-2-fg: #0f0f14;
+    --shadow-color: rgba(0, 0, 0, 0.6);
   }
 }
 
@@ -135,6 +190,10 @@
   --accent: var(--accent-dark);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
   --accent-hover: color-mix(in srgb, var(--accent) 88%, #fff);
+  --border-control: #8b8b96;
+  --accent-2: #f4f4f6;
+  --accent-2-fg: #0f0f14;
+  --shadow-color: rgba(0, 0, 0, 0.6);
 }
 
 ::selection {

@@ -30,7 +30,7 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
   const manageAt = s.booking === null || s.manageStep === 'find' ? 0 : s.manageStep === 'booking' || s.manageStep === 'when' ? 1 : 2;
 
   return (
-    <div style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);position:relative;')}>
+    <div className="pos-guests" style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);position:relative;font-family:var(--font-text);')}>
       <GuestHeader
         subtitle={t(balance ? (s.balance === null ? 'guest.notFoundTitle' : 'guest.cardTitle') : book ? 'guest.bookTitle' : 'guest.manageTitle')}
         steps={balance ? [] : book ? bookSteps : manageSteps}
@@ -47,13 +47,13 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
           ) : s.loadFailed ? (
             <div role="alert" style={css('display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;padding:30px 0;')}>
               <Icon name="cloud-off" size={34} color="var(--fg-muted)" />
-              <div style={css('font-size:15px;font-weight:700;color:var(--fg-muted);')}>{t('guest.errNetwork', { venue: s.venue?.name || t('guest.theVenue') })}</div>
-              <button className="pos-press" onClick={() => s.port !== null && void s.start(s.port)} style={css('height:48px;padding:0 20px;border-radius:13px;border:none;background:var(--accent);color:var(--accent-fg);font-size:15px;font-weight:800;cursor:pointer;')}>
+              <div style={css('font-size:var(--text-base);font-weight:var(--weight-bold);color:var(--fg-muted);')}>{t('guest.errNetwork', { venue: s.venue?.name || t('guest.theVenue') })}</div>
+              <button className="pos-press" onClick={() => s.port !== null && void s.start(s.port)} style={css('height:48px;padding:0 20px;border-radius:calc(var(--radius-control) - 1px);border:none;background:var(--accent);color:var(--accent-fg);font-size:var(--text-base);font-weight:var(--weight-heavy);cursor:pointer;')}>
                 {t('guest.tryAgain')}
               </button>
             </div>
           ) : s.rules === null ? (
-            <div role="status" style={css('padding:30px 0;text-align:center;font-size:14px;font-weight:600;color:var(--fg-muted);')}>{t('guest.loading')}</div>
+            <div role="status" style={css('padding:30px 0;text-align:center;font-size:var(--text-md);font-weight:var(--weight-semibold);color:var(--fg-muted);')}>{t('guest.loading')}</div>
           ) : book ? (
             <Book />
           ) : (
@@ -63,7 +63,7 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
       </main>
       <CancelSheet />
       {s.toast !== null && (
-        <div role="status" style={css('position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:230;padding:12px 18px;border-radius:14px;background:var(--fg);color:var(--bg);font-size:14px;font-weight:700;box-shadow:var(--shadow-lg);max-width:calc(100% - 32px);')}>
+        <div role="status" style={css('position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:230;padding:12px 18px;border-radius:var(--radius-control);background:var(--fg);color:var(--bg);font-size:var(--text-md);font-weight:var(--weight-bold);box-shadow:var(--shadow-lg);max-width:calc(100% - 32px);')}>
           {s.toast}
         </div>
       )}

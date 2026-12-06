@@ -6,7 +6,7 @@ import { useGuests } from './store';
 import { isMainlandChina, readablePhone } from '../state/texts';
 import { CodeBox, DayGrid, Label, Notice, PartyGrid, ResultHead, Rows, SlotGrid, inputStyle, isolate, outline, primary, useWhen } from './parts';
 
-const fieldLabel = 'display:block;font-size:12.5px;font-weight:800;color:var(--fg-muted);margin-bottom:7px;';
+const fieldLabel = 'display:block;font-size:var(--text-12h);font-weight:var(--weight-heavy);color:var(--fg-muted);margin-bottom:7px;';
 
 /** Book a table (COMP 890-983): When, Details, Confirmed. */
 export function Book() {
@@ -28,9 +28,9 @@ function When() {
   return (
     <>
       <div>
-        <h2 style={css('margin:0;font-size:24px;font-weight:800;letter-spacing:-.025em;')}>{t('guest.reserveTitle')}</h2>
+        <h2 style={css('margin:0;font-family:var(--font-heading);font-size:var(--text-2xl);font-weight:var(--weight-heavy);letter-spacing:-.025em;')}>{t('guest.reserveTitle')}</h2>
         {rules !== null && (
-          <div style={css('font-size:14px;color:var(--fg-muted);margin-top:5px;line-height:1.5;')}>
+          <div style={css('font-size:var(--text-md);color:var(--fg-muted);margin-top:5px;line-height:1.5;')}>
             {t('guest.service', { opens: at(rules.opens), closes: at(rules.closes), hold: rules.holdMinutes })}
           </div>
         )}
@@ -43,7 +43,7 @@ function When() {
         {t('guest.continue')}
         <Icon name="arrow-right" size={18} className="rtl-flip" />
       </button>
-      <button className="pos-press" onClick={() => s.openManage('')} style={css('align-self:center;height:40px;padding:0 12px;border:none;background:transparent;color:var(--accent);font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;margin-top:-6px;')}>
+      <button className="pos-press" onClick={() => s.openManage('')} style={css('align-self:center;height:40px;padding:0 12px;border:none;background:transparent;color:var(--accent);font-family:inherit;font-size:var(--text-13h);font-weight:var(--weight-heavy);cursor:pointer;margin-top:-6px;')}>
         {t('guest.alreadyBooked')}
       </button>
     </>
@@ -59,7 +59,7 @@ function Details() {
   const mainland = isMainlandChina(s.mobile);
   const occasions = ['', ...(s.rules?.occasions ?? [])];
   const pill = (on: boolean) =>
-    'height:40px;padding:0 15px;border-radius:12px;cursor:pointer;font-size:13.5px;font-weight:700;font-family:inherit;border:1.5px solid ' +
+    'height:40px;padding:0 15px;border-radius:var(--radius-chip);cursor:pointer;font-size:var(--text-13h);font-weight:var(--weight-bold);font-family:inherit;border:1.5px solid ' +
     (on ? 'var(--accent)' : 'var(--border)') +
     ';background:' +
     (on ? 'var(--accent-soft)' : 'var(--surface)') +
@@ -68,12 +68,12 @@ function Details() {
     ';';
   return (
     <>
-      <div style={css('display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--accent-soft);border:1px solid color-mix(in srgb, var(--accent) 22%, transparent);')}>
+      <div style={css('display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--radius-card);background:var(--accent-soft);border:1px solid color-mix(in srgb, var(--accent) 22%, transparent);')}>
         <Icon name="calendar-check" size={19} color="var(--accent)" />
-        <span style={css('flex:1;min-width:0;font-size:14.5px;font-weight:800;color:var(--accent);')}>
+        <span style={css('flex:1;min-width:0;font-size:var(--text-14h);font-weight:var(--weight-heavy);color:var(--accent);')}>
           {t('guest.guests', undefined, s.party)} · {at === null ? '' : when(at)}
         </span>
-        <button className="pos-press" onClick={s.bookBack} style={css('height:36px;padding:0 13px;border-radius:11px;border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);background:var(--surface);color:var(--accent);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;flex-shrink:0;')}>
+        <button className="pos-press" onClick={s.bookBack} style={css('height:36px;padding:0 13px;border-radius:calc(var(--radius-control) - 3px);border:1px solid color-mix(in srgb, var(--accent) 30%, transparent);background:var(--surface);color:var(--accent);font-family:inherit;font-size:var(--text-sm);font-weight:var(--weight-heavy);cursor:pointer;flex-shrink:0;')}>
           {t('guest.change')}
         </button>
       </div>
@@ -86,14 +86,14 @@ function Details() {
           <label htmlFor="guest-mobile" style={css(fieldLabel)}>{t('guest.mobile')}</label>
           <input id="guest-mobile" type="tel" autoComplete="tel" value={s.mobile} onChange={(e) => s.setField('mobile', e.target.value)} placeholder={t('guest.mobileHint')} aria-describedby="guest-mobile-check" style={css(inputStyle)} />
           {/* Ticked, with a number that cannot be one: said beside the field, and the booking still goes. */}
-          <div id="guest-mobile-check" aria-live="polite" style={css('font-size:12.5px;font-weight:700;color:var(--warn);margin-top:6px;')}>
+          <div id="guest-mobile-check" aria-live="polite" style={css('font-size:var(--text-12h);font-weight:var(--weight-bold);color:var(--warn);margin-top:6px;')}>
             {s.textsOk && !mainland && s.mobile.trim() !== '' && !readablePhone(s.mobile) ? t('guest.textsCheckNumber') : ''}
           </div>
         </div>
         {s.textsReady && <TextsBox mainland={mainland} />}
         <div>
           <label htmlFor="guest-email" style={css(fieldLabel)}>
-            {t('guest.email')} <span style={css('font-weight:600;color:var(--fg-muted);')}>{t('guest.optional')}</span>
+            {t('guest.email')} <span style={css('font-weight:var(--weight-semibold);color:var(--fg-muted);')}>{t('guest.optional')}</span>
           </label>
           <input id="guest-email" type="email" autoComplete="email" value={s.email} onChange={(e) => s.setField('email', e.target.value)} placeholder="you@email.com" style={css(inputStyle)} />
         </div>
@@ -111,15 +111,15 @@ function Details() {
         </div>
       )}
       <div>
-        <label htmlFor="guest-request" style={css('display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-subtle);margin-bottom:9px;')}>{t('guest.requests')}</label>
-        <textarea id="guest-request" value={s.request} onChange={(e) => s.setField('request', e.target.value)} placeholder={t('guest.requestsHint')} style={css('width:100%;min-height:92px;padding:13px 15px;border-radius:14px;border:1.5px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:15px;font-weight:500;font-family:inherit;resize:none;outline:none;box-sizing:border-box;')} />
+        <label htmlFor="guest-request" style={css('display:block;font-size:var(--text-11h);font-weight:var(--weight-heavy);text-transform:uppercase;letter-spacing:.06em;color:var(--fg-subtle);margin-bottom:9px;')}>{t('guest.requests')}</label>
+        <textarea id="guest-request" value={s.request} onChange={(e) => s.setField('request', e.target.value)} placeholder={t('guest.requestsHint')} style={css('width:100%;min-height:92px;padding:13px 15px;border-radius:var(--radius-control);border:1.5px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:var(--text-base);font-weight:var(--weight-medium);font-family:inherit;resize:none;outline:none;box-sizing:border-box;')} />
       </div>
       {s.bookError !== null && <Notice tone="danger" icon="alert-triangle" alert>{t(s.bookError.kind === 'refused' ? 'guest.errRefused' : 'guest.errNetwork', { venue: s.venue?.name || t('guest.theVenue') })}</Notice>}
       <button className="pos-press" disabled={!can} onClick={() => void s.submitBooking()} style={css(primary(can))}>
         <Icon name="check" size={18} />
         {t(s.saving ? 'guest.booking' : 'guest.confirm')}
       </button>
-      <div style={css('font-size:12.5px;color:var(--fg-muted);text-align:center;line-height:1.5;')}>{t('guest.noCard', undefined, s.rules?.cancelHours ?? 2)}</div>
+      <div style={css('font-size:var(--text-12h);color:var(--fg-muted);text-align:center;line-height:1.5;')}>{t('guest.noCard', undefined, s.rules?.cancelHours ?? 2)}</div>
     </>
   );
 }
@@ -154,7 +154,7 @@ function Confirmed() {
         <Icon name="plus" size={17} />
         {t('guest.bookAnother')}
       </button>
-      <button className="pos-press" onClick={() => void s.manageThis()} style={css('align-self:center;height:40px;padding:0 12px;border:none;background:transparent;color:var(--accent);font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;')}>
+      <button className="pos-press" onClick={() => void s.manageThis()} style={css('align-self:center;height:40px;padding:0 12px;border:none;background:transparent;color:var(--accent);font-family:inherit;font-size:var(--text-13h);font-weight:var(--weight-heavy);cursor:pointer;')}>
         {t('guest.manageThis')}
       </button>
     </>
@@ -174,7 +174,7 @@ function TextsBox({ mainland }: { mainland: boolean }) {
   const s = useGuests();
   const on = s.textsOk && !mainland;
   return (
-    <div style={css('display:flex;gap:12px;align-items:flex-start;padding:14px 15px;border-radius:14px;border:1.5px solid ' + (on ? 'var(--accent)' : 'var(--border)') + ';background:' + (on ? 'var(--accent-soft)' : 'var(--surface)') + ';' + (mainland ? 'opacity:.75;' : ''))}>
+    <div style={css('display:flex;gap:12px;align-items:flex-start;padding:14px 15px;border-radius:var(--radius-control);border:1.5px solid ' + (on ? 'var(--accent)' : 'var(--border)') + ';background:' + (on ? 'var(--accent-soft)' : 'var(--surface)') + ';' + (mainland ? 'opacity:.75;' : ''))}>
       <input
         id="guest-texts"
         type="checkbox"
@@ -185,9 +185,9 @@ function TextsBox({ mainland }: { mainland: boolean }) {
         style={css('width:22px;height:22px;margin:1px 0 0;flex-shrink:0;accent-color:var(--accent);cursor:' + (mainland ? 'not-allowed' : 'pointer') + ';')}
       />
       <div style={css('flex:1;min-width:0;')}>
-        <label htmlFor="guest-texts" style={css('display:block;font-size:14.5px;font-weight:800;cursor:' + (mainland ? 'not-allowed' : 'pointer') + ';')}>{t('guest.textsLabel')}</label>
-        <div id="guest-texts-sub" style={css('font-size:13px;color:var(--fg-muted);margin-top:3px;line-height:1.45;')}>{t('guest.textsSub')}</div>
-        <div id="guest-texts-hint" aria-live="polite" style={css('font-size:12.5px;color:var(--fg-muted);margin-top:6px;line-height:1.45;font-weight:600;')}>
+        <label htmlFor="guest-texts" style={css('display:block;font-size:var(--text-14h);font-weight:var(--weight-heavy);cursor:' + (mainland ? 'not-allowed' : 'pointer') + ';')}>{t('guest.textsLabel')}</label>
+        <div id="guest-texts-sub" style={css('font-size:var(--text-sm);color:var(--fg-muted);margin-top:3px;line-height:1.45;')}>{t('guest.textsSub')}</div>
+        <div id="guest-texts-hint" aria-live="polite" style={css('font-size:var(--text-12h);color:var(--fg-muted);margin-top:6px;line-height:1.45;font-weight:var(--weight-semibold);')}>
           {t(mainland ? 'guest.textsNoChina' : 'guest.textsOptional')}
         </div>
       </div>
