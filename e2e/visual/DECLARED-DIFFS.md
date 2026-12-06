@@ -8,3 +8,25 @@ what moved, in which states, and why. A shot that moves with no entry here is a 
 Point of Sale 0.3.3's guest pages as they are: book a table (when, details, confirmed), manage a booking (find, the
 booking, a late one, change, changed, the cancel sheet, cancelled), a gift card's balance (form, invalid, the
 balance) and the not-found page. Nothing moved.
+
+## A1 (the seam)
+
+### §1 Tokens (`7af3863`): nothing moved
+Every type size, corner, weight and face of the guest pages reads a token, 1:1 with the literal it replaced (the kit's
+steps where the value matches, the café's in-between ones kept as `--text-12h` and so on; off-by-a-pixel corners read
+`calc(var(--radius-*) ± n)`). Proved against A0 in a temporary worktree with only this change: **61/61 unchanged**.
+
+### §2 O1, 3:1 control edges (`1ebc7f7`): every state with a field or a tile
+Fields, the party/day/time tiles, the occasion pills and the outline buttons draw their edge in `--border-control`
+(#84848f light, #8b8b96 dark) instead of `--border-strong` / `--border` (1.1–1.5:1). A full time keeps the faint edge
+(it is not pressable). Comp map O1, ruled A.
+
+### §3 The new footer (`10bef3b`): every state
+The header is now the `header` slot (drawn as before, from props); a new `footer` slot follows the page's main inside
+the scrolling column: "© 2026 {venue}" and the venue's address (isolated with `<bdi>`, so an Arabic page keeps a Latin
+name and a street number in order). The main no longer scrolls on its own: the column holding main, footer and (from
+LW) the legal band does. Shots with a short page show the footer at the foot of the viewport; long ones (book-details,
+book-filled at 390) scroll to the same place as before, with the footer further down.
+
+### §4 Brand (`baba63e`): nothing moved
+The tagline and the owner's accent pair are new settings; the demo café has neither, so nothing is drawn.
