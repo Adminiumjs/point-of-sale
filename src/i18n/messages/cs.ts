@@ -522,6 +522,7 @@ export const cs: Translated<typeof enUS> = {
   'occasion.business': 'Pracovní',
   'occasion.date': 'Rande',
   'guest.bookTitle': 'Rezervovat stůl',
+  'guest.announcement': 'Oznámení',
   'guest.manageTitle': 'Spravovat rezervaci',
   'guest.stepWhen': '1 · Kdy',
   'guest.stepDetails': '2 · Údaje',

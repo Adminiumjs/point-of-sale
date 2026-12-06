@@ -8,6 +8,7 @@ import { Notice, inputStyle, outline, primary } from './parts';
 import { cardAsKept, type BalanceDoor, type CardAnswer } from './balance';
 import { useGuests } from './store';
 
+// Figures on a rules screen (every guest page is one) keep the app's own mono, whatever look is worn.
 const MONO = 'font-family:var(--app-font-mono);';
 const fieldLabel = 'display:block;font-size:var(--text-12h);font-weight:var(--weight-heavy);color:var(--fg-muted);margin-bottom:7px;';
 

@@ -532,3 +532,8 @@ a:hover {
     max-height: 58%;
   }
 }
+
+/* A slot's wrapper (the kit's `makeSlot`): it draws nothing of its own. */
+.pos-slot-in {
+  display: contents;
+}

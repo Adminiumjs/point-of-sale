@@ -6,7 +6,9 @@ import { css } from '../components/css';
 import { Book } from './Book';
 import { GiftCardPage, GuestNotFound } from './GiftCardPage';
 import { CancelSheet, ManageBooking } from './ManageBooking';
-import { GuestHeader } from './parts';
+import { LegalBand } from './LegalBand';
+import { Slot } from '../skin/slot';
+import { useAnnouncement, useBrand, useFooter } from '../skin/build';
 import { useGuests, type GuestView } from './store';
 
 /**
@@ -28,15 +30,22 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
   const bookSteps = [t('guest.stepWhen'), t('guest.stepDetails'), t('guest.stepConfirmed')];
   const manageSteps = [t('guest.stepFind'), t('guest.stepBooking'), t('guest.stepDone')];
   const manageAt = s.booking === null || s.manageStep === 'find' ? 0 : s.manageStep === 'booking' || s.manageStep === 'when' ? 1 : 2;
+  const at = book ? (s.bookStep === 'when' ? 0 : s.bookStep === 'details' ? 1 : 2) : manageAt;
+  const steps = (balance ? [] : book ? bookSteps : manageSteps).map((label, i) => ({ label, current: i === at }));
+  const brand = useBrand();
+  const footer = useFooter();
+  const announcement = useAnnouncement();
 
   return (
     <div className="pos-guests" style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);position:relative;font-family:var(--font-text);')}>
-      <GuestHeader
-        subtitle={t(balance ? (s.balance === null ? 'guest.notFoundTitle' : 'guest.cardTitle') : book ? 'guest.bookTitle' : 'guest.manageTitle')}
-        steps={balance ? [] : book ? bookSteps : manageSteps}
-        current={book ? (s.bookStep === 'when' ? 0 : s.bookStep === 'details' ? 1 : 2) : manageAt}
-      />
-      <main className="pos-scroll" style={css('flex:1;min-height:0;overflow-y:auto;padding:22px 18px 30px;')}>
+      {announcement !== null && <Slot id="announcement" props={announcement} />}
+      <Slot id="header" props={{ brand, page: t(balance ? (s.balance === null ? 'guest.notFoundTitle' : 'guest.cardTitle') : book ? 'guest.bookTitle' : 'guest.manageTitle'), steps }} />
+      {/*
+       * The page scrolls under the header: its main, then the footer and the legal band at the foot of the column
+       * (outside the main, so the main holds no slot: every guest page is a rules screen).
+       */}
+      <div className="pos-scroll" style={css('flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;')}>
+      <main id="main" style={css('flex:1 0 auto;padding:22px 18px 30px;')}>
         <div className="guest-col">
           {balance ? (
             s.balance === null ? (
@@ -61,6 +70,9 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
           )}
         </div>
       </main>
+      <Slot id="footer" props={footer} />
+      <LegalBand />
+      </div>
       <CancelSheet />
       {s.toast !== null && (
         <div role="status" style={css('position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:230;padding:12px 18px;border-radius:var(--radius-control);background:var(--fg);color:var(--bg);font-size:var(--text-md);font-weight:var(--weight-bold);box-shadow:var(--shadow-lg);max-width:calc(100% - 32px);')}>

@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { css } from '../components/css';
 import { useGuests } from './store';
 
+// Figures on a rules screen (every guest page is one) keep the app's own mono, whatever look is worn.
 const MONO = 'font-family:var(--app-font-mono);';
 
 /**
@@ -39,36 +40,6 @@ export const outline =
 
 export const inputStyle =
   'width:100%;height:54px;padding:0 15px;border-radius:var(--radius-control);border:1.5px solid var(--border-control);background:var(--surface);color:var(--fg);font-size:var(--text-lg);font-weight:var(--weight-semibold);font-family:inherit;outline:none;box-sizing:border-box;';
-
-/** The header every Guests page shares (893-898, 988-994): the venue's mark and name, the page, the steps. */
-export function GuestHeader({ subtitle, steps, current }: { subtitle: string; steps: string[]; current: number }) {
-  const venue = useGuests((s) => s.venue);
-  const name = venue?.name ?? '';
-  const mark = (venue?.mark ?? name.charAt(0)) || '•';
-  return (
-    <header style={css('flex-shrink:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;background:var(--surface);border-bottom:1px solid var(--border);')}>
-      <div aria-hidden="true" style={css('width:38px;height:38px;border-radius:var(--radius-chip);background:var(--accent);color:var(--accent-fg);display:flex;align-items:center;justify-content:center;font-weight:var(--weight-heavy);font-size:var(--text-18);letter-spacing:-.03em;flex-shrink:0;')}>{mark}</div>
-      <div style={css('min-width:0;')}>
-        {name !== '' && <div style={css('font-family:var(--font-display);font-size:var(--text-16h);font-weight:var(--weight-heavy);letter-spacing:-.02em;')}>{name}</div>}
-        <h1 style={css('margin:0;font-size:var(--text-xs);font-weight:var(--weight-normal);color:var(--fg-muted);')}>{subtitle}</h1>
-      </div>
-      {steps.length > 0 && <ol style={css('list-style:none;margin:0;margin-inline-start:auto;padding:0;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;')}>
-        {steps.map((label, i) => {
-          const on = i === current;
-          return (
-            <li
-              key={label}
-              aria-current={on ? 'step' : undefined}
-              style={css('font-size:var(--text-11h);font-weight:var(--weight-heavy);letter-spacing:.02em;padding:5px 11px;border-radius:var(--radius-pill);white-space:nowrap;background:' + (on ? 'var(--accent)' : 'var(--surface-3)') + ';color:' + (on ? 'var(--accent-fg)' : 'var(--fg-muted)') + ';')}
-            >
-              {label}
-            </li>
-          );
-        })}
-      </ol>}
-    </header>
-  );
-}
 
 export function Label({ children, id }: { children: ReactNode; id?: string }) {
   return (

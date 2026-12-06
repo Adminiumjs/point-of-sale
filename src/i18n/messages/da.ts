@@ -521,6 +521,7 @@ export const da: Translated<typeof enUS> = {
   'occasion.business': 'Forretning',
   'occasion.date': 'Date',
   'guest.bookTitle': 'Book et bord',
+  'guest.announcement': 'Meddelelse',
   'guest.manageTitle': 'Administrer booking',
   'guest.stepWhen': '1 · Hvornår',
   'guest.stepDetails': '2 · Oplysninger',

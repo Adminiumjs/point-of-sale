@@ -519,6 +519,7 @@ export const zhCn: Translated<typeof enUS> = {
   'occasion.business': '商务',
   'occasion.date': '约会',
   'guest.bookTitle': '预订餐桌',
+  'guest.announcement': '公告',
   'guest.manageTitle': '管理预订',
   'guest.stepWhen': '1 · 时间',
   'guest.stepDetails': '2 · 信息',

@@ -524,6 +524,7 @@ export const ar: Translated<typeof enUS> = {
   'occasion.business': 'عمل',
   'occasion.date': 'موعد غرامي',
   'guest.bookTitle': 'احجز طاولة',
+  'guest.announcement': 'إعلان',
   'guest.manageTitle': 'إدارة حجزك',
   'guest.stepWhen': '1 · الموعد',
   'guest.stepDetails': '2 · التفاصيل',

@@ -522,6 +522,7 @@ export const fr: Translated<typeof enUS> = {
   'occasion.business': 'Affaires',
   'occasion.date': 'Dîner en amoureux',
   'guest.bookTitle': 'Réserver une table',
+  'guest.announcement': 'Annonce',
   'guest.manageTitle': 'Gérer ma réservation',
   'guest.stepWhen': '1 · Quand',
   'guest.stepDetails': '2 · Coordonnées',

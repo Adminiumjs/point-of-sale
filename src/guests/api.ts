@@ -25,6 +25,10 @@ export interface GuestVenue {
   mark: string | null;
   phone: string | null;
   address: string | null;
+  /** The line under the venue's name, and the owner's accent per theme (0.3.4's settings; null on an older install). */
+  tagline: string | null;
+  accent: string | null;
+  accentDark: string | null;
 }
 
 /** The booking rules a guest sees (`booking_rules`). */
@@ -230,7 +234,15 @@ export async function publicGuestsPort(client: PublicClient, tables: Readonly<Re
     venue: () =>
       guard(async () => {
         const row = await first(refs.settings);
-        return { name: text(row?.['venue_name']), mark: text(row?.['venue_mark']), phone: text(row?.['phone']), address: text(row?.['address']) };
+        return {
+          name: text(row?.['venue_name']),
+          mark: text(row?.['venue_mark']),
+          phone: text(row?.['phone']),
+          address: text(row?.['address']),
+          tagline: text(row?.['tagline']),
+          accent: text(row?.['accent']),
+          accentDark: text(row?.['accent_dark']),
+        };
       }),
     rules: () =>
       guard(async () => {

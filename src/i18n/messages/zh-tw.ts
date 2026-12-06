@@ -517,6 +517,7 @@ export const zhTw: Translated<typeof enUS> = {
   'occasion.business': '商務',
   'occasion.date': '約會',
   'guest.bookTitle': '預訂餐桌',
+  'guest.announcement': '公告',
   'guest.manageTitle': '管理訂位',
   'guest.stepWhen': '1 · 時間',
   'guest.stepDetails': '2 · 資料',

@@ -22,7 +22,7 @@ import { GuestError, type GuestBooking, type GuestsPort } from './api';
 import { cardAsKept, type BalanceDoor } from './balance';
 
 /** The demo venue's own details. */
-export const DEMO_VENUE = { name: BRAND, mark: BRAND_INITIAL, phone: VENUE_PHONE, address: VENUE_ADDRESS };
+export const DEMO_VENUE = { name: BRAND, mark: BRAND_INITIAL, phone: VENUE_PHONE, address: VENUE_ADDRESS, tagline: null, accent: null, accentDark: null };
 
 const LOCK_AFTER = 5;
 const LOCK_MS = 15 * 60_000;

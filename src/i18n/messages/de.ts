@@ -524,6 +524,7 @@ export const de: Translated<typeof enUS> = {
   'occasion.business': 'Geschäftlich',
   'occasion.date': 'Date',
   'guest.bookTitle': 'Tisch reservieren',
+  'guest.announcement': 'Hinweis',
   'guest.manageTitle': 'Reservierung verwalten',
   'guest.stepWhen': '1 · Wann',
   'guest.stepDetails': '2 · Angaben',

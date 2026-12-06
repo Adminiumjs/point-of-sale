@@ -526,6 +526,7 @@ export const enUS = {
 
   // ---- the Guests side: book a table, manage my booking ----
   'guest.bookTitle': 'Book a table',
+  'guest.announcement': 'Announcement',
   'guest.manageTitle': 'Manage your booking',
   'guest.stepWhen': '1 · When',
   'guest.stepDetails': '2 · Details',
