@@ -4,7 +4,8 @@
  * A look (a built-in skin, a skin package, the owner's held accent) reaches the guests' pages only through tokens, so
  * a type size, a corner, a weight, a face or a colour written as a literal in their styles is one a look can never
  * move. This reads every style string of the guests' pages and the café's own frame drawings and refuses one. The
- * e-mail's preview (`GuestEmail.tsx`, the demo's picture of Adminium's mail) is not a page of the surface.
+ * e-mail's preview (`GuestEmail.tsx`, the demo's picture of Adminium's mail) is not a page of the surface, and the skin
+ * tests' sample skin (`skin/testing.ts`) is a skin's tokens, not the page's.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -12,7 +13,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const DIRS = ["src/guests", "src/skin"];
-const files = DIRS.flatMap((d) => readdirSync(join(process.cwd(), d)).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && f !== "GuestEmail.tsx" && f !== "demoPort.ts").map((f) => join(d, f)));
+const files = DIRS.flatMap((d) => readdirSync(join(process.cwd(), d)).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && f !== "GuestEmail.tsx" && f !== "demoPort.ts" && f !== "testing.ts").map((f) => join(d, f)));
 
 /** What may stay literal, and why. */
 const ALLOWED: { file: string; text: string; why: string }[] = [
