@@ -330,6 +330,11 @@ const STATES: State[] = [
   { id: "legal-privacy", view: "book", query: { page: "privacy" }, proof: '[data-legal="privacy"]', more: [PHONE, PHONE_DARK] },
   // The booking form's privacy line (W5 / Art. 13) with its link, above "Confirm booking".
   { id: "book-privacy-line", view: "book", drive: filled, proof: '[data-legal="privacy-line"]', at: '[data-legal="privacy-line"]', more: [PHONE_AR] },
+  // F4: the guests' pages behind their surface's gate (`gate=`, as Adminium would put them): closed, and for invited
+  // guests only; the band stays, and a legal page still opens behind the gate.
+  { id: "gated-closed", view: "book", query: { gate: "closed" }, proof: '[data-screen="Gated"]', noTargets: false, more: [PHONE, PHONE_AR] },
+  { id: "gated-invited", view: "manage", query: { gate: "not-member" }, proof: '[data-screen="Gated"]', looks: [PHONE] },
+  { id: "gated-legal", view: "book", query: { gate: "closed", page: "privacy" }, proof: '[data-legal="privacy"]', looks: [PHONE] },
 ];
 
 // ── axe ─────────────────────────────────────────────────────────────────────

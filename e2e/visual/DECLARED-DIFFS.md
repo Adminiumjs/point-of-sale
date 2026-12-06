@@ -47,3 +47,10 @@ The café's legal notice and privacy notice are Adminium's (Studio › Legal tex
 slot (`data-kit-band`). The booking form (`book-details`, `book-filled` and the new `book-privacy-line`) has a line
 above "Confirm booking" saying what the name and number are for, linking the privacy notice. New states:
 `legal-notice` (the café's text, then the business: name, address, e-mail, phone), `legal-privacy`.
+
+## F4 (the surface's gate)
+
+### §7 New states only
+`gated-closed` (1280, 390, 390-ar), `gated-invited` (390), `gated-legal` (390: a legal page opens behind the gate).
+No earlier state moved (71/71 before the new ones were added). The phone on the legal notice is isolated left to
+right (`<bdi dir="ltr">`), which draws as before.
