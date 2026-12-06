@@ -118,12 +118,18 @@ function seedRandom(): void {
   };
 }
 
-/** A fresh café in a look, opened on a guest page as the address asks. */
-async function open(page: Page, l: Look, view: string, extra: Record<string, string> = {}): Promise<void> {
+/** A fresh café in a look, opened on a guest page as the address asks (or, `till`, on one of the till's screens). */
+async function open(page: Page, l: Look, view: string, extra: Record<string, string> = {}, till?: string): Promise<void> {
   await page.setViewportSize({ width: l.width, height: HEIGHT[l.width] });
   await page.emulateMedia({ colorScheme: l.theme, reducedMotion: "reduce" });
   await page.clock.setFixedTime(NOW);
   await page.addInitScript(seedRandom);
+  if (till !== undefined) {
+    await page.goto(`./?${new URLSearchParams({ screen: till, lang: l.lang }).toString()}`);
+    await page.waitForFunction(() => (window as unknown as { __pos?: unknown }).__pos !== undefined);
+    await expect(page.locator("html")).toHaveAttribute("lang", l.lang);
+    return;
+  }
   const q = new URLSearchParams({ guests: view, lang: l.lang, ...extra });
   await page.goto(`./?${q.toString()}`);
   await page.waitForFunction(() => (window as unknown as { __pos?: unknown }).__pos !== undefined);
@@ -219,6 +225,8 @@ interface State {
   view: "book" | "manage" | "balance";
   /** More of the address (`card=off`: a café without gift cards). */
   query?: Record<string, string>;
+  /** One of the till's screens instead of a guest page (`?screen=`): the Guest pages screen (A4-lite). */
+  till?: string;
   /** What a guest (or the card) does once it is open. */
   drive?: (page: Page) => Promise<void>;
   /** The selector or heading key that proves the state was reached. */
@@ -335,6 +343,20 @@ const STATES: State[] = [
   { id: "gated-closed", view: "book", query: { gate: "closed" }, proof: '[data-screen="Gated"]', noTargets: false, more: [PHONE, PHONE_AR] },
   { id: "gated-invited", view: "manage", query: { gate: "not-member" }, proof: '[data-screen="Gated"]', looks: [PHONE] },
   { id: "gated-legal", view: "book", query: { gate: "closed", page: "privacy" }, proof: '[data-legal="privacy"]', looks: [PHONE] },
+  // A4-lite: the till's Guest pages screen (a manager's), and its Preview shown in place in the demo, marked "not live".
+  { id: "till-guest-look", view: "book", till: "guestlook", proof: '[data-screen="GuestLook"]', looks: [BASE, PHONE] },
+  {
+    id: "look-preview",
+    view: "book",
+    till: "guestlook",
+    drive: async (page) => {
+      await page.getByRole("group", { name: await say(page, "look.look") }).getByRole("button", { name: await say(page, "look.corner") }).click();
+      await page.locator("#gl-accent").fill("#0f766e");
+      await press(page, "look.preview");
+    },
+    proof: "[data-preview-band]",
+    looks: [BASE, PHONE],
+  },
   // The built-in looks (A3, tokens only), each on a reduced table: the booking page, its form filled, the booking
   // made, a booking found, a gift card's balance, a legal page; light and dark, a phone, Arabic.
   ...(["editorial", "corner"] as const).flatMap((look): State[] => [
@@ -410,20 +432,21 @@ for (const state of STATES) {
           if (url.protocol !== "data:" && url.protocol !== "blob:" && url.host !== new URL(info.project.use.baseURL!).host) outside.push(r.url());
         });
 
-        await open(page, l, state.view, state.query);
+        await open(page, l, state.view, state.query, state.till);
         if (state.drive !== undefined) await state.drive(page);
         await expect(await proofOf(page, state.proof), `never reached ${JSON.stringify(state.proof)}`).toBeVisible({ timeout: 15_000 });
         await still(page, state.at ?? "top");
 
         await expect(page).toHaveScreenshot(`${name}.png`);
 
-        // Every guest page is a rules screen: no slot inside its main, and no legal part inside a slot.
+        // Every guest page is a rules screen: no slot inside its main, and no legal part inside a slot. (The till's own
+        // screens are not the guests' pages: nothing of the skin contract is theirs.)
         expect(await page.locator("main [data-slot]").count(), "a slot inside a screen's main").toBe(0);
         expect(await page.locator("[data-legal] [data-slot], [data-slot] [data-legal]").count(), "a legal part inside a slot").toBe(0);
 
         // The kit's own checks, on the drawn page: no slot inside a rules screen's main (each main is marked), and no
         // contract button anywhere it should not be.
-        expect(await page.locator("main[data-kit-rules-main]").count(), "the main marked a rules screen's").toBe(1);
+        if (state.till === undefined || (await page.locator("main[data-kit-rules-main]").count()) > 0) expect(await page.locator("main[data-kit-rules-main]").count(), "the main marked a rules screen's").toBe(1);
         await page.addScriptTag({ content: await KIT_CHECKS });
         const kitProblems = await page.evaluate(() => {
           const k = (window as unknown as { __kitChecks: { contractButtonProblems(r: ParentNode): string[]; rulesScreenProblems(r: ParentNode): string[] } }).__kitChecks;

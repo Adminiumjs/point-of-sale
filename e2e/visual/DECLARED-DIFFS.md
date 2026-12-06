@@ -61,3 +61,10 @@ right (`<bdi dir="ltr">`), which draws as before.
 `editorial-*` and `corner-*` (book, book-filled, book-confirmed, manage-booking, balance-card, legal-notice, each in a
 few of light/dark, 1280/390, Arabic): 24 shots. Worn on `html[data-look]` from the settings' `look` (demo: `look=`).
 No earlier state moved (the café's own look has no `data-look`).
+
+## A4-lite (the till's Guest pages screen)
+
+### §9 New states only
+`till-guest-look` (1280, 390): the till's Guest pages screen (the line under the name, the accent pair with the
+colour drawn, the look, Save, Preview). `look-preview` (1280, 390): Corner with a typed accent, previewed in place in
+the demo under "Preview: not live". No earlier state moved.
