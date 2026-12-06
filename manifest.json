@@ -9661,7 +9661,10 @@
         "giftCard": "/gift-card"
       },
       "enabled": true,
-      "instances": true
+      "instances": true,
+      "skin": {
+        "contract": "1.0"
+      }
     }
   ],
   "navGroups": [

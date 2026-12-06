@@ -98,4 +98,14 @@ export const SLOT_PROPS_COMPLETE: [Unlisted] extends [never] ? true : never = tr
 export type SlotInput<K extends SlotId> = Omit<SlotProps[K], "t">;
 
 /** On a rules screen only these slots draw (the frame); the screen's main is the page's own. Every guest page is one. */
-export const RULES_SLOTS: readonly SlotId[] = ["announcement", "header", "footer"];
+export const RULES_SLOTS: readonly SlotId[] = ["header", "footer"];
+
+/**
+ * Every screen the guests' pages draw, by the name the contract gives it: booking a table, managing a booking, a gift
+ * card's balance, the page for an address with nothing at it, the legal pages and a closed page. All are rules screens.
+ */
+export const GUEST_SCREENS = ["book", "manage", "balance", "not-found", "legal", "gated"] as const;
+export type GuestScreen = (typeof GUEST_SCREENS)[number];
+
+/** The skin contract the guests' pages speak (`public/skin-contract.json`; the manifest's customer frontend names it). */
+export const SKIN_CONTRACT = "1.0";
