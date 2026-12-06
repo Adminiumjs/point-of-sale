@@ -18,7 +18,8 @@ import { venueStamp } from './data/venueTime';
 import { addDays, venueDay } from './data/venueTime';
 import { DEMO_CODE as CAFE_CODE, DEMO_GIFT_CARD, seedReservations } from './data/demo';
 import { setHostLocale } from './i18n';
-import { locale as currentLocale } from './i18n/ambient';
+import { locale as currentLocale, t as ambientT } from './i18n/ambient';
+import type { MessageKey } from './i18n';
 import { usePos } from './state/store';
 import { useGuests } from './guests/store';
 
@@ -200,5 +201,18 @@ export function startDemoBridge(): () => void {
   return () => {
     window.removeEventListener('message', onMessage);
     for (const off of unsubscribe) off();
+  };
+}
+
+/**
+ * The demo's handles for the browser checks (`e2e/visual/`), on the window of
+ * the guests' pages drawn on their own (`?guests=…`): the card's shortcuts as
+ * the card plays them, the page's own words, and the guests' store.
+ */
+export function demoHandles(): { card: { play(id: string): void }; t(key: string, vars?: Record<string, string | number>, count?: number): string; guests: typeof useGuests } {
+  return {
+    card: { play: (id) => (SHORTCUTS as Record<string, (() => void) | undefined>)[id]?.() },
+    t: (key, vars, count) => ambientT(key as MessageKey, vars, count),
+    guests: useGuests,
   };
 }

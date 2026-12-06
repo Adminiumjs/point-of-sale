@@ -422,6 +422,22 @@ async function boot(): Promise<void> {
     );
   }
 
+  /*
+   * THE GUESTS' PAGES ON THEIR OWN, in the demo build only: `?guests=book`,
+   * `manage` or `balance` (with `lang`) draws the customer surface's own root,
+   * `GuestsApp`, over the demo café, as a guest's phone shows it, and not the
+   * till's frame around it. The browser checks under `e2e/visual/` open it so;
+   * the website's card keeps showing the guests' pages inside the till.
+   */
+  if (DEMO) {
+    const params = new URLSearchParams(window.location.search);
+    const guests = params.get('guests');
+    if (guests === 'book' || guests === 'manage' || guests === 'balance') {
+      await bootDemoGuests(guests, params);
+      return;
+    }
+  }
+
   const { App } = await import('./app/App');
 
   /*
@@ -527,6 +543,35 @@ async function boot(): Promise<void> {
     <StrictMode>
       <I18nProvider>
         <App />
+      </I18nProvider>
+    </StrictMode>,
+  );
+}
+
+/**
+ * The demo's guests' pages on their own (`?guests=…`), with handles on
+ * `window.__pos` for the browser checks: the card's shortcuts, the page's
+ * words, the guests' store.
+ */
+async function bootDemoGuests(view: 'book' | 'manage' | 'balance', params: URLSearchParams): Promise<void> {
+  const [{ useGuests }, { demoGuestsPort, demoBalanceDoor }, { GuestsApp }, { DEMO_GIFT_CARD }, { demoHandles }, { tenantCurrency }] = await Promise.all([
+    import('./guests/store'),
+    import('./guests/demoPort'),
+    import('./guests/GuestsApp'),
+    import('./data/demo'),
+    import('./demoBridge'),
+    import('./i18n/ambient'),
+  ]);
+  const lang = params.get('lang');
+  if (lang !== null) setHostLocale(lang);
+  // `card=off`: a café without Offers & gift cards, whose balance address is the not-found page.
+  useGuests.setState({ view, balance: params.get('card') === 'off' ? null : demoBalanceDoor(DEMO_GIFT_CARD, tenantCurrency()) });
+  void useGuests.getState().start(demoGuestsPort());
+  (window as unknown as { __pos: unknown }).__pos = demoHandles();
+  createRoot(mount).render(
+    <StrictMode>
+      <I18nProvider>
+        <GuestsApp />
       </I18nProvider>
     </StrictMode>,
   );

@@ -19,6 +19,7 @@ import { textLog } from '../data/textLog';
 import { daySlots, seatsAt } from '../state/bookings';
 import { usePos } from '../state/store';
 import { GuestError, type GuestBooking, type GuestsPort } from './api';
+import { cardAsKept, type BalanceDoor } from './balance';
 
 /** The demo venue's own details. */
 export const DEMO_VENUE = { name: BRAND, mark: BRAND_INITIAL, phone: VENUE_PHONE, address: VENUE_ADDRESS };
@@ -150,5 +151,20 @@ export function demoGuestsPort(opts: { now?: () => number } = {}): GuestsPort {
       patch(id, { status: 'cancelled', tableId: null });
       return settle(asGuest(mine(id)));
     },
+  };
+}
+
+/**
+ * The demo's gift-card balance: the café's one card answers with what it holds,
+ * any other well-formed code is no card, as Offers would answer. The demo's
+ * guests pages on their own (`?guests=balance`) read it; the till never does.
+ */
+export function demoBalanceDoor(card: { code: string; balance: number }, currency: string | null): BalanceDoor {
+  const kept = cardAsKept(card.code);
+  const settle = <T>(value: T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(value), 250));
+  return {
+    currency,
+    byCode: async (typed) => settle(kept !== null && cardAsKept(typed) === kept ? { kind: 'card', balance: card.balance.toFixed(2), expiresOn: null } : { kind: 'invalid' }),
+    byLink: null,
   };
 }

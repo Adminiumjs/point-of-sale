@@ -7,3 +7,6 @@ dist-surface
 .vercel
 .env
 test-results
+playwright-report
+# Only the Linux baselines are committed; a Mac run compares with the ones it made itself.
+e2e/visual/__screenshots__/darwin/

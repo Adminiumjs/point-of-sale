@@ -16,6 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "visual": "playwright test -c e2e/visual/playwright.config.ts",
+    "visual:update": "playwright test -c e2e/visual/playwright.config.ts --update-snapshots",
     "sample": "vite-node db/write-sample.ts",
     "demo:status": "node db/demo.mjs status",
     "demo:import": "node db/demo.mjs import",
