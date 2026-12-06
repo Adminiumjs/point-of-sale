@@ -88,7 +88,7 @@ describe('the public port', () => {
   it('reads the venue and its rules openly', async () => {
     const port = await publicGuestsPort(fakeClient().client);
     expect(port.timeZone()).toBe('Europe/Lisbon');
-    expect(await port.venue()).toEqual({ name: 'Martin’s', mark: 'M', phone: '(415) 555-0148', address: '128 Alder Lane', tagline: null, accent: null, accentDark: null });
+    expect(await port.venue()).toEqual({ name: 'Martin’s', mark: 'M', phone: '(415) 555-0148', address: '128 Alder Lane', tagline: null, accent: null, accentDark: null, look: null });
     expect(await port.rules()).toEqual({ opens: '17:00', closes: '21:00', slotMinutes: 30, maxParty: 8, daysAhead: 5, holdMinutes: 15, cancelHours: 2, occasions: ['birthday', 'date'] });
   });
 

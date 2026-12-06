@@ -16,7 +16,7 @@ const GROUNDS = ["--bg", "--surface", "--surface-2", "--surface-3"];
 const TEXTS = ["--fg", "--fg-muted", "--fg-subtle", "--accent", "--pos", "--warn", "--danger", "--info"];
 const STATUSES = ["--pos", "--warn", "--danger", "--info"];
 
-export const LOOKS_MEASURED: (string | null)[] = [null];
+export const LOOKS_MEASURED: (string | null)[] = [null, "editorial", "corner"];
 
 export function asKit(theme: "light" | "dark", look: string | null = null): Record<string, string> {
   const tokens = tokensFor(theme, look);

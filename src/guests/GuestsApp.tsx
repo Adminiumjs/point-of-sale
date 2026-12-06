@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { applyBrand } from '../app/brand';
+import { isLook, LOOKS } from '../app/looks';
 import { useI18n, useT } from '../i18n';
-import { GuestsSkin } from '../skin/kit';
+import { GuestsSkin, SKIN } from '../skin/kit';
 import { setAmbient } from '../i18n/ambient';
 import { Icon } from '../components/Icon';
 import { css } from '../components/css';
@@ -114,7 +115,19 @@ export function GuestsApp() {
   // The owner's accent, held to AA, while the guests' pages are drawn (the till keeps the café's own).
   const accent = useGuests((g) => g.venue?.accent ?? null);
   const accentDark = useGuests((g) => g.venue?.accentDark ?? null);
-  useEffect(() => applyBrand({ accent, accentDark }), [accent, accentDark]);
+  const chosen = useGuests((g) => g.venue?.look ?? null);
+  // A café's own skin package, when one is worn, is the look instead (the kit's start-up wears it).
+  const look = isLook(chosen) && SKIN.getState().skin === null ? chosen : null;
+  // The look the café picked (tokens only), worn on the root while the guests' pages are drawn.
+  useEffect(() => {
+    if (look === null) return;
+    document.documentElement.dataset['look'] = look;
+    return () => {
+      delete document.documentElement.dataset['look'];
+    };
+  }, [look]);
+  // The owner's accent, held to AA over the look worn, while the guests' pages are drawn.
+  useEffect(() => applyBrand({ accent, accentDark }, look === null ? undefined : LOOKS[look]), [accent, accentDark, look]);
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
     const apply = () => {

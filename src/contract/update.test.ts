@@ -58,7 +58,7 @@ const TABLES = (manifest as unknown as { requiredSchema: { tables: { ref: string
  * where it stands), and `online` among the ways a payment and a refund go.
  * The texts add a box on a booking, and on the outbox a link to the booking
  * and a code column, with three kinds of message.
- * 0.3.4 adds the venue's tagline and accent pair to its settings.
+ * 0.3.4 adds the venue's tagline, accent pair and look to its settings.
  * Every one is new and empty: no row that was there changes.
  */
 const NEW_TABLES: string[] = [];
@@ -69,7 +69,7 @@ const NEW_COLUMNS: Record<string, string[]> = {
   reservations: ['texts_ok'],
   messages: ['reservation_id', 'text_reason'],
   // 0.3.4 (plan 84): the venue's line under its name and its accent per theme, on the guests' pages.
-  settings: ['accent', 'accent_dark', 'tagline'],
+  settings: ['accent', 'accent_dark', 'look', 'tagline'],
 };
 const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
   payments: { method: ['online'] },

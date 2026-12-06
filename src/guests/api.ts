@@ -30,6 +30,8 @@ export interface GuestVenue {
   tagline: string | null;
   accent: string | null;
   accentDark: string | null;
+  /** The built-in look the café picked (`editorial`, `corner`), or its own (`cafe`, null). */
+  look: string | null;
 }
 
 /** The booking rules a guest sees (`booking_rules`). */
@@ -246,6 +248,7 @@ export async function publicGuestsPort(client: PublicClient, tables: Readonly<Re
           tagline: text(row?.['tagline']),
           accent: text(row?.['accent']),
           accentDark: text(row?.['accent_dark']),
+          look: text(row?.['look']),
         };
       }),
     rules: () =>

@@ -367,7 +367,8 @@ CREATE TABLE pos_settings (
   cards_moved BOOLEAN DEFAULT FALSE,
   tagline VARCHAR(60),
   accent VARCHAR(7),
-  accent_dark VARCHAR(7)
+  accent_dark VARCHAR(7),
+  look TEXT CHECK (look IN ('cafe', 'editorial', 'corner'))
 );
 
 CREATE TABLE pos_messages (

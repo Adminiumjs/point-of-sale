@@ -425,6 +425,12 @@ describe("the faces' licences ship beside them", () => {
   const FAMILY: Record<string, string> = {
     manrope: "OFL-Manrope.txt",
     "jetbrains-mono": "OFL-JetBrainsMono.txt",
+    fraunces: "OFL-Fraunces.txt",
+    "libre-franklin": "OFL-LibreFranklin.txt",
+    "markazi-text": "OFL-MarkaziText.txt",
+    gelasio: "OFL-Gelasio.txt",
+    "nunito-sans": "OFL-NunitoSans.txt",
+    tajawal: "OFL-Tajawal.txt",
   };
   it("every build carries the licence of every face it ships, beside it, and no face without one", () => {
     for (const out of outs) {

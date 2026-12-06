@@ -48,7 +48,7 @@ export const DEMO_LEGAL: LegalTexts = {
   identity: { name: BRAND, address: VENUE_ADDRESS, phone: VENUE_PHONE, email: 'hello@daybreak.example' },
 };
 
-export const DEMO_VENUE = { name: BRAND, mark: BRAND_INITIAL, phone: VENUE_PHONE, address: VENUE_ADDRESS, tagline: null, accent: null, accentDark: null };
+export const DEMO_VENUE = { name: BRAND, mark: BRAND_INITIAL, phone: VENUE_PHONE, address: VENUE_ADDRESS, tagline: null, accent: null, accentDark: null, look: null as string | null };
 
 const LOCK_AFTER = 5;
 const LOCK_MS = 15 * 60_000;

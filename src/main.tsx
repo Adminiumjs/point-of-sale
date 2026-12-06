@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import './styles/tokens.css';
 import './styles/fonts.css';
 import './styles/app.css';
+import './styles/looks.css';
 
 import { I18nProvider, setHostLocale } from './i18n';
 import { refreshDataSource, setDataSource } from './data/source';
@@ -588,7 +589,7 @@ async function boot(): Promise<void> {
  * words, the guests' store.
  */
 async function bootDemoGuests(view: 'book' | 'manage' | 'balance', params: URLSearchParams): Promise<void> {
-  const [{ useGuests }, { demoGuestsPort, demoBalanceDoor }, { GuestsApp }, { DEMO_GIFT_CARD }, { demoHandles }, { tenantCurrency }] = await Promise.all([
+  const [{ useGuests }, { demoGuestsPort, demoBalanceDoor, DEMO_VENUE }, { GuestsApp }, { DEMO_GIFT_CARD }, { demoHandles }, { tenantCurrency }] = await Promise.all([
     import('./guests/store'),
     import('./guests/demoPort'),
     import('./guests/GuestsApp'),
@@ -598,6 +599,9 @@ async function bootDemoGuests(view: 'book' | 'manage' | 'balance', params: URLSe
   ]);
   const lang = params.get('lang');
   if (lang !== null) setHostLocale(lang);
+  // `look=editorial|corner`: one of the café's built-in looks, as the café's settings would pick it.
+  const look = params.get('look');
+  if (look !== null) DEMO_VENUE.look = look;
   // `gate=closed|not-member`: the page behind its surface's gate, as Adminium would put it.
   const gate = params.get('gate');
   if (gate === 'closed' || gate === 'not-member' || gate === 'sign-in') (await import('./app/gate')).GATE.set(gate);
