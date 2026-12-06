@@ -241,6 +241,8 @@ export async function boot(engine: Engine, port: number, database: string, optio
     // An add-on packed from a checkout has no catalogue to vouch for its bytes:
     // a developer's server runs it by name. Ignored in production.
     ADMINIUM_ADD_ON_DEV_TRUST: 'inventory,offers,invoices,barcode-labels',
+    // From Adminium 0.3.67 the server honours that only under NODE_ENV test or development (else it refuses to start).
+    NODE_ENV: 'test',
     ...(options.poolOfOne === true ? { ADMINIUM_SOURCE_POOL_MAX: '1' } : {}),
     E2E_ENGINE: engine,
     E2E_PORT: String(port),

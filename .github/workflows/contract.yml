@@ -27,8 +27,9 @@ on:
 
 env:
   ADD_ONS_REF: v1.0.37
-  # The Adminium this release needs, and the one the last release (0.3.0) was installed under.
-  ADMINIUM_REF: v0.3.78
+  # The Adminium this release needs (the manifest's floor: the step below holds the two equal), and the one the
+  # release the update is proved from (0.3.0) was installed under.
+  ADMINIUM_REF: v0.3.91
   FROM_ADMINIUM_REF: v0.3.20
   FROM_TARBALL_URL: https://downloads.adminium.dev/apps/pos/pos-0.3.0.tgz
 
@@ -68,6 +69,12 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # The pin is the floor: a pull request that raises one and not the other fails here.
+      - name: The Adminium pin is the manifest's floor
+        run: |
+          floor=$(node -p "require('./manifest.json').compatibility.minAdminiumVersion")
+          test "v$floor" = "$ADMINIUM_REF" || { echo "manifest.json floors on $floor, the contract pins $ADMINIUM_REF" >&2; exit 1; }
 
       - name: Check out Adminium
         uses: actions/checkout@v4
