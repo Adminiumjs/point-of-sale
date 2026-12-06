@@ -17,7 +17,7 @@ export const isolate = (value: string): string => `\u2066${value}\u2069`;
 /** A tile of the party, day or time grid (the comp's `box()`, 2166). */
 export const box = (on: boolean) =>
   'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:58px;border-radius:var(--radius-control);cursor:pointer;font-family:inherit;border:1.5px solid ' +
-  (on ? 'var(--accent)' : 'var(--border-strong)') +
+  (on ? 'var(--accent)' : 'var(--border-control)') +
   ';background:' +
   (on ? 'var(--accent-soft)' : 'var(--surface)') +
   ';color:' +
@@ -35,10 +35,10 @@ export const primary = (on: boolean) =>
   ';';
 
 export const outline =
-  'width:100%;height:54px;border-radius:calc(var(--radius-control) + 1px);border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-family:inherit;font-size:var(--text-base);font-weight:var(--weight-heavy);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;';
+  'width:100%;height:54px;border-radius:calc(var(--radius-control) + 1px);border:1px solid var(--border-control);background:var(--surface);color:var(--fg);font-family:inherit;font-size:var(--text-base);font-weight:var(--weight-heavy);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;';
 
 export const inputStyle =
-  'width:100%;height:54px;padding:0 15px;border-radius:var(--radius-control);border:1.5px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:var(--text-lg);font-weight:var(--weight-semibold);font-family:inherit;outline:none;box-sizing:border-box;';
+  'width:100%;height:54px;padding:0 15px;border-radius:var(--radius-control);border:1.5px solid var(--border-control);background:var(--surface);color:var(--fg);font-size:var(--text-lg);font-weight:var(--weight-semibold);font-family:inherit;outline:none;box-sizing:border-box;';
 
 /** The header every Guests page shares (893-898, 988-994): the venue's mark and name, the page, the steps. */
 export function GuestHeader({ subtitle, steps, current }: { subtitle: string; steps: string[]; current: number }) {
@@ -180,7 +180,7 @@ export function SlotGrid() {
                   'display:flex;align-items:center;justify-content:center;height:52px;border-radius:calc(var(--radius-control) - 1px);font-family:inherit;font-size:var(--text-md);font-weight:var(--weight-heavy);cursor:' +
                     (full ? 'not-allowed' : 'pointer') +
                     ';border:1.5px solid ' +
-                    (on ? 'var(--accent)' : 'var(--border)') +
+                    (on ? 'var(--accent)' : full ? 'var(--border)' : 'var(--border-control)') +
                     ';background:' +
                     (on ? 'var(--accent)' : full ? 'var(--surface-2)' : 'var(--surface)') +
                     ';color:' +

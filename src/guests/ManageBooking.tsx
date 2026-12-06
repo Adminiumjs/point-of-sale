@@ -310,7 +310,7 @@ export function CancelSheet() {
             {t('guest.cancelDesc', { code: b.code, when: when(b.startsAt), party: t('guest.guests', undefined, b.partySize) })}
           </p>
           <div style={css('display:flex;gap:10px;')}>
-            <button className="pos-press" onClick={() => s.setCancelOpen(false)} autoFocus style={css('flex:1;height:58px;border-radius:var(--radius-control);border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-family:inherit;font-size:var(--text-lg);font-weight:var(--weight-heavy);cursor:pointer;')}>
+            <button className="pos-press" onClick={() => s.setCancelOpen(false)} autoFocus style={css('flex:1;height:58px;border-radius:var(--radius-control);border:1px solid var(--border-control);background:var(--surface);color:var(--fg);font-family:inherit;font-size:var(--text-lg);font-weight:var(--weight-heavy);cursor:pointer;')}>
               {t('guest.keepBooking')}
             </button>
             <button className="pos-press" disabled={s.saving} onClick={() => void s.confirmCancel()} style={css('flex:1;height:58px;border-radius:var(--radius-control);border:none;background:var(--danger);color:var(--danger-fg);font-family:inherit;font-size:var(--text-lg);font-weight:var(--weight-heavy);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;')}>

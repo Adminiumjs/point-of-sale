@@ -60,7 +60,7 @@ function Details() {
   const occasions = ['', ...(s.rules?.occasions ?? [])];
   const pill = (on: boolean) =>
     'height:40px;padding:0 15px;border-radius:var(--radius-chip);cursor:pointer;font-size:var(--text-13h);font-weight:var(--weight-bold);font-family:inherit;border:1.5px solid ' +
-    (on ? 'var(--accent)' : 'var(--border)') +
+    (on ? 'var(--accent)' : 'var(--border-control)') +
     ';background:' +
     (on ? 'var(--accent-soft)' : 'var(--surface)') +
     ';color:' +
@@ -112,7 +112,7 @@ function Details() {
       )}
       <div>
         <label htmlFor="guest-request" style={css('display:block;font-size:var(--text-11h);font-weight:var(--weight-heavy);text-transform:uppercase;letter-spacing:.06em;color:var(--fg-subtle);margin-bottom:9px;')}>{t('guest.requests')}</label>
-        <textarea id="guest-request" value={s.request} onChange={(e) => s.setField('request', e.target.value)} placeholder={t('guest.requestsHint')} style={css('width:100%;min-height:92px;padding:13px 15px;border-radius:var(--radius-control);border:1.5px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:var(--text-base);font-weight:var(--weight-medium);font-family:inherit;resize:none;outline:none;box-sizing:border-box;')} />
+        <textarea id="guest-request" value={s.request} onChange={(e) => s.setField('request', e.target.value)} placeholder={t('guest.requestsHint')} style={css('width:100%;min-height:92px;padding:13px 15px;border-radius:var(--radius-control);border:1.5px solid var(--border-control);background:var(--surface);color:var(--fg);font-size:var(--text-base);font-weight:var(--weight-medium);font-family:inherit;resize:none;outline:none;box-sizing:border-box;')} />
       </div>
       {s.bookError !== null && <Notice tone="danger" icon="alert-triangle" alert>{t(s.bookError.kind === 'refused' ? 'guest.errRefused' : 'guest.errNetwork', { venue: s.venue?.name || t('guest.theVenue') })}</Notice>}
       <button className="pos-press" disabled={!can} onClick={() => void s.submitBooking()} style={css(primary(can))}>
