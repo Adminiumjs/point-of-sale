@@ -179,6 +179,22 @@ async function bootGuests(): Promise<void> {
     if (token !== '') window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
     useGuests.setState({ view: 'balance', cardToken: token === '' ? null : token });
   }
+  /*
+   * The café's legal pages open over the page the guest is on, at their own address (`legal/<page>`), so a link to
+   * one from a mail, a skin or a copied address opens it; closing one puts back the page's own address.
+   */
+  const { isLegalPage } = await import('./guests/legal');
+  const { pathForView } = await import('./urlSync');
+  const bootedPath = sync.path();
+  if (bootedPath.startsWith('legal/') && isLegalPage(bootedPath.slice('legal/'.length))) useGuests.setState({ legalPage: bootedPath.slice('legal/'.length) as 'privacy' | 'legal-notice' });
+  let legalShown = useGuests.getState().legalPage;
+  useGuests.subscribe((state) => {
+    if (state.legalPage === legalShown) return;
+    legalShown = state.legalPage;
+    const path = legalShown !== null ? `legal/${legalShown}` : state.view === 'balance' ? GIFT_CARD_PATH : (pathForView(SURFACE_NAV, state.view) ?? '');
+    window.history.replaceState(window.history.state, '', `${sync.base}${path}${window.location.search}`);
+  });
+
   bridge = await connectToHost(APP_KEY, 'customer', sync.path(), {
     onLocale: setHostLocale,
     onPath: (path) => sync.applyPath(path),
@@ -569,6 +585,10 @@ async function bootDemoGuests(view: 'book' | 'manage' | 'balance', params: URLSe
   ]);
   const lang = params.get('lang');
   if (lang !== null) setHostLocale(lang);
+  // `page=legal-notice|privacy`: one of the café's legal pages, open over the page.
+  const { isLegalPage } = await import('./guests/legal');
+  const legalPage = params.get('page');
+  if (isLegalPage(legalPage)) useGuests.setState({ legalPage });
   // `card=off`: a café without Offers & gift cards, whose balance address is the not-found page.
   useGuests.setState({ view, balance: params.get('card') === 'off' ? null : demoBalanceDoor(DEMO_GIFT_CARD, tenantCurrency()) });
   void useGuests.getState().start(demoGuestsPort());

@@ -9,6 +9,8 @@ import { Book } from './Book';
 import { GiftCardPage, GuestNotFound } from './GiftCardPage';
 import { CancelSheet, ManageBooking } from './ManageBooking';
 import { LegalBand } from './LegalBand';
+import { LegalPage } from './LegalPage';
+import { pageName } from './legal';
 import { Slot } from '../skin/slot';
 import { useAnnouncement, useBrand, useFooter } from '../skin/build';
 import { useGuests, type GuestView } from './store';
@@ -34,19 +36,21 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
   const manageSteps = [t('guest.stepFind'), t('guest.stepBooking'), t('guest.stepDone')];
   const manageAt = s.booking === null || s.manageStep === 'find' ? 0 : s.manageStep === 'booking' || s.manageStep === 'when' ? 1 : 2;
   const at = book ? (s.bookStep === 'when' ? 0 : s.bookStep === 'details' ? 1 : 2) : manageAt;
-  const steps = (balance ? [] : book ? bookSteps : manageSteps).map((label, i) => ({ label, current: i === at }));
+  const legalPage = s.legalPage;
+  const steps = legalPage !== null || balance ? [] : (book ? bookSteps : manageSteps).map((label, i) => ({ label, current: i === at }));
   const brand = useBrand();
   const footer = useFooter();
   const announcement = useAnnouncement();
 
   // The screen's name in the skin contract: every one a rules screen.
-  const screen = balance ? (s.balance === null ? 'not-found' : 'balance') : book ? 'book' : 'manage';
+  const screen = legalPage !== null ? 'legal' : balance ? (s.balance === null ? 'not-found' : 'balance') : book ? 'book' : 'manage';
+  const title = legalPage !== null ? pageName(legalPage) : t(balance ? (s.balance === null ? 'guest.notFoundTitle' : 'guest.cardTitle') : book ? 'guest.bookTitle' : 'guest.manageTitle');
 
   return (
     <GuestsSkin screen={screen} language={locale}>
     <div className="pos-guests" style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);position:relative;font-family:var(--font-text);')}>
       {announcement !== null && <Slot id="announcement" props={announcement} />}
-      <Slot id="header" props={{ brand, page: t(balance ? (s.balance === null ? 'guest.notFoundTitle' : 'guest.cardTitle') : book ? 'guest.bookTitle' : 'guest.manageTitle'), steps }} />
+      <Slot id="header" props={{ brand, page: title, steps }} />
       {/*
        * The page scrolls under the header: its main, then the footer and the legal band at the foot of the column
        * (outside the main, so the main holds no slot: every guest page is a rules screen).
@@ -54,7 +58,9 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
       <div className="pos-scroll" style={css('flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;')}>
       <main id="main" data-kit-rules-main="" style={css('flex:1 0 auto;padding:22px 18px 30px;')}>
         <div className="guest-col">
-          {balance ? (
+          {legalPage !== null ? (
+            <LegalPage page={legalPage} />
+          ) : balance ? (
             s.balance === null ? (
               <GuestNotFound onBook={() => s.setView('book')} />
             ) : (

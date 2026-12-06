@@ -4,6 +4,8 @@ import { Icon } from '../components/Icon';
 import { css } from '../components/css';
 import { useGuests } from './store';
 import { isMainlandChina, readablePhone } from '../state/texts';
+import { LegalLink } from './LegalPage';
+import { pageName, written } from './legal';
 import { CodeBox, DayGrid, Label, Notice, PartyGrid, ResultHead, Rows, SlotGrid, inputStyle, isolate, outline, primary, useWhen } from './parts';
 
 const fieldLabel = 'display:block;font-size:var(--text-12h);font-weight:var(--weight-heavy);color:var(--fg-muted);margin-bottom:7px;';
@@ -114,8 +116,9 @@ function Details() {
         <label htmlFor="guest-request" style={css('display:block;font-size:var(--text-11h);font-weight:var(--weight-heavy);text-transform:uppercase;letter-spacing:.06em;color:var(--fg-subtle);margin-bottom:9px;')}>{t('guest.requests')}</label>
         <textarea id="guest-request" value={s.request} onChange={(e) => s.setField('request', e.target.value)} placeholder={t('guest.requestsHint')} style={css('width:100%;min-height:92px;padding:13px 15px;border-radius:var(--radius-control);border:1.5px solid var(--border-control);background:var(--surface);color:var(--fg);font-size:var(--text-base);font-weight:var(--weight-medium);font-family:inherit;resize:none;outline:none;box-sizing:border-box;')} />
       </div>
+      <PrivacyLine />
       {s.bookError !== null && <Notice tone="danger" icon="alert-triangle" alert>{t(s.bookError.kind === 'refused' ? 'guest.errRefused' : 'guest.errNetwork', { venue: s.venue?.name || t('guest.theVenue') })}</Notice>}
-      <button className="pos-press" disabled={!can} onClick={() => void s.submitBooking()} style={css(primary(can))}>
+      <button className="pos-press" disabled={!can} onClick={() => void s.submitBooking()} aria-describedby="guest-privacy" style={css(primary(can))}>
         <Icon name="check" size={18} />
         {t(s.saving ? 'guest.booking' : 'guest.confirm')}
       </button>
@@ -192,5 +195,25 @@ function TextsBox({ mainland }: { mainland: boolean }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * What the booking form's details are for, said where they are given (GDPR Art. 13): the name and the mobile hold
+ * the table and reach the guest about it; the café's privacy notice, once it is written, is linked. Never in a slot.
+ */
+function PrivacyLine() {
+  const t = useT();
+  const legal = useGuests((s) => s.legal);
+  return (
+    <p id="guest-privacy" data-legal="privacy-line" style={css('margin:0;font-size:var(--text-12h);color:var(--fg-muted);line-height:1.5;')}>
+      {t('guest.privacyLine')}
+      {written(legal, 'privacy') && (
+        <>
+          {' '}
+          <LegalLink page="privacy" label={pageName('privacy')} style="color:var(--accent);font-weight:var(--weight-bold);text-decoration:underline;text-underline-offset:3px;" />
+        </>
+      )}
+    </p>
   );
 }

@@ -34,9 +34,10 @@ export function hrefOf(to: RouteId): string {
   return `legal/${to}`;
 }
 
-/** What following a route does, or null when it follows nowhere. Legal pages open with the legal wiring. */
+/** What following a route does, or null when it follows nowhere: a page of the guests', or a legal page over it. */
 export function routeOf(to: string): (() => void) | null {
   if (!isRoute(to)) return null;
+  if ((LEGAL_ROUTES as readonly string[]).includes(to)) return () => useGuests.getState().openLegal(to as LegalRoute);
   const view = viewOf(to);
   return view === null ? null : () => useGuests.getState().setView(view);
 }

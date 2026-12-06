@@ -9268,7 +9268,8 @@
         "table:@messages:create",
         "table:@messages:update",
         "app:@:staff",
-        "payments:@:refund"
+        "payments:@:refund",
+        "legal:@:edit"
       ],
       "limits": {
         "tickets": {
@@ -10271,6 +10272,20 @@
       "firstName": "firstWordOfName"
     }
   ],
+  "legal": {
+    "kinds": [
+      "legal_notice",
+      "privacy"
+    ],
+    "identity": {
+      "table": "settings",
+      "name": "venue_name",
+      "address": [
+        "address"
+      ],
+      "phone": "phone"
+    }
+  },
   "emailTemplates": [
     {
       "key": "pos-receipt",

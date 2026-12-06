@@ -17,6 +17,7 @@
  * `GuestError` whose `kind` is what the page shows.
  */
 import { PublicApiError, type PublicClient, type Row } from '@adminiumjs/public-client';
+import { readLegal, type LegalTexts } from './legal';
 import type { ReservationStatus } from '../data/types';
 
 /** The venue's own details, for the header, the "call us" lines and the email. */
@@ -101,6 +102,8 @@ export interface GuestsPort {
   /** The venue's zone: every day and time is shown and sent in it. */
   timeZone(): string | undefined;
   venue(): Promise<GuestVenue>;
+  /** The café's legal texts (Adminium 0.3.86+): none on any failure, so a page never waits on them. */
+  legal(): Promise<LegalTexts>;
   rules(): Promise<GuestRules>;
   /** A day's times for a party: free or full. The guest's own booking is not counted against them. */
   availability(day: string, party: number): Promise<Slot[]>;
@@ -231,6 +234,7 @@ export async function publicGuestsPort(client: PublicClient, tables: Readonly<Re
   };
   return {
     timeZone: () => zone,
+    legal: () => readLegal(client),
     venue: () =>
       guard(async () => {
         const row = await first(refs.settings);

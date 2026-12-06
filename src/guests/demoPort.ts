@@ -20,8 +20,34 @@ import { daySlots, seatsAt } from '../state/bookings';
 import { usePos } from '../state/store';
 import { GuestError, type GuestBooking, type GuestsPort } from './api';
 import { cardAsKept, type BalanceDoor } from './balance';
+import type { LegalTexts } from './legal';
 
 /** The demo venue's own details. */
+/**
+ * The demo café's legal texts, as an owner would write them in Studio › Legal texts (version 1). Sample words for the
+ * demo only: a real café writes its own, and Adminium keeps them.
+ */
+export const DEMO_LEGAL: LegalTexts = {
+  version: 1,
+  texts: {
+    legal_notice: [
+      '## Who runs this café',
+      `${BRAND} is a small neighbourhood café. The details below are the ones its owner gave Adminium.`,
+      '## Questions about a booking',
+      'Call us during opening hours, or ask at the counter.',
+    ].join('\n\n'),
+    privacy: [
+      '## What we keep, and why',
+      'When you book a table we keep your name and mobile number, and your e-mail address if you give one, to hold your table and to reach you about it.',
+      '## How long',
+      'We delete a booking’s details a few weeks after your visit.',
+      '## Your rights',
+      'You can ask us what we keep about you, and ask us to correct or delete it. Ask at the counter or call us.',
+    ].join('\n\n'),
+  },
+  identity: { name: BRAND, address: VENUE_ADDRESS, phone: VENUE_PHONE, email: 'hello@daybreak.example' },
+};
+
 export const DEMO_VENUE = { name: BRAND, mark: BRAND_INITIAL, phone: VENUE_PHONE, address: VENUE_ADDRESS, tagline: null, accent: null, accentDark: null };
 
 const LOCK_AFTER = 5;
@@ -90,6 +116,7 @@ export function demoGuestsPort(opts: { now?: () => number } = {}): GuestsPort {
   return {
     timeZone: () => undefined,
     venue: async () => ({ ...DEMO_VENUE }),
+    legal: async () => structuredClone(DEMO_LEGAL),
     // The demo café has texts set up; its text log sends nothing.
     textsReady: async () => true,
     rules: async () => ({ ...BOOKING_RULES, occasions: [...BOOKING_RULES.occasions] }),
