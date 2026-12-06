@@ -66,6 +66,12 @@
       "version": "0.3.3",
       "integrity": "sha512-kZqQwoS6OryNFGSGjwPmsYt2626sJ+EL1bMwI0WD26IPDZPeSZrawNi+w6YnzPyELwMGMH7E1pwDi9Z6gjD7+Q==",
       "publishedAt": "2026-11-25T11:56:55.000Z"
+    },
+    {
+      "name": "@adminiumjs/app-pos",
+      "version": "0.3.4",
+      "integrity": "sha512-btGi1/Bzl/LZVYPDyjUBYHk9QaO8mTSJA+eiPqxgVJN8z1+vxROyzJ9wihUwLCbXgfaCY1RAFZ0DprMrkPZXgQ==",
+      "publishedAt": "2026-12-06T10:55:20.000Z"
     }
   ]
 }
