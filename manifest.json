@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "key": "pos",
   "name": "Point of Sale",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
