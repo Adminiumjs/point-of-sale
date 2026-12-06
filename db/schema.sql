@@ -364,7 +364,10 @@ CREATE TABLE pos_settings (
   tax_rate_bp INTEGER NOT NULL DEFAULT 825,
   tip_presets JSONB,
   receipt_footer VARCHAR(200),
-  cards_moved BOOLEAN DEFAULT FALSE
+  cards_moved BOOLEAN DEFAULT FALSE,
+  tagline VARCHAR(60),
+  accent VARCHAR(7),
+  accent_dark VARCHAR(7)
 );
 
 CREATE TABLE pos_messages (

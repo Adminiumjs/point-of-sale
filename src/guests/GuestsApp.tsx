@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { applyBrand } from '../app/brand';
 import { useI18n, useT } from '../i18n';
 import { setAmbient } from '../i18n/ambient';
 import { Icon } from '../components/Icon';
@@ -91,6 +92,10 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
 export function GuestsApp() {
   const { locale, t, money, number } = useI18n();
   setAmbient(locale, t, money, number);
+  // The owner's accent, held to AA, while the guests' pages are drawn (the till keeps the café's own).
+  const accent = useGuests((g) => g.venue?.accent ?? null);
+  const accentDark = useGuests((g) => g.venue?.accentDark ?? null);
+  useEffect(() => applyBrand({ accent, accentDark }), [accent, accentDark]);
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
     const apply = () => {
