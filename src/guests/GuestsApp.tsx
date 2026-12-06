@@ -11,6 +11,7 @@ import { GiftCardPage, GuestNotFound } from './GiftCardPage';
 import { CancelSheet, ManageBooking } from './ManageBooking';
 import { LegalBand } from './LegalBand';
 import { LegalPage } from './LegalPage';
+import { PreviewBand } from './PreviewBand';
 import { Gated } from './Gated';
 import { useGate } from '../app/gate';
 import { pageName } from './legal';
@@ -44,6 +45,22 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
   const gated = useGate() !== null && legalPage === null;
   const steps = legalPage !== null || balance || gated ? [] : (book ? bookSteps : manageSteps).map((label, i) => ({ label, current: i === at }));
   const brand = useBrand();
+  // The owner's accent, held to AA, while the guests' pages are drawn (the till's own screens keep the café's own; the demo's till shows them too).
+  const accent = useGuests((g) => g.venue?.accent ?? null);
+  const accentDark = useGuests((g) => g.venue?.accentDark ?? null);
+  const chosen = useGuests((g) => g.venue?.look ?? null);
+  // A café's own skin package, when one is worn, is the look instead (the kit's start-up wears it).
+  const look = isLook(chosen) && SKIN.getState().skin === null ? chosen : null;
+  // The look the café picked (tokens only), worn on the root while the guests' pages are drawn.
+  useEffect(() => {
+    if (look === null) return;
+    document.documentElement.dataset['look'] = look;
+    return () => {
+      delete document.documentElement.dataset['look'];
+    };
+  }, [look]);
+  // The owner's accent, held to AA over the look worn, while the guests' pages are drawn.
+  useEffect(() => applyBrand({ accent, accentDark }, look === null ? undefined : LOOKS[look]), [accent, accentDark, look]);
   const footer = useFooter();
   const announcement = useAnnouncement();
 
@@ -54,6 +71,7 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
   return (
     <GuestsSkin screen={screen} language={locale}>
     <div className="pos-guests" style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);position:relative;font-family:var(--font-text);')}>
+      <PreviewBand />
       {announcement !== null && <Slot id="announcement" props={announcement} />}
       <Slot id="header" props={{ brand, page: title, steps }} />
       {/*
@@ -112,22 +130,6 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
 export function GuestsApp() {
   const { locale, t, money, number } = useI18n();
   setAmbient(locale, t, money, number);
-  // The owner's accent, held to AA, while the guests' pages are drawn (the till keeps the café's own).
-  const accent = useGuests((g) => g.venue?.accent ?? null);
-  const accentDark = useGuests((g) => g.venue?.accentDark ?? null);
-  const chosen = useGuests((g) => g.venue?.look ?? null);
-  // A café's own skin package, when one is worn, is the look instead (the kit's start-up wears it).
-  const look = isLook(chosen) && SKIN.getState().skin === null ? chosen : null;
-  // The look the café picked (tokens only), worn on the root while the guests' pages are drawn.
-  useEffect(() => {
-    if (look === null) return;
-    document.documentElement.dataset['look'] = look;
-    return () => {
-      delete document.documentElement.dataset['look'];
-    };
-  }, [look]);
-  // The owner's accent, held to AA over the look worn, while the guests' pages are drawn.
-  useEffect(() => applyBrand({ accent, accentDark }, look === null ? undefined : LOOKS[look]), [accent, accentDark, look]);
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)');
     const apply = () => {

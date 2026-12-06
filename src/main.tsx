@@ -220,6 +220,9 @@ async function bootGuests(): Promise<void> {
   // one); whatever fails, the page draws the café's own look.
   const { bootSkin } = await import('./skin/kit');
   await bootSkin(config.skin, async () => (await resolveSurfaceConfig())?.skin ?? null);
+  // A preview tab the till's Guest pages screen opened: its unsaved look, from that window only (the kit's handshake).
+  const { startLookPreview } = await import('./app/lookPreview');
+  startLookPreview([window.location.origin, new URL(config.baseUrl, window.location.origin).origin]);
 
   const named = appName();
   if (named !== null) document.title = named;
@@ -353,6 +356,12 @@ async function boot(): Promise<void> {
     // Same timing, same reason: the zone notice is there on the first paint.
     setTimezoneClaim(snap.timezone, snap.timezoneSource);
     setDataSource(snapshotSource(snap, operator, signedIn?.email ?? null));
+    // What the café's legal texts still need, as Adminium reads it out to its staff (the Guest pages screen says it).
+    if (transport !== null) {
+      const session = transport;
+      const { setLegalNeedsReader, needsOf } = await import('./data/legalNeeds');
+      setLegalNeedsReader(async () => needsOf(await session.get(`/api/v1/legal/apps/pos?connectionId=${encodeURIComponent(await session.connection())}`)));
+    }
     // Refund reads closed sales on demand, through the same transport.
     const { setHistory, portHistory } = await import('./data/history');
     const optionNames = new Map(snap.groups.flatMap((g) => g.options.map((o) => [o.id, o.name] as const)));
@@ -390,6 +399,7 @@ async function boot(): Promise<void> {
       addOnTables: addOnTables(staffConfig?.addOns),
       cardsMoved: snap.cardsMoved,
       ownCards: snap.ownCards,
+      guestLook: snap.guestLook,
       // Whether the till takes payments through Adminium, and what this person may do with them.
       payments: staffConfig?.payments ?? NO_PAYMENTS,
     });
@@ -493,8 +503,17 @@ async function boot(): Promise<void> {
     const { openDemoShop } = await import('./data/demoShop');
     openDemoShop();
     // The website's demo card drives the demo through its protocol.
-    const { startDemoBridge } = await import('./demoBridge');
+    const { startDemoBridge, demoHandles } = await import('./demoBridge');
     startDemoBridge();
+    // `?screen=<view>&lang=…`: the till opened on one of its screens (the browser checks under `e2e/visual/`).
+    const asked = new URLSearchParams(window.location.search);
+    const screen = asked.get('screen');
+    if (screen !== null) {
+      const lang = asked.get('lang');
+      if (lang !== null) setHostLocale(lang);
+      usePos.getState().go(screen as never);
+      (window as unknown as { __pos: unknown }).__pos = demoHandles();
+    }
   }
 
   /*

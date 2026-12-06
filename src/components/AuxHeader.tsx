@@ -14,6 +14,7 @@ export function AuxHeader({
   backLabel,
   children,
   wrap = false,
+  heading = false,
 }: {
   title: string;
   sub?: string;
@@ -22,6 +23,8 @@ export function AuxHeader({
   children?: ReactNode;
   /** Reservations' header wraps its day tabs onto a second row. */
   wrap?: boolean;
+  /** The title is the screen's one level-1 heading (a screen that is its page's main, the Guest pages screen). */
+  heading?: boolean;
 }) {
   return (
     <header
@@ -48,7 +51,11 @@ export function AuxHeader({
         <span className="aux-back-label">{backLabel}</span>
       </button>
       <div style={css('min-width:0;')}>
-        <div style={css('font-size:18px;font-weight:800;letter-spacing:-.02em;')}>{title}</div>
+        {heading ? (
+          <h1 style={css('margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em;')}>{title}</h1>
+        ) : (
+          <div style={css('font-size:18px;font-weight:800;letter-spacing:-.02em;')}>{title}</div>
+        )}
         {sub !== undefined && <div style={css('font-size:12.5px;color:var(--fg-muted);')}>{sub}</div>}
       </div>
       {children}
