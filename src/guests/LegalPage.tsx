@@ -136,7 +136,7 @@ export function Business({ identity }: { identity: LegalIdentity | null }) {
         {identity.phone ? (
           <Row label={t('guest.legalPhone')}>
             <a style={css(LINK)} href={`tel:${identity.phone.replace(/[^\d+]/g, '')}`}>
-              <bdi>{identity.phone}</bdi>
+              <bdi dir="ltr">{identity.phone}</bdi>
             </a>
           </Row>
         ) : null}

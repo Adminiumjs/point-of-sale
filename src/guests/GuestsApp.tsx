@@ -10,6 +10,8 @@ import { GiftCardPage, GuestNotFound } from './GiftCardPage';
 import { CancelSheet, ManageBooking } from './ManageBooking';
 import { LegalBand } from './LegalBand';
 import { LegalPage } from './LegalPage';
+import { Gated } from './Gated';
+import { useGate } from '../app/gate';
 import { pageName } from './legal';
 import { Slot } from '../skin/slot';
 import { useAnnouncement, useBrand, useFooter } from '../skin/build';
@@ -37,14 +39,16 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
   const manageAt = s.booking === null || s.manageStep === 'find' ? 0 : s.manageStep === 'booking' || s.manageStep === 'when' ? 1 : 2;
   const at = book ? (s.bookStep === 'when' ? 0 : s.bookStep === 'details' ? 1 : 2) : manageAt;
   const legalPage = s.legalPage;
-  const steps = legalPage !== null || balance ? [] : (book ? bookSteps : manageSteps).map((label, i) => ({ label, current: i === at }));
+  // Behind the surface's gate every page but the legal ones is the gated page.
+  const gated = useGate() !== null && legalPage === null;
+  const steps = legalPage !== null || balance || gated ? [] : (book ? bookSteps : manageSteps).map((label, i) => ({ label, current: i === at }));
   const brand = useBrand();
   const footer = useFooter();
   const announcement = useAnnouncement();
 
   // The screen's name in the skin contract: every one a rules screen.
-  const screen = legalPage !== null ? 'legal' : balance ? (s.balance === null ? 'not-found' : 'balance') : book ? 'book' : 'manage';
-  const title = legalPage !== null ? pageName(legalPage) : t(balance ? (s.balance === null ? 'guest.notFoundTitle' : 'guest.cardTitle') : book ? 'guest.bookTitle' : 'guest.manageTitle');
+  const screen = legalPage !== null ? 'legal' : gated ? 'gated' : balance ? (s.balance === null ? 'not-found' : 'balance') : book ? 'book' : 'manage';
+  const title = legalPage !== null ? pageName(legalPage) : gated ? t('guest.bookTitle') : t(balance ? (s.balance === null ? 'guest.notFoundTitle' : 'guest.cardTitle') : book ? 'guest.bookTitle' : 'guest.manageTitle');
 
   return (
     <GuestsSkin screen={screen} language={locale}>
@@ -60,6 +64,8 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
         <div className="guest-col">
           {legalPage !== null ? (
             <LegalPage page={legalPage} />
+          ) : gated ? (
+            <Gated />
           ) : balance ? (
             s.balance === null ? (
               <GuestNotFound onBook={() => s.setView('book')} />

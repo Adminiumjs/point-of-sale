@@ -9838,7 +9838,8 @@
         "tagline",
         "accent",
         "accent_dark"
-      ]
+      ],
+      "everySurface": true
     },
     {
       "table": "reservations",

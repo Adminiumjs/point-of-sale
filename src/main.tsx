@@ -49,6 +49,8 @@ function titleFor(code: string | null): string {
       return `${PRODUCT} is not connected`;
     case 'NO_BACKEND':
       return `${PRODUCT} has no backend configured`;
+    case 'SURFACE_CLOSED':
+      return 'This page is closed';
     case 'NO_STAFF':
       return `${PRODUCT} has nobody who can open this till`;
     case 'NO_OPERATOR':
@@ -115,10 +117,21 @@ function codeOf(reason: Error | null): string | null {
  * this file is gone from the customer bundle, and this half from every other.
  */
 async function bootGuests(): Promise<void> {
-  const { resolveSurfaceConfig } = await import('./publicConfig');
+  const { resolveSurfaceConfig, surfaceClosed } = await import('./publicConfig');
+  const { GATE, gateFromSurface } = await import('./app/gate');
   const config = await resolveSurfaceConfig();
+  if (config === null && surfaceClosed()) {
+    // A surface Adminium closed with nothing to serve (its key taken back) says so; anything else is a missing key.
+    showStartupFailure('The café has closed this page for now. Call or visit to book a table.', 'SURFACE_CLOSED');
+    return;
+  }
+  // Behind the gate the served surface asks for (closed while the owner has it switched off), moved by every refusal
+  // the public client hears for the surface's own reason.
+  gateFromSurface(config?.surface);
   const client =
-    config === null ? null : (await import('@adminiumjs/public-client')).createPublicClient({ baseUrl: config.baseUrl, publishableKey: config.publishableKey });
+    config === null
+      ? null
+      : (await import('@adminiumjs/public-client')).createPublicClient({ baseUrl: config.baseUrl, publishableKey: config.publishableKey, onSurfaceRefused: GATE.refused });
   if (config === null || client === null) {
     showStartupFailure(
       'Adminium served no booking key for this page. Allow the public access when installing the app, ' +
@@ -585,6 +598,9 @@ async function bootDemoGuests(view: 'book' | 'manage' | 'balance', params: URLSe
   ]);
   const lang = params.get('lang');
   if (lang !== null) setHostLocale(lang);
+  // `gate=closed|not-member`: the page behind its surface's gate, as Adminium would put it.
+  const gate = params.get('gate');
+  if (gate === 'closed' || gate === 'not-member' || gate === 'sign-in') (await import('./app/gate')).GATE.set(gate);
   // `page=legal-notice|privacy`: one of the café's legal pages, open over the page.
   const { isLegalPage } = await import('./guests/legal');
   const legalPage = params.get('page');
