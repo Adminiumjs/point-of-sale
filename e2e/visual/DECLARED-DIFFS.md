@@ -54,3 +54,10 @@ above "Confirm booking" saying what the name and number are for, linking the pri
 `gated-closed` (1280, 390, 390-ar), `gated-invited` (390), `gated-legal` (390: a legal page opens behind the gate).
 No earlier state moved (71/71 before the new ones were added). The phone on the legal notice is isolated left to
 right (`<bdi dir="ltr">`), which draws as before.
+
+## A3 (two token-only looks)
+
+### §8 New states only
+`editorial-*` and `corner-*` (book, book-filled, book-confirmed, manage-booking, balance-card, legal-notice, each in a
+few of light/dark, 1280/390, Arabic): 24 shots. Worn on `html[data-look]` from the settings' `look` (demo: `look=`).
+No earlier state moved (the café's own look has no `data-look`).

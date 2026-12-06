@@ -335,6 +335,16 @@ const STATES: State[] = [
   { id: "gated-closed", view: "book", query: { gate: "closed" }, proof: '[data-screen="Gated"]', noTargets: false, more: [PHONE, PHONE_AR] },
   { id: "gated-invited", view: "manage", query: { gate: "not-member" }, proof: '[data-screen="Gated"]', looks: [PHONE] },
   { id: "gated-legal", view: "book", query: { gate: "closed", page: "privacy" }, proof: '[data-legal="privacy"]', looks: [PHONE] },
+  // The built-in looks (A3, tokens only), each on a reduced table: the booking page, its form filled, the booking
+  // made, a booking found, a gift card's balance, a legal page; light and dark, a phone, Arabic.
+  ...(["editorial", "corner"] as const).flatMap((look): State[] => [
+    { id: `${look}-book`, view: "book", query: { look }, proof: { h2: "guest.reserveTitle" }, more: [DARK, PHONE_AR] },
+    { id: `${look}-book-filled`, view: "book", query: { look }, drive: filled, proof: "#guest-name", at: '[data-legal="privacy-line"]', looks: [PHONE, PHONE_DARK] },
+    { id: `${look}-book-confirmed`, view: "book", query: { look }, drive: booked, proof: { h2: "guest.booked" }, looks: [PHONE, DARK] },
+    { id: `${look}-manage-booking`, view: "manage", query: { look }, drive: found, proof: "main dl", looks: [PHONE, PHONE_AR] },
+    { id: `${look}-balance-card`, view: "balance", query: { look }, drive: balance, proof: "[data-card-figure]", looks: [PHONE, PHONE_DARK] },
+    { id: `${look}-legal-notice`, view: "book", query: { look, page: "legal-notice" }, proof: '[data-legal="business"]', looks: [PHONE_AR] },
+  ]),
 ];
 
 // ── axe ─────────────────────────────────────────────────────────────────────
