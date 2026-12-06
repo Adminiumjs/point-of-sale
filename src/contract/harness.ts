@@ -232,7 +232,15 @@ export interface BootOptions {
  * Every port it opens is named (the server, the SMTP sink, the sink's reader,
  * the scripted model), so a run keeps to the four it was given.
  */
-export async function boot(engine: Engine, port: number, database: string, options: BootOptions = {}): Promise<Server> {
+/**
+ * A run's own databases: `CONTRACT_DB_SUFFIX` (a lane on a shared machine, `_p25q`) is added to every database name
+ * a contract asks for, so two lanes on one Postgres or MySQL never meet, and a lane drops only its own.
+ */
+const DB_SUFFIX = process.env['CONTRACT_DB_SUFFIX'] ?? '';
+const ownDatabase = (database: string): string => (DB_SUFFIX === '' || database.endsWith(DB_SUFFIX) ? database : `${database}${DB_SUFFIX}`);
+
+export async function boot(engine: Engine, port: number, asked: string, options: BootOptions = {}): Promise<Server> {
+  const database = ownDatabase(asked);
   const checkout = options.adminium ?? ADMINIUM_REPO;
   const clockFile = join(tmpdir(), `pos-contract-clock-${String(port)}`);
   const env: NodeJS.ProcessEnv = {
@@ -574,7 +582,8 @@ const driver = (name: string): unknown => createRequire(join(ADMINIUM_REPO, "app
  * engine's source database (the drivers are the Adminium checkout's own; this
  * repo adds none) — what "byte for byte" is measured on.
  */
-export async function rawTables(engine: Engine, port: number, database: string, prefix: string): Promise<Record<string, RawTable>> {
+export async function rawTables(engine: Engine, port: number, asked: string, prefix: string): Promise<Record<string, RawTable>> {
+  const database = ownDatabase(asked);
   const out: Record<string, RawTable> = {};
   const plain = (name: string) => {
     if (!/^[A-Za-z0-9_]+$/.test(name)) throw new Error(`not a plain name: ${name}`);
