@@ -286,13 +286,21 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
         }, 120_000);
 
         it(`updates in place to ${TO}, as planned`, async () => {
-          const reply = await staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>('/api/v1/apps/pos/update', {
+          const asked = {
             planChecksum: plan.checksum,
             publicAccess: true,
             // The manager gains "may refund online payments" for the till's own payments: the operator allows it.
             roleGrants: true,
             ...(run.addOns ? { addOns: ['inventory', 'offers'].map((key) => ({ key, version: addOnBundle(key).version })) } : {}),
-          });
+          };
+          // 0.3.4's guests' pages read the venue's line under its name, its accent pair and its look: the booking page's
+          // key would see more of the settings, so Adminium asks the operator first, naming exactly those columns.
+          const wider = await staff.post('/api/v1/apps/pos/update', asked);
+          expect([wider.status, wider.details['reason']], JSON.stringify(wider.body).slice(0, 1500)).toEqual([422, 'PUBLIC_WIDER']);
+          expect((wider.details['publicWider'] as { ref: string; columns: string[]; methods: string[]; rows: boolean }[]).map((w) => [w.ref, [...w.columns].sort(), w.methods, w.rows])).toEqual([
+            [`${PREFIX}settings`, ['accent', 'accent_dark', 'look', 'tagline'], [], false],
+          ]);
+          const reply = await staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>('/api/v1/apps/pos/update', { ...asked, publicWider: true });
           expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
           const updated = reply.body;
           expect([updated.from, updated.to, updated.app.version]).toEqual([FROM_VERSION, TO, TO]);

@@ -191,6 +191,22 @@ export function appBundle(): Bundle & { key: string; version: string; built: boo
   return { ...bundle(files), key: manifest.key, version: manifest.version, built: hasBuild };
 }
 
+/** A skin package from a folder of this repo (`skins/fernlight`), as an owner uploads it; `change` edits its files first. */
+export function skinBundle(dir: string, change: (files: Record<string, Buffer>) => void = () => undefined): Bundle {
+  const files: Record<string, Buffer> = {};
+  const root = join(REPO, dir);
+  const add = (at: string) => {
+    for (const name of readdirSync(at)) {
+      const path = join(at, name);
+      if (statSync(path).isDirectory()) add(path);
+      else files[relative(root, path).split('\\').join('/')] = readFileSync(path);
+    }
+  };
+  add(root);
+  change(files);
+  return bundle(files);
+}
+
 // ── the server ──────────────────────────────────────────────────────────────
 
 export interface Server {
@@ -480,6 +496,8 @@ export const FROM_TARBALL = process.env["CONTRACT_FROM_TARBALL"] ?? "";
  * to `ADMINIUM_REPO` on the same data, and only then the app updated.
  */
 export const FROM_ADMINIUM = process.env["CONTRACT_FROM_ADMINIUM"] ?? "";
+/** The published package of the last release (`CONTRACT_LAST_TARBALL`): the two-install proof keeps one café on it. */
+export const LAST_TARBALL = process.env["CONTRACT_LAST_TARBALL"] ?? "";
 
 /** The release an update starts from: the last one published. */
 export const FROM_VERSION = '0.3.0';
@@ -535,15 +553,15 @@ export function taggedBundle(version: string): (Bundle & { key: string; version:
  * none of it): said in the test's name, and never accepted where the contract
  * must run.
  */
-export function releasedBundle(): Bundle & { key: string; version: string; manifest: Record<string, unknown>; published: boolean } {
-  if (publishedHere()) {
-    const buffer = readFileSync(FROM_TARBALL);
+export function releasedBundle(path: string = FROM_TARBALL): Bundle & { key: string; version: string; manifest: Record<string, unknown>; published: boolean } {
+  if (path !== FROM_TARBALL || publishedHere()) {
+    const buffer = readFileSync(path);
     const integrity = `sha512-${createHash('sha512').update(buffer).digest('base64')}`;
     const files = untar(buffer);
     const pkg = JSON.parse(files['package.json']!.toString('utf8')) as { version: string };
     const recorded = recordedRelease(pkg.version);
     if (recorded === null) throw new Error(`RELEASES.json records no ${pkg.version}`);
-    if (recorded.integrity !== integrity) throw new Error(`${FROM_TARBALL} is not the published ${pkg.version}: ${integrity} ≠ ${recorded.integrity}`);
+    if (recorded.integrity !== integrity) throw new Error(`${path} is not the published ${pkg.version}: ${integrity} ≠ ${recorded.integrity}`);
     const manifest = JSON.parse(files['manifest.json']!.toString('utf8')) as Record<string, unknown> & { key: string; version: string };
     return { buffer, integrity, key: manifest.key, version: manifest.version, manifest, published: true };
   }
