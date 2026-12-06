@@ -208,8 +208,8 @@ café must say and look like the café:
 0.3.4 needs Adminium **0.3.91** or later: **update Adminium first, then the app**. What the update does:
 
 - On `settings`: `tagline`, `accent`, `accent_dark`, `look` (new and empty; until one is set the pages look as before).
-- **The booking page's key reads more of the settings** (those four columns): Adminium asks you to allow it at the
-  update. Allow it, or the guests' pages keep the café's own look.
+- **The booking page's key reads more of the settings** (those four columns): Adminium names them at the update and
+  asks you to allow it; the update goes ahead once you do (until then the install stays on its version).
 - The **POS manager** role may edit the café's legal texts in Studio (`legal:@:edit`).
 - No table is added, no row changes, and no legal text is imported: Studio lists the texts the app needs until you
   write them.
