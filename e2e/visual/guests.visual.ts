@@ -34,9 +34,9 @@
  * no German button shot is needed (V24 asks for the buttons that make a
  * payment duty).
  *
- * The pages' legal part today (0.3.3): none. No footer, no legal band, no
- * privacy line under the booking form; A1 adds the footer and the band, LW the
- * legal pages and the privacy line.
+ * The pages' legal part (LW): the band after the footer on every page (the
+ * demo café has written both texts), the legal notice and the privacy notice
+ * as pages (`page=`), the privacy line above "Confirm booking".
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -324,6 +324,12 @@ const STATES: State[] = [
   },
   { id: "balance-card", view: "balance", drive: balance, proof: "[data-card-figure]", more: [DARK, PHONE, PHONE_AR, PHONE_DARK] },
   { id: "not-found", view: "balance", query: { card: "off" }, proof: "[data-guest-not-found]", more: [PHONE, PHONE_AR] },
+  // The café's legal pages (LW), open over the booking page as their address opens them: the legal notice with the
+  // business under it, the privacy notice; the band after the footer links both, the open one current.
+  { id: "legal-notice", view: "book", query: { page: "legal-notice" }, proof: '[data-legal="business"]', more: [DARK, PHONE, PHONE_AR] },
+  { id: "legal-privacy", view: "book", query: { page: "privacy" }, proof: '[data-legal="privacy"]', more: [PHONE, PHONE_DARK] },
+  // The booking form's privacy line (W5 / Art. 13) with its link, above "Confirm booking".
+  { id: "book-privacy-line", view: "book", drive: filled, proof: '[data-legal="privacy-line"]', at: '[data-legal="privacy-line"]', more: [PHONE_AR] },
 ];
 
 // ── axe ─────────────────────────────────────────────────────────────────────

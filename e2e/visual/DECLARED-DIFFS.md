@@ -38,3 +38,12 @@ The kit's start-up (`src/skin/kit.tsx`), the `guests` container on `.pos-guests`
 nothing moved. The harness's `still()` scrolled `main`, which no longer scrolls since §3 (the column around it does),
 so a state whose last press scrolled the column was shot where the press left it. It now resets `.pos-scroll` too:
 `book-details` (390), `manage-booking` (dark 1280) and `manage-late` (1280) are shot from the top, as every other state.
+
+## LW (the legal texts)
+
+### §6 The legal band on every page; the legal pages; the privacy line
+The café's legal notice and privacy notice are Adminium's (Studio › Legal texts); the demo café has written both
+(`DEMO_LEGAL`), so the **legal band** ("Legal notice", "Privacy") now follows the footer on every state, outside every
+slot (`data-kit-band`). The booking form (`book-details`, `book-filled` and the new `book-privacy-line`) has a line
+above "Confirm booking" saying what the name and number are for, linking the privacy notice. New states:
+`legal-notice` (the café's text, then the business: name, address, e-mail, phone), `legal-privacy`.
