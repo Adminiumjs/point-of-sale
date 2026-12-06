@@ -118,8 +118,8 @@
   --weight-bold: 700;
   --weight-heavy: 800;
   /* Faces: the app's own (locked: figures on a rules screen read --app-font-mono), and the three a look may set. */
-  --app-font-text: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --app-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --app-font-text: "Manrope", ui-sans-serif, system-ui, "Segoe UI", "Roboto", sans-serif;
+  --app-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", "SF Mono", "Menlo", "Consolas", monospace;
   --font-display: var(--app-font-text);
   --font-heading: var(--app-font-text);
   --font-text: var(--app-font-text);
