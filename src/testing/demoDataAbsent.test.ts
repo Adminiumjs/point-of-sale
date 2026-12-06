@@ -73,8 +73,9 @@ describe('the demo café stays in the demo', () => {
  * pure kept both chunks in the staff build until it was marked so.
  */
 describe('the Guests screens stay in the demo', () => {
-  // The party grid's class (guests/parts.tsx) and the preview's light mail client (guests/GuestEmail.tsx).
-  const GUESTS = ['guest-party-grid', '#f1f1f4'];
+  // The party grid's class (guests/parts.tsx) and the preview's light mail client's muted words (guests/GuestEmail.tsx).
+  // (Its frame, #f1f1f4, is also the café's own --surface-3, which the Guest pages screen holds an accent over.)
+  const GUESTS = ['guest-party-grid', '#55555f'];
 
   it('the demo build carries them (the control)', () => {
     expect(GUESTS.filter((m) => demo.includes(m))).toEqual(GUESTS);

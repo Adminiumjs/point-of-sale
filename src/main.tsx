@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import './styles/tokens.css';
 import './styles/fonts.css';
 import './styles/app.css';
+import './styles/looks.css';
 
 import { I18nProvider, setHostLocale } from './i18n';
 import { refreshDataSource, setDataSource } from './data/source';
@@ -49,6 +50,8 @@ function titleFor(code: string | null): string {
       return `${PRODUCT} is not connected`;
     case 'NO_BACKEND':
       return `${PRODUCT} has no backend configured`;
+    case 'SURFACE_CLOSED':
+      return 'This page is closed';
     case 'NO_STAFF':
       return `${PRODUCT} has nobody who can open this till`;
     case 'NO_OPERATOR':
@@ -115,10 +118,21 @@ function codeOf(reason: Error | null): string | null {
  * this file is gone from the customer bundle, and this half from every other.
  */
 async function bootGuests(): Promise<void> {
-  const { resolveSurfaceConfig } = await import('./publicConfig');
+  const { resolveSurfaceConfig, surfaceClosed } = await import('./publicConfig');
+  const { GATE, gateFromSurface } = await import('./app/gate');
   const config = await resolveSurfaceConfig();
+  if (config === null && surfaceClosed()) {
+    // A surface Adminium closed with nothing to serve (its key taken back) says so; anything else is a missing key.
+    showStartupFailure('The café has closed this page for now. Call or visit to book a table.', 'SURFACE_CLOSED');
+    return;
+  }
+  // Behind the gate the served surface asks for (closed while the owner has it switched off), moved by every refusal
+  // the public client hears for the surface's own reason.
+  gateFromSurface(config?.surface);
   const client =
-    config === null ? null : (await import('@adminiumjs/public-client')).createPublicClient({ baseUrl: config.baseUrl, publishableKey: config.publishableKey });
+    config === null
+      ? null
+      : (await import('@adminiumjs/public-client')).createPublicClient({ baseUrl: config.baseUrl, publishableKey: config.publishableKey, onSurfaceRefused: GATE.refused });
   if (config === null || client === null) {
     showStartupFailure(
       'Adminium served no booking key for this page. Allow the public access when installing the app, ' +
@@ -179,12 +193,36 @@ async function bootGuests(): Promise<void> {
     if (token !== '') window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
     useGuests.setState({ view: 'balance', cardToken: token === '' ? null : token });
   }
+  /*
+   * The café's legal pages open over the page the guest is on, at their own address (`legal/<page>`), so a link to
+   * one from a mail, a skin or a copied address opens it; closing one puts back the page's own address.
+   */
+  const { isLegalPage } = await import('./guests/legal');
+  const { pathForView } = await import('./urlSync');
+  const bootedPath = sync.path();
+  if (bootedPath.startsWith('legal/') && isLegalPage(bootedPath.slice('legal/'.length))) useGuests.setState({ legalPage: bootedPath.slice('legal/'.length) as 'privacy' | 'legal-notice' });
+  let legalShown = useGuests.getState().legalPage;
+  useGuests.subscribe((state) => {
+    if (state.legalPage === legalShown) return;
+    legalShown = state.legalPage;
+    const path = legalShown !== null ? `legal/${legalShown}` : state.view === 'balance' ? GIFT_CARD_PATH : (pathForView(SURFACE_NAV, state.view) ?? '');
+    window.history.replaceState(window.history.state, '', `${sync.base}${path}${window.location.search}`);
+  });
+
   bridge = await connectToHost(APP_KEY, 'customer', sync.path(), {
     onLocale: setHostLocale,
     onPath: (path) => sync.applyPath(path),
   });
   useGuests.subscribe(sync.reflect);
   void useGuests.getState().start(port);
+
+  // The install's own skin package, loaded within the kit's budget before the first paint (`?skin=off` never loads
+  // one); whatever fails, the page draws the café's own look.
+  const { bootSkin } = await import('./skin/kit');
+  await bootSkin(config.skin, async () => (await resolveSurfaceConfig())?.skin ?? null);
+  // A preview tab the till's Guest pages screen opened: its unsaved look, from that window only (the kit's handshake).
+  const { startLookPreview } = await import('./app/lookPreview');
+  startLookPreview([window.location.origin, new URL(config.baseUrl, window.location.origin).origin]);
 
   const named = appName();
   if (named !== null) document.title = named;
@@ -318,6 +356,12 @@ async function boot(): Promise<void> {
     // Same timing, same reason: the zone notice is there on the first paint.
     setTimezoneClaim(snap.timezone, snap.timezoneSource);
     setDataSource(snapshotSource(snap, operator, signedIn?.email ?? null));
+    // What the café's legal texts still need, as Adminium reads it out to its staff (the Guest pages screen says it).
+    if (transport !== null) {
+      const session = transport;
+      const { setLegalNeedsReader, needsOf } = await import('./data/legalNeeds');
+      setLegalNeedsReader(async () => needsOf(await session.get(`/api/v1/legal/apps/pos?connectionId=${encodeURIComponent(await session.connection())}`)));
+    }
     // Refund reads closed sales on demand, through the same transport.
     const { setHistory, portHistory } = await import('./data/history');
     const optionNames = new Map(snap.groups.flatMap((g) => g.options.map((o) => [o.id, o.name] as const)));
@@ -355,6 +399,7 @@ async function boot(): Promise<void> {
       addOnTables: addOnTables(staffConfig?.addOns),
       cardsMoved: snap.cardsMoved,
       ownCards: snap.ownCards,
+      guestLook: snap.guestLook,
       // Whether the till takes payments through Adminium, and what this person may do with them.
       payments: staffConfig?.payments ?? NO_PAYMENTS,
     });
@@ -422,6 +467,22 @@ async function boot(): Promise<void> {
     );
   }
 
+  /*
+   * THE GUESTS' PAGES ON THEIR OWN, in the demo build only: `?guests=book`,
+   * `manage` or `balance` (with `lang`) draws the customer surface's own root,
+   * `GuestsApp`, over the demo café, as a guest's phone shows it, and not the
+   * till's frame around it. The browser checks under `e2e/visual/` open it so;
+   * the website's card keeps showing the guests' pages inside the till.
+   */
+  if (DEMO) {
+    const params = new URLSearchParams(window.location.search);
+    const guests = params.get('guests');
+    if (guests === 'book' || guests === 'manage' || guests === 'balance') {
+      await bootDemoGuests(guests, params);
+      return;
+    }
+  }
+
   const { App } = await import('./app/App');
 
   /*
@@ -442,8 +503,17 @@ async function boot(): Promise<void> {
     const { openDemoShop } = await import('./data/demoShop');
     openDemoShop();
     // The website's demo card drives the demo through its protocol.
-    const { startDemoBridge } = await import('./demoBridge');
+    const { startDemoBridge, demoHandles } = await import('./demoBridge');
     startDemoBridge();
+    // `?screen=<view>&lang=…`: the till opened on one of its screens (the browser checks under `e2e/visual/`).
+    const asked = new URLSearchParams(window.location.search);
+    const screen = asked.get('screen');
+    if (screen !== null) {
+      const lang = asked.get('lang');
+      if (lang !== null) setHostLocale(lang);
+      usePos.getState().go(screen as never);
+      (window as unknown as { __pos: unknown }).__pos = demoHandles();
+    }
   }
 
   /*
@@ -527,6 +597,45 @@ async function boot(): Promise<void> {
     <StrictMode>
       <I18nProvider>
         <App />
+      </I18nProvider>
+    </StrictMode>,
+  );
+}
+
+/**
+ * The demo's guests' pages on their own (`?guests=…`), with handles on
+ * `window.__pos` for the browser checks: the card's shortcuts, the page's
+ * words, the guests' store.
+ */
+async function bootDemoGuests(view: 'book' | 'manage' | 'balance', params: URLSearchParams): Promise<void> {
+  const [{ useGuests }, { demoGuestsPort, demoBalanceDoor, DEMO_VENUE }, { GuestsApp }, { DEMO_GIFT_CARD }, { demoHandles }, { tenantCurrency }] = await Promise.all([
+    import('./guests/store'),
+    import('./guests/demoPort'),
+    import('./guests/GuestsApp'),
+    import('./data/demo'),
+    import('./demoBridge'),
+    import('./i18n/ambient'),
+  ]);
+  const lang = params.get('lang');
+  if (lang !== null) setHostLocale(lang);
+  // `look=editorial|corner`: one of the café's built-in looks, as the café's settings would pick it.
+  const look = params.get('look');
+  if (look !== null) DEMO_VENUE.look = look;
+  // `gate=closed|not-member`: the page behind its surface's gate, as Adminium would put it.
+  const gate = params.get('gate');
+  if (gate === 'closed' || gate === 'not-member' || gate === 'sign-in') (await import('./app/gate')).GATE.set(gate);
+  // `page=legal-notice|privacy`: one of the café's legal pages, open over the page.
+  const { isLegalPage } = await import('./guests/legal');
+  const legalPage = params.get('page');
+  if (isLegalPage(legalPage)) useGuests.setState({ legalPage });
+  // `card=off`: a café without Offers & gift cards, whose balance address is the not-found page.
+  useGuests.setState({ view, balance: params.get('card') === 'off' ? null : demoBalanceDoor(DEMO_GIFT_CARD, tenantCurrency()) });
+  void useGuests.getState().start(demoGuestsPort());
+  (window as unknown as { __pos: unknown }).__pos = demoHandles();
+  createRoot(mount).render(
+    <StrictMode>
+      <I18nProvider>
+        <GuestsApp />
       </I18nProvider>
     </StrictMode>,
   );

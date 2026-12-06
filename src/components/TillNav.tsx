@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { cardState, seesTillSettings, usePos } from '../state/store';
+import { cardState, seesGuestLook, seesTillSettings, usePos } from '../state/store';
 import type { View } from '../data/types';
 import type { Features } from '../features';
 import { useT, type MessageKey } from '../i18n';
@@ -29,6 +29,8 @@ const TOOLS: { v: View; label: MessageKey; icon: string }[] = [
   { v: 'labels', label: 'nav.labels', icon: 'tag' },
   // This till's own settings (its card reader), while the till takes payments through Adminium.
   { v: 'tillsettings', label: 'nav.tillSettings', icon: 'settings' },
+  // How the guests' pages look (booking a table, a gift card's balance), for whoever may write the settings.
+  { v: 'guestlook', label: 'nav.guestLook', icon: 'palette' },
 ];
 
 /** The tools this till offers: shelf labels only in retail, and only while Barcode Labels is attached. */
@@ -36,13 +38,14 @@ const TOOLS: { v: View; label: MessageKey; icon: string }[] = [
  * `cardsMoved`: the till's gift cards are Offers' now — sold and spent on the
  * ticket and at Pay — so the old Gift cards screen leaves the menu.
  */
-export const toolsFor = (retail: boolean, features: Features, cardsMoved = false, cardsClosed = false, tillSettings = false) =>
+export const toolsFor = (retail: boolean, features: Features, cardsMoved = false, cardsClosed = false, tillSettings = false, guestLook = false) =>
   // `cardsClosed`: the cards moved and Offers is switched off — the old screen's tables are closed, so it stays away too.
   TOOLS.filter(
     (x) =>
       (x.v !== 'labels' || (retail && features['shelf-labels'])) &&
       (x.v !== 'giftcards' || !((features['gift-cards'] && cardsMoved) || cardsClosed)) &&
-      (x.v !== 'tillsettings' || tillSettings),
+      (x.v !== 'tillsettings' || tillSettings) &&
+      (x.v !== 'guestlook' || guestLook),
   );
 
 const seg = (on: boolean) =>
@@ -158,7 +161,7 @@ export function TillNav() {
             {SCREENS.map((x) => item(x))}
             <div role="separator" style={css('height:1px;margin:6px 8px;background:var(--border);')} />
           </div>
-          {toolsFor(retail, s.features, cardState(s) === 3, cardState(s) === 4, seesTillSettings(s)).map((x) => item(x))}
+          {toolsFor(retail, s.features, cardState(s) === 3, cardState(s) === 4, seesTillSettings(s), seesGuestLook(s)).map((x) => item(x))}
         </div>
       )}
     </div>

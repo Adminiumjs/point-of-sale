@@ -3,6 +3,7 @@
 // kitchen, exactly like the comp's single-store shape. View routing is a single
 // `view` state var (no router), also like the comp.
 
+import type { GuestLook } from '../data/adminiumSource';
 import { create } from 'zustand';
 
 // Toast copy is produced inside actions, which are not React components — the
@@ -225,6 +226,8 @@ export interface PosState {
   access: StaffAccess | null;
   /** The till's gift cards have been brought into Offers & gift cards (`settings.cards_moved`). */
   cardsMoved: boolean;
+  /** How the guests' pages look (`settings`), as last read or saved; null until read. */
+  guestLook: GuestLook | null;
   /** How many of the till's own gift cards are not `moved` yet (none: there is nothing to bring in); null when not known. */
   ownCards: number | null;
   /** The old card tables are closed and this till has not noticed: nothing more until it reloads. */
@@ -811,6 +814,10 @@ export const partPaidBefore = (s: Pick<PosState, 'ticket' | 'splits'>): boolean 
  */
 export const seesTillSettings = (s: Pick<PosState, 'connected' | 'payments' | 'access'>): boolean =>
   !DEMO && s.connected && (s.payments.on || s.payments.test) && (s.access === null || (s.access.tables['settings'] ?? []).includes('update'));
+
+/** Whether the Guest pages screen (how the guests' pages look) is this person's: whoever may write the settings. */
+export const seesGuestLook = (s: Pick<PosState, 'connected' | 'access' | 'guestLook'>): boolean =>
+  s.guestLook !== null && (DEMO || (s.connected && (s.access === null || (s.access.tables['settings'] ?? []).includes('update'))));
 
 /** Whether the banner that brings the till's cards into Offers is this person's to see. */
 export const seesCardMove = (s: Pick<PosState, 'access' | 'addOnTables'>): boolean => mayRunCardMove(s.access, s.addOnTables);
@@ -1775,6 +1782,7 @@ export const usePos = create<PosState>()((set, get) => {
     figureless: false,
     access: null,
     cardsMoved: false,
+    guestLook: DEMO ? { id: '1', tagline: null, accent: null, accent_dark: null, look: null } : null,
     ownCards: null,
     mustReload: false,
     reasons: null,

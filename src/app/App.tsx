@@ -33,6 +33,7 @@ import { Pickup, PickupSheet } from '../screens/Pickup';
 import { CustomerDisplay } from '../screens/CustomerDisplay';
 import { TipPad } from '../components/TipPad';
 import { TillSettings } from '../screens/TillSettings';
+import { GuestLook } from '../screens/GuestLook';
 
 /*
  * The Guests pages and the guest's email, as till screens — for the demo only,
@@ -79,6 +80,7 @@ const SCREENS = {
   reservations: Reservations,
   refund: Refund,
   tillsettings: TillSettings,
+  guestlook: GuestLook,
   shiftclose: CloseShift,
   eod: EndOfDay,
   staff: StaffClock,

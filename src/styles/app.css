@@ -532,3 +532,13 @@ a:hover {
     max-height: 58%;
   }
 }
+
+/* A slot's wrapper (the kit's `makeSlot`): it draws nothing of its own. */
+.pos-slot-in {
+  display: contents;
+}
+
+/* The box a skin's `@container guests` asks: the guests' frame (header, main, footer, legal band). */
+.pos-guests {
+  container: guests / inline-size;
+}

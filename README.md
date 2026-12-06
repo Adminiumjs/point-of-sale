@@ -176,9 +176,43 @@ A reader needs the internet: a till that is offline, or a reader that stops answ
 
 **Close shift** splits card takings into **Card reader** and **Standalone terminal** once a reader took any; a pay link counts with QR and wallets.
 
-Taking cards through Adminium came with Adminium **0.3.62**: that release lets a till's screens-only cashier use the reader and the pay link, and gives a payment Adminium writes into the till's `payments` its key on SQLite and MySQL (an earlier Adminium wrote a reader's payment there without one). 0.3.3 as a whole needs **0.3.78** (see [Updating to 0.3.3](#updating-to-033)).
+Taking cards through Adminium came with Adminium **0.3.62**: that release lets a till's screens-only cashier use the reader and the pay link, and gives a payment Adminium writes into the till's `payments` its key on SQLite and MySQL (an earlier Adminium wrote a reader's payment there without one). 0.3.3 as a whole needs **0.3.78** (see [Updating to 0.3.3](#updating-to-033)); 0.3.4 needs **0.3.91** (see [Updating to 0.3.4](#updating-to-034)).
 
 What 0.3.3 adds to the tables (every column new and empty; no row changes): on `payments`, `payment_ref` (unique: Adminium's reference), `provider`, `paid_with`, `approval_code`, `payment_last4` (a payment card's, never the gift card's `card_last4`), `refunded_elsewhere`, and the method `online`; on `refunds`, `refund_ref`, `refund_state` and the method `online`. Only Adminium writes a payment's reference and the refund stamps, and a payment Adminium took is changed only by a refund. The update gives the **POS manager** role the right to refund the till's online payments: allow it at the update.
+
+## The guests' pages: legal texts, looks and skins (from 0.3.4)
+
+The three pages a guest opens from a link (book a table, manage a booking, a gift card's balance) now carry what the
+café must say and look like the café:
+
+- **Legal notice and privacy notice.** Written in Adminium (**Studio → Legal texts**, as numbered versions) and drawn by
+  the guests' pages: a band after the footer links each page that is written, on every page; `legal/legal-notice` and
+  `legal/privacy` show them, the legal notice with the business Adminium names. The booking form says what the name and
+  number are for, above **Confirm booking**, and links the privacy notice. Nothing on these pages is paid, so there are
+  no terms and no withdrawal pages. Product research, not legal advice: write your own texts.
+- **A footer** with the café's name and its address (the settings' **Address**).
+- **The café's look**, in the till's menu under **Guest pages** (for whoever may change the settings): the line under
+  the venue's name, the accent colour for light and dark (held so words stay readable on it; the screen says when it
+  was moved), and a look: the café's own, **Editorial** or **Corner** (colours, faces and corners only). **Preview**
+  opens the guests' pages with the unsaved values, marked "Preview: not live", with **Make it live**. The screen also
+  lists the legal texts Adminium says the app still needs.
+- **A skin package of your own** (contract 1.0, `public/skin-contract.json`; `skins/fernlight/` is an example) may draw
+  the header, the footer and a one-line announcement; every page's own content, every code and balance, the privacy
+  line and the legal band stay the café's. `?skin=off` shows the café's own look.
+- **A closed page.** When the owner switches the guests' address off in Adminium, the pages say that online bookings
+  are closed and give the venue's phone; the legal pages stay open.
+- The guest's language is kept per install (`pos-locale:<slug>` on a later install's address).
+
+### Updating to 0.3.4
+
+0.3.4 needs Adminium **0.3.91** or later: **update Adminium first, then the app**. What the update does:
+
+- On `settings`: `tagline`, `accent`, `accent_dark`, `look` (new and empty; until one is set the pages look as before).
+- **The booking page's key reads more of the settings** (those four columns): Adminium names them at the update and
+  asks you to allow it; the update goes ahead once you do (until then the install stays on its version).
+- The **POS manager** role may edit the café's legal texts in Studio (`legal:@:edit`).
+- No table is added, no row changes, and no legal text is imported: Studio lists the texts the app needs until you
+  write them.
 
 ### Updating to 0.3.3
 

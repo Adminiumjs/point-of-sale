@@ -16,6 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "visual": "playwright test -c e2e/visual/playwright.config.ts",
+    "visual:update": "playwright test -c e2e/visual/playwright.config.ts --update-snapshots",
     "sample": "vite-node db/write-sample.ts",
     "demo:status": "node db/demo.mjs status",
     "demo:import": "node db/demo.mjs import",
@@ -24,7 +26,9 @@
     "dev:hosted": "VITE_ADMINIUM_SURFACE_SIDE=staff vite"
   },
   "dependencies": {
-    "@adminiumjs/public-client": "^0.3.76",
+    "@adminiumjs/legal-kit": "^0.3.91",
+    "@adminiumjs/public-client": "^0.3.91",
+    "@adminiumjs/skin-kit": "^0.3.91",
     "lucide-react": "^1.25.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -37,6 +41,7 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.2.0",
+    "esbuild": "0.28.1",
     "typescript": "^5.9.3",
     "vite": "^7.3.6",
     "vitest": "^2.1.9",

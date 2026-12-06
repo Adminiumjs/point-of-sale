@@ -34,8 +34,10 @@ import {
 } from './locales';
 import { MESSAGES, type MessageKey } from './messages';
 import { tenantCurrency, tenantZone } from './ambient';
+import { mountKey } from '../lib/mountKey';
 
-const STORAGE_KEY = 'pos-locale';
+/** The reader's language: this install's own (a later install's key carries its slug, `lib/mountKey.ts`). */
+const STORAGE_KEY = mountKey('pos-locale');
 
 /** CLDR cardinal categories, in the order translators write `|` variants. */
 const PLURAL_ORDER: Record<LocaleTag, Intl.LDMLPluralRule[]> = {

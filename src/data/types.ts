@@ -31,7 +31,8 @@ export type View =
   | 'manage'
   | 'email'
   | 'balance'
-  | 'tillsettings';
+  | 'tillsettings'
+  | 'guestlook';
 
 export interface Staff {
   id: string;

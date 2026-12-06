@@ -251,7 +251,7 @@ interface WireReservation {
  * set, and `schema-contract.test.ts` holds it to what the manifest installs.
  */
 export const REQUIRED = {
-  settings: ['id', 'venue_name', 'venue_mark', 'address', 'phone', 'tax_rate_bp', 'tip_presets', 'receipt_footer'],
+  settings: ['id', 'venue_name', 'venue_mark', 'address', 'phone', 'tax_rate_bp', 'tip_presets', 'receipt_footer', 'tagline', 'accent', 'accent_dark', 'look'],
   bookingRules: ['id', 'opens', 'closes', 'slot_minutes', 'covers_per_slot', 'days_ahead', 'max_party', 'hold_minutes', 'cancel_hours', 'occasions'],
   staff: ['id', 'name', 'initials', 'role', 'email', 'active'],
   menuCategories: ['id', 'slug', 'name', 'position', 'icon', 'tint'],
@@ -298,6 +298,8 @@ export interface Snapshot {
   taxRate: number | null;
   /** The till's gift cards have been brought into Offers & gift cards (`settings.cards_moved`). */
   cardsMoved: boolean;
+  /** How the guests' pages look (`settings`: the line under the name, the accent pair, the look), with the row's key. */
+  guestLook: GuestLook | null;
   /**
    * How many of the till's own gift cards are still its own (not `moved`) —
    * asked only as "none or some". Null when it could not be read: then nobody
@@ -759,6 +761,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
       venue: { address: settings?.address ?? null, phone: settings?.phone ?? null, footer: settings?.receipt_footer ?? null },
       taxRate: settings === undefined ? null : num(settings.tax_rate_bp) / 10_000,
       cardsMoved: settings !== undefined && yes((settings as unknown as { cards_moved?: boolean | number | null }).cards_moved ?? false),
+      guestLook: settings === undefined ? null : guestLookOf(settings as unknown as Record<string, unknown>),
       ownCards,
       tipPresets: tipPresets.length === 0 ? null : tipPresets.map((p) => p / 100),
       rules,
@@ -868,4 +871,19 @@ export function snapshotSource(snap: Snapshot, operator: Staff | null = null, em
     reservations: () => snap.reservations.map((r) => ({ ...r })),
     pickups: () => snap.pickups.map((p) => ({ ...p, items: [...p.items] })),
   };
+}
+
+/** How the guests' pages look, as the settings row keeps it. */
+export interface GuestLook {
+  id: string;
+  tagline: string | null;
+  accent: string | null;
+  accent_dark: string | null;
+  look: string | null;
+}
+
+/** The settings row's guests' look columns; an empty text reads as none. */
+export function guestLookOf(row: Record<string, unknown>): GuestLook {
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+  return { id: String(row['id']), tagline: text(row['tagline']), accent: text(row['accent']), accent_dark: text(row['accent_dark']), look: text(row['look']) };
 }

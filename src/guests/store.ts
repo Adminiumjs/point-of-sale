@@ -16,6 +16,7 @@ import { bookingDays } from '../state/bookings';
 import { venueDay, venueStamp, venueTime } from '../data/venueTime';
 import { isMainlandChina } from '../state/texts';
 import type { BalanceDoor } from './balance';
+import { NO_LEGAL, type LegalPage, type LegalTexts } from './legal';
 import { GuestError, type GuestBooking, type GuestErrorKind, type GuestRules, type GuestVenue, type GuestsPort, type Slot } from './api';
 
 /** `balance` is a gift card's balance (`/gift-card`): Offers & gift cards' page, on this side. */
@@ -34,6 +35,10 @@ export interface GuestsState {
   view: GuestView;
   port: GuestsPort | null;
   venue: GuestVenue | null;
+  /** The café's legal texts, read with the venue (none until then, and on any failure). */
+  legal: LegalTexts | null;
+  /** The legal page open over the current page (`legal/<page>`), or none. */
+  legalPage: LegalPage | null;
   rules: GuestRules | null;
   /** The first read failed: the page says so and offers to try again. */
   loadFailed: boolean;
@@ -77,6 +82,8 @@ export interface GuestsState {
 
   start: (port: GuestsPort) => Promise<void>;
   setView: (view: GuestView) => void;
+  /** Open one of the café's legal pages over the current page; `null` closes it, back where the guest was. */
+  openLegal: (page: LegalPage | null) => void;
   showToast: (msg: string) => void;
   days: () => BookingDay[];
   /** When the chosen day and time are, on the venue's clock. */
@@ -156,6 +163,8 @@ export const useGuests = create<GuestsState>()((set, get) => {
     port: null,
     textsReady: false,
     venue: null,
+    legal: null,
+    legalPage: null,
     rules: null,
     loadFailed: false,
     toast: null,
@@ -168,18 +177,20 @@ export const useGuests = create<GuestsState>()((set, get) => {
     start: async (port) => {
       set({ port, loadFailed: false });
       try {
-        const [venue, rules, textsReady] = await Promise.all([port.venue(), port.rules(), port.textsReady().catch(() => false)]);
-        set({ venue, rules, textsReady, party: Math.min(2, Math.max(1, rules.maxParty)) });
+        const [venue, rules, textsReady, legal] = await Promise.all([port.venue(), port.rules(), port.textsReady().catch(() => false), port.legal().catch(() => NO_LEGAL)]);
+        set({ venue, rules, textsReady, legal, party: Math.min(2, Math.max(1, rules.maxParty)) });
         await get().loadSlots();
       } catch {
         set({ loadFailed: true });
       }
     },
     setView: (view) => {
+      if (get().legalPage !== null) set({ legalPage: null });
       if (get().view === view) return;
       set({ view });
       navigated(view);
     },
+    openLegal: (page) => set({ legalPage: page }),
     showToast: (msg) => {
       clearTimeout(toastTimer);
       set({ toast: msg });

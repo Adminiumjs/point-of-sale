@@ -191,6 +191,22 @@ export function appBundle(): Bundle & { key: string; version: string; built: boo
   return { ...bundle(files), key: manifest.key, version: manifest.version, built: hasBuild };
 }
 
+/** A skin package from a folder of this repo (`skins/fernlight`), as an owner uploads it; `change` edits its files first. */
+export function skinBundle(dir: string, change: (files: Record<string, Buffer>) => void = () => undefined): Bundle {
+  const files: Record<string, Buffer> = {};
+  const root = join(REPO, dir);
+  const add = (at: string) => {
+    for (const name of readdirSync(at)) {
+      const path = join(at, name);
+      if (statSync(path).isDirectory()) add(path);
+      else files[relative(root, path).split('\\').join('/')] = readFileSync(path);
+    }
+  };
+  add(root);
+  change(files);
+  return bundle(files);
+}
+
 // ── the server ──────────────────────────────────────────────────────────────
 
 export interface Server {
@@ -232,7 +248,15 @@ export interface BootOptions {
  * Every port it opens is named (the server, the SMTP sink, the sink's reader,
  * the scripted model), so a run keeps to the four it was given.
  */
-export async function boot(engine: Engine, port: number, database: string, options: BootOptions = {}): Promise<Server> {
+/**
+ * A run's own databases: `CONTRACT_DB_SUFFIX` (a lane on a shared machine, `_p25q`) is added to every database name
+ * a contract asks for, so two lanes on one Postgres or MySQL never meet, and a lane drops only its own.
+ */
+const DB_SUFFIX = process.env['CONTRACT_DB_SUFFIX'] ?? '';
+const ownDatabase = (database: string): string => (DB_SUFFIX === '' || database.endsWith(DB_SUFFIX) ? database : `${database}${DB_SUFFIX}`);
+
+export async function boot(engine: Engine, port: number, asked: string, options: BootOptions = {}): Promise<Server> {
+  const database = ownDatabase(asked);
   const checkout = options.adminium ?? ADMINIUM_REPO;
   const clockFile = join(tmpdir(), `pos-contract-clock-${String(port)}`);
   const env: NodeJS.ProcessEnv = {
@@ -241,6 +265,8 @@ export async function boot(engine: Engine, port: number, database: string, optio
     // An add-on packed from a checkout has no catalogue to vouch for its bytes:
     // a developer's server runs it by name. Ignored in production.
     ADMINIUM_ADD_ON_DEV_TRUST: 'inventory,offers,invoices,barcode-labels',
+    // From Adminium 0.3.67 the server honours that only under NODE_ENV test or development (else it refuses to start).
+    NODE_ENV: 'test',
     ...(options.poolOfOne === true ? { ADMINIUM_SOURCE_POOL_MAX: '1' } : {}),
     E2E_ENGINE: engine,
     E2E_PORT: String(port),
@@ -470,6 +496,8 @@ export const FROM_TARBALL = process.env["CONTRACT_FROM_TARBALL"] ?? "";
  * to `ADMINIUM_REPO` on the same data, and only then the app updated.
  */
 export const FROM_ADMINIUM = process.env["CONTRACT_FROM_ADMINIUM"] ?? "";
+/** The published package of the last release (`CONTRACT_LAST_TARBALL`): the two-install proof keeps one café on it. */
+export const LAST_TARBALL = process.env["CONTRACT_LAST_TARBALL"] ?? "";
 
 /** The release an update starts from: the last one published. */
 export const FROM_VERSION = '0.3.0';
@@ -525,15 +553,15 @@ export function taggedBundle(version: string): (Bundle & { key: string; version:
  * none of it): said in the test's name, and never accepted where the contract
  * must run.
  */
-export function releasedBundle(): Bundle & { key: string; version: string; manifest: Record<string, unknown>; published: boolean } {
-  if (publishedHere()) {
-    const buffer = readFileSync(FROM_TARBALL);
+export function releasedBundle(path: string = FROM_TARBALL): Bundle & { key: string; version: string; manifest: Record<string, unknown>; published: boolean } {
+  if (path !== FROM_TARBALL || publishedHere()) {
+    const buffer = readFileSync(path);
     const integrity = `sha512-${createHash('sha512').update(buffer).digest('base64')}`;
     const files = untar(buffer);
     const pkg = JSON.parse(files['package.json']!.toString('utf8')) as { version: string };
     const recorded = recordedRelease(pkg.version);
     if (recorded === null) throw new Error(`RELEASES.json records no ${pkg.version}`);
-    if (recorded.integrity !== integrity) throw new Error(`${FROM_TARBALL} is not the published ${pkg.version}: ${integrity} ≠ ${recorded.integrity}`);
+    if (recorded.integrity !== integrity) throw new Error(`${path} is not the published ${pkg.version}: ${integrity} ≠ ${recorded.integrity}`);
     const manifest = JSON.parse(files['manifest.json']!.toString('utf8')) as Record<string, unknown> & { key: string; version: string };
     return { buffer, integrity, key: manifest.key, version: manifest.version, manifest, published: true };
   }
@@ -572,7 +600,8 @@ const driver = (name: string): unknown => createRequire(join(ADMINIUM_REPO, "app
  * engine's source database (the drivers are the Adminium checkout's own; this
  * repo adds none) — what "byte for byte" is measured on.
  */
-export async function rawTables(engine: Engine, port: number, database: string, prefix: string): Promise<Record<string, RawTable>> {
+export async function rawTables(engine: Engine, port: number, asked: string, prefix: string): Promise<Record<string, RawTable>> {
+  const database = ownDatabase(asked);
   const out: Record<string, RawTable> = {};
   const plain = (name: string) => {
     if (!/^[A-Za-z0-9_]+$/.test(name)) throw new Error(`not a plain name: ${name}`);

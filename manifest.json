@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "key": "pos",
   "name": "Point of Sale",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -17,7 +17,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.3.78",
+    "minAdminiumVersion": "0.3.91",
     "engines": [
       "sqlite",
       "postgres",
@@ -6623,6 +6623,110 @@
               "zh-CN": "礼品卡已移至 Offers",
               "zh-TW": "禮品卡已移至 Offers"
             }
+          },
+          {
+            "ref": "tagline",
+            "type": "text",
+            "maxLength": 60,
+            "nullable": true,
+            "label": {
+              "en-US": "Tagline",
+              "de-DE": "Slogan",
+              "fr-FR": "Accroche",
+              "da-DK": "Slogan",
+              "cs-CZ": "Slogan",
+              "ar-EG": "العبارة التعريفية",
+              "zh-CN": "标语",
+              "zh-TW": "標語"
+            }
+          },
+          {
+            "ref": "accent",
+            "type": "text",
+            "maxLength": 7,
+            "nullable": true,
+            "label": {
+              "en-US": "Accent colour",
+              "de-DE": "Akzentfarbe",
+              "fr-FR": "Couleur d’accent",
+              "da-DK": "Accentfarve",
+              "cs-CZ": "Barva zvýraznění",
+              "ar-EG": "لون التمييز",
+              "zh-CN": "强调色",
+              "zh-TW": "強調色"
+            }
+          },
+          {
+            "ref": "accent_dark",
+            "type": "text",
+            "maxLength": 7,
+            "nullable": true,
+            "label": {
+              "en-US": "Accent colour, dark theme",
+              "de-DE": "Akzentfarbe, dunkles Design",
+              "fr-FR": "Couleur d’accent, thème sombre",
+              "da-DK": "Accentfarve, mørkt tema",
+              "cs-CZ": "Barva zvýraznění, tmavý motiv",
+              "ar-EG": "لون التمييز، المظهر الداكن",
+              "zh-CN": "强调色（深色主题）",
+              "zh-TW": "強調色（深色主題）"
+            }
+          },
+          {
+            "ref": "look",
+            "type": "enum",
+            "enum": [
+              "cafe",
+              "editorial",
+              "corner"
+            ],
+            "label": {
+              "en-US": "Look",
+              "de-DE": "Erscheinungsbild",
+              "fr-FR": "Apparence",
+              "da-DK": "Udseende",
+              "cs-CZ": "Vzhled",
+              "ar-EG": "المظهر",
+              "zh-CN": "外观",
+              "zh-TW": "外觀"
+            },
+            "nullable": true,
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "cafe": {
+                    "en-US": "The café’s own",
+                    "de-DE": "Das eigene des Lokals",
+                    "fr-FR": "Celle de l’établissement",
+                    "da-DK": "Stedets eget",
+                    "cs-CZ": "Vlastní vzhled podniku",
+                    "ar-EG": "الخاص بالمكان",
+                    "zh-CN": "本店自有",
+                    "zh-TW": "本店自有"
+                  },
+                  "editorial": {
+                    "en-US": "Editorial",
+                    "de-DE": "Editorial",
+                    "fr-FR": "Éditorial",
+                    "da-DK": "Redaktionel",
+                    "cs-CZ": "Redakční",
+                    "ar-EG": "تحريري",
+                    "zh-CN": "杂志风",
+                    "zh-TW": "雜誌風"
+                  },
+                  "corner": {
+                    "en-US": "Corner",
+                    "de-DE": "Corner",
+                    "fr-FR": "Corner",
+                    "da-DK": "Corner",
+                    "cs-CZ": "Corner",
+                    "ar-EG": "كورنر",
+                    "zh-CN": "街角",
+                    "zh-TW": "街角"
+                  }
+                }
+              }
+            }
           }
         ],
         "label": {
@@ -8155,12 +8259,24 @@
                   "column": "venue_mark"
                 },
                 {
+                  "column": "tagline"
+                },
+                {
                   "column": "address",
                   "span": 2
                 },
                 {
                   "column": "phone",
                   "control": "phone"
+                },
+                {
+                  "column": "accent"
+                },
+                {
+                  "column": "accent_dark"
+                },
+                {
+                  "column": "look"
                 }
               ]
             },
@@ -9211,7 +9327,8 @@
         "table:@messages:create",
         "table:@messages:update",
         "app:@:staff",
-        "payments:@:refund"
+        "payments:@:refund",
+        "legal:@:edit"
       ],
       "limits": {
         "tickets": {
@@ -9604,7 +9721,10 @@
         "giftCard": "/gift-card"
       },
       "enabled": true,
-      "instances": true
+      "instances": true,
+      "skin": {
+        "contract": "1.0"
+      }
     }
   ],
   "navGroups": [
@@ -9773,8 +9893,13 @@
         "venue_name",
         "venue_mark",
         "phone",
-        "address"
-      ]
+        "address",
+        "tagline",
+        "accent",
+        "accent_dark",
+        "look"
+      ],
+      "everySurface": true
     },
     {
       "table": "reservations",
@@ -10208,6 +10333,20 @@
       "firstName": "firstWordOfName"
     }
   ],
+  "legal": {
+    "kinds": [
+      "legal_notice",
+      "privacy"
+    ],
+    "identity": {
+      "table": "settings",
+      "name": "venue_name",
+      "address": [
+        "address"
+      ],
+      "phone": "phone"
+    }
+  },
   "emailTemplates": [
     {
       "key": "pos-receipt",

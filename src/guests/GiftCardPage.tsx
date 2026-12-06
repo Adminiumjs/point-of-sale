@@ -8,8 +8,9 @@ import { Notice, inputStyle, outline, primary } from './parts';
 import { cardAsKept, type BalanceDoor, type CardAnswer } from './balance';
 import { useGuests } from './store';
 
-const MONO = "font-family:'JetBrains Mono',monospace;";
-const fieldLabel = 'display:block;font-size:12.5px;font-weight:800;color:var(--fg-muted);margin-bottom:7px;';
+// Figures on a rules screen (every guest page is one) keep the app's own mono, whatever look is worn.
+const MONO = 'font-family:var(--app-font-mono);';
+const fieldLabel = 'display:block;font-size:var(--text-12h);font-weight:var(--weight-heavy);color:var(--fg-muted);margin-bottom:7px;';
 
 export type Asked = CardAnswer | { kind: 'idle' } | { kind: 'busy' };
 
@@ -102,15 +103,15 @@ export function BalanceView({
   if (asked.kind === 'card') {
     return (
       <>
-        <div role="status" data-card-balance="" style={css('display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 20px;border-radius:20px;background:var(--surface);border:1px solid var(--border);')}>
-          <div aria-hidden="true" style={css('width:60px;height:60px;border-radius:18px;background:var(--pos-soft);color:var(--pos);display:flex;align-items:center;justify-content:center;margin-bottom:6px;')}>
+        <div role="status" data-card-balance="" style={css('display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 20px;border-radius:calc(var(--radius-card) + 4px);background:var(--surface);border:1px solid var(--border);')}>
+          <div aria-hidden="true" style={css('width:60px;height:60px;border-radius:calc(var(--radius-card) + 2px);background:var(--pos-soft);color:var(--pos);display:flex;align-items:center;justify-content:center;margin-bottom:6px;')}>
             <Icon name="gift" size={30} />
           </div>
-          <h2 style={css('margin:0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--fg-muted);')}>{t('guest.cardBalance')}</h2>
-          <div dir="ltr" data-card-figure="" style={css('font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1.1;' + MONO)}>
+          <h2 style={css('margin:0;font-size:var(--text-xs);font-weight:var(--weight-heavy);text-transform:uppercase;letter-spacing:.06em;color:var(--fg-muted);')}>{t('guest.cardBalance')}</h2>
+          <div dir="ltr" data-card-figure="" style={css('font-size:var(--text-4xl);font-weight:var(--weight-heavy);letter-spacing:-.03em;line-height:1.1;' + MONO)}>
             {formatTenantMoney(asked.balance, currency, locale)}
           </div>
-          <div data-card-until="" style={css('font-size:14px;font-weight:600;color:var(--fg-muted);')}>
+          <div data-card-until="" style={css('font-size:var(--text-md);font-weight:var(--weight-semibold);color:var(--fg-muted);')}>
             {asked.expiresOn === null
               ? t('guest.cardNoExpiry')
               : t('guest.cardUseBy', { date: date(new Date(`${asked.expiresOn}T12:00:00Z`), { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' }) })}
@@ -144,8 +145,8 @@ export function BalanceView({
       style={css('display:contents;')}
     >
       <div>
-        <h2 style={css('margin:0;font-size:24px;font-weight:800;letter-spacing:-.025em;')}>{t('guest.cardTitle')}</h2>
-        <div style={css('font-size:14px;color:var(--fg-muted);margin-top:5px;line-height:1.5;')}>{t('guest.cardLede')}</div>
+        <h2 style={css('margin:0;font-family:var(--font-heading);font-size:var(--text-2xl);font-weight:var(--weight-heavy);letter-spacing:-.025em;')}>{t('guest.cardTitle')}</h2>
+        <div style={css('font-size:var(--text-md);color:var(--fg-muted);margin-top:5px;line-height:1.5;')}>{t('guest.cardLede')}</div>
       </div>
       <div>
         <label htmlFor={id} style={css(fieldLabel)}>
@@ -186,12 +187,12 @@ export function GuestNotFound({ onBook }: { onBook: () => void }) {
   const t = useT();
   return (
     <div data-guest-not-found="" style={css('display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:30px 0;')}>
-      <div aria-hidden="true" style={css('width:64px;height:64px;border-radius:20px;background:var(--surface-2);border:1px solid var(--border);color:var(--fg-subtle);display:flex;align-items:center;justify-content:center;')}>
+      <div aria-hidden="true" style={css('width:64px;height:64px;border-radius:calc(var(--radius-card) + 4px);background:var(--surface-2);border:1px solid var(--border);color:var(--fg-subtle);display:flex;align-items:center;justify-content:center;')}>
         <Icon name="search-x" size={30} />
       </div>
       <div>
-        <h2 style={css('margin:0;font-size:24px;font-weight:800;letter-spacing:-.025em;')}>{t('guest.notFoundTitle')}</h2>
-        <div style={css('font-size:14px;color:var(--fg-muted);margin-top:6px;line-height:1.5;')}>{t('guest.notFoundBody')}</div>
+        <h2 style={css('margin:0;font-family:var(--font-heading);font-size:var(--text-2xl);font-weight:var(--weight-heavy);letter-spacing:-.025em;')}>{t('guest.notFoundTitle')}</h2>
+        <div style={css('font-size:var(--text-md);color:var(--fg-muted);margin-top:6px;line-height:1.5;')}>{t('guest.notFoundBody')}</div>
       </div>
       <button type="button" className="pos-press" onClick={onBook} style={css(outline)}>
         <Icon name="calendar-plus" size={18} />

@@ -27,16 +27,19 @@ on:
 
 env:
   ADD_ONS_REF: v1.0.37
-  # The Adminium this release needs, and the one the last release (0.3.0) was installed under.
-  ADMINIUM_REF: v0.3.78
+  # The Adminium this release needs (the manifest's floor: the step below holds the two equal), and the one the
+  # release the update is proved from (0.3.0) was installed under.
+  ADMINIUM_REF: v0.3.91
   FROM_ADMINIUM_REF: v0.3.20
   FROM_TARBALL_URL: https://downloads.adminium.dev/apps/pos/pos-0.3.0.tgz
+  # The last release as it shipped: the two-install proof keeps one café on it and updates the other to this build.
+  LAST_TARBALL_URL: https://downloads.adminium.dev/apps/pos/pos-0.3.3.tgz
 
 jobs:
   contract:
     name: three-engine contract
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     services:
       postgres:
@@ -68,6 +71,12 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # The pin is the floor: a pull request that raises one and not the other fails here.
+      - name: The Adminium pin is the manifest's floor
+        run: |
+          floor=$(node -p "require('./manifest.json').compatibility.minAdminiumVersion")
+          test "v$floor" = "$ADMINIUM_REF" || { echo "manifest.json floors on $floor, the contract pins $ADMINIUM_REF" >&2; exit 1; }
 
       - name: Check out Adminium
         uses: actions/checkout@v4
@@ -108,8 +117,16 @@ jobs:
 
       # The update is proved from the bytes that were shipped: the harness
       # refuses a tarball that does not hash to RELEASES.json.
-      - name: Fetch the published tarball of the last release
-        run: curl --fail --silent --show-error --location "$FROM_TARBALL_URL" --output "$RUNNER_TEMP/pos-from.tgz"
+      - name: Fetch the published tarballs the update and the two-install proofs start from
+        run: |
+          curl --fail --silent --show-error --location "$FROM_TARBALL_URL" --output "$RUNNER_TEMP/pos-from.tgz"
+          curl --fail --silent --show-error --location "$LAST_TARBALL_URL" --output "$RUNNER_TEMP/pos-last.tgz"
+
+      # The skins and two-install proofs serve this build's guests' pages and open them in Chromium.
+      - name: Build the surfaces, and Chromium for the browser proofs
+        run: |
+          npm run build:surface
+          npx playwright install --with-deps chromium
 
       - name: Build the add-ons
         run: |
@@ -130,6 +147,7 @@ jobs:
           ADMINIUM_REQUIRE_CONTRACT: "1"
           CONTRACT_FROM_ADMINIUM: ${{ runner.temp }}/adminium-from
           CONTRACT_FROM_TARBALL: ${{ runner.temp }}/pos-from.tgz
+          CONTRACT_LAST_TARBALL: ${{ runner.temp }}/pos-last.tgz
           TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
           TEST_MYSQL_URL: mysql://root@127.0.0.1:3306
         run: npx vitest run src/contract --no-file-parallelism

@@ -417,3 +417,37 @@ describe("what a hosted build must not carry", () => {
     expect(present(demo, demoDataMarkers())).not.toEqual([]);
   });
 });
+
+describe("the faces' licences ship beside them", () => {
+  // Every face the pages ship is under the SIL Open Font License, which asks for its text to go with the fonts: each
+  // build carries `OFL-<Family>.txt` beside every face it ships (the built-in looks' in their own folders), word for
+  // word as its authors wrote it.
+  const FAMILY: Record<string, string> = {
+    manrope: "OFL-Manrope.txt",
+    "jetbrains-mono": "OFL-JetBrainsMono.txt",
+    fraunces: "OFL-Fraunces.txt",
+    "libre-franklin": "OFL-LibreFranklin.txt",
+    "markazi-text": "OFL-MarkaziText.txt",
+    gelasio: "OFL-Gelasio.txt",
+    "nunito-sans": "OFL-NunitoSans.txt",
+    tajawal: "OFL-Tajawal.txt",
+  };
+  it("every build carries the licence of every face it ships, beside it, and no face without one", () => {
+    for (const out of outs) {
+      const folders = ["fonts", ...readdirSync(join(out, "fonts"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join("fonts", d.name))];
+      let faces = 0;
+      for (const folder of folders) {
+        const files = readdirSync(join(out, folder));
+        const here = files.filter((f) => f.endsWith(".woff2"));
+        faces += here.length;
+        const owed = [...new Set(here.map((f) => Object.keys(FAMILY).find((k) => f.startsWith(`${k}-`)) ?? `no licence named for ${f}`))];
+        expect(owed.filter((k) => !(k in FAMILY)), folder).toEqual([]);
+        for (const k of owed) {
+          expect(files, `${folder}: ${k}`).toContain(FAMILY[k]);
+          expect(readFileSync(join(out, folder, FAMILY[k]!), "utf8")).toContain("SIL Open Font License, Version 1.1");
+        }
+      }
+      expect(faces, out).toBeGreaterThan(0);
+    }
+  });
+});
