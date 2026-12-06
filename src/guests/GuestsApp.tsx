@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { applyBrand } from '../app/brand';
 import { useI18n, useT } from '../i18n';
+import { GuestsSkin } from '../skin/kit';
 import { setAmbient } from '../i18n/ambient';
 import { Icon } from '../components/Icon';
 import { css } from '../components/css';
@@ -19,6 +20,7 @@ import { useGuests, type GuestView } from './store';
  */
 export function GuestsScreen({ view }: { view?: GuestView }) {
   const t = useT();
+  const { locale } = useI18n();
   const s = useGuests();
   // The demo's till says which page it is showing; the customer surface's URL does it through the store.
   useEffect(() => {
@@ -37,7 +39,11 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
   const footer = useFooter();
   const announcement = useAnnouncement();
 
+  // The screen's name in the skin contract: every one a rules screen.
+  const screen = balance ? (s.balance === null ? 'not-found' : 'balance') : book ? 'book' : 'manage';
+
   return (
+    <GuestsSkin screen={screen} language={locale}>
     <div className="pos-guests" style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);position:relative;font-family:var(--font-text);')}>
       {announcement !== null && <Slot id="announcement" props={announcement} />}
       <Slot id="header" props={{ brand, page: t(balance ? (s.balance === null ? 'guest.notFoundTitle' : 'guest.cardTitle') : book ? 'guest.bookTitle' : 'guest.manageTitle'), steps }} />
@@ -46,7 +52,7 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
        * (outside the main, so the main holds no slot: every guest page is a rules screen).
        */}
       <div className="pos-scroll" style={css('flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;')}>
-      <main id="main" style={css('flex:1 0 auto;padding:22px 18px 30px;')}>
+      <main id="main" data-kit-rules-main="" style={css('flex:1 0 auto;padding:22px 18px 30px;')}>
         <div className="guest-col">
           {balance ? (
             s.balance === null ? (
@@ -81,6 +87,7 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
         </div>
       )}
     </div>
+    </GuestsSkin>
   );
 }
 

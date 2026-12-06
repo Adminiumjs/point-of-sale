@@ -186,6 +186,11 @@ async function bootGuests(): Promise<void> {
   useGuests.subscribe(sync.reflect);
   void useGuests.getState().start(port);
 
+  // The install's own skin package, loaded within the kit's budget before the first paint (`?skin=off` never loads
+  // one); whatever fails, the page draws the café's own look.
+  const { bootSkin } = await import('./skin/kit');
+  await bootSkin(config.skin, async () => (await resolveSurfaceConfig())?.skin ?? null);
+
   const named = appName();
   if (named !== null) document.title = named;
   createRoot(mount).render(

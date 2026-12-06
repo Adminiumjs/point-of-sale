@@ -58,6 +58,12 @@ export interface SurfaceConfig {
    * baked build, an app with no add-on and an older server.
    */
   addOns?: Record<string, { keys: Record<string, string> }>;
+  /**
+   * The install's own skin package, as Adminium hands it (the kit's loader
+   * checks it): absent for a baked build, an install with none and an older
+   * server.
+   */
+  skin?: unknown;
 }
 
 /** Test seams only — production call sites pass nothing. */
@@ -124,7 +130,15 @@ export async function resolveSurfaceConfig(
     const tables = tablesOf((doc as { tables?: unknown }).tables);
     const publicKeys = tablesOf((doc as { publicKeys?: unknown }).publicKeys);
     const addOns = addOnsOf((doc as { addOns?: unknown }).addOns);
-    return { baseUrl, publishableKey: key, ...(tables === null ? {} : { tables }), ...(publicKeys === null ? {} : { publicKeys }), ...(addOns === null ? {} : { addOns }) };
+    const skin = (doc as { skin?: unknown }).skin;
+    return {
+      baseUrl,
+      publishableKey: key,
+      ...(tables === null ? {} : { tables }),
+      ...(publicKeys === null ? {} : { publicKeys }),
+      ...(addOns === null ? {} : { addOns }),
+      ...(skin === undefined || skin === null ? {} : { skin }),
+    };
   } catch {
     // Network failure, or the SPA fallback answered with HTML (an instance
     // whose server predates the config route): both are "not configured".
