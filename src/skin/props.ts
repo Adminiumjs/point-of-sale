@@ -108,4 +108,4 @@ export const GUEST_SCREENS = ["book", "manage", "balance", "not-found", "legal",
 export type GuestScreen = (typeof GUEST_SCREENS)[number];
 
 /** The skin contract the guests' pages speak (`public/skin-contract.json`; the manifest's customer frontend names it). */
-export const SKIN_CONTRACT = "1.0";
+export const SKIN_CONTRACT = "1.1";

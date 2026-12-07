@@ -148,7 +148,7 @@ describe.skipIf(why !== null)(`two cafés on one server, one a release behind${w
         ]);
         const page = async (which: Which, path: string) => (await fetch(`${server.base}${mount[which]}${path}`)).text();
         expect(await page("last", "")).toBe(await page("next", ""));
-        for (const which of ["next", "last"] as const) expect((JSON.parse(await page(which, "skin-contract.json")) as { contract: string }).contract, which).toBe("1.0");
+        for (const which of ["next", "last"] as const) expect((JSON.parse(await page(which, "skin-contract.json")) as { contract: string }).contract, which).toBe("1.1");
       });
 
       it("serves the café's look only where the install takes it, and reads the one behind as its own look", async () => {

@@ -136,7 +136,7 @@ describe.skipIf(why !== null)(`a café's own skin on a built Adminium${why === n
         expect((await read(`${fern!.base}manifest.json`)).status).toBe(404);
         // The guests' build carries the contract Adminium read it from.
         const contract = (await (await read(`${at("fern")}skin-contract.json`)).json()) as Json;
-        expect([contract["app"], contract["contract"], contract["container"]]).toEqual(["pos", "1.0", "guests"]);
+        expect([contract["app"], contract["contract"], contract["container"]]).toEqual(["pos", "1.1", "guests"]);
       });
 
       it("says in Studio which café wears which skin", async () => {

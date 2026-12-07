@@ -67,7 +67,7 @@ describe("the guests' pages' skin contract", () => {
   it("is a contract the kit reads", () => {
     expect(contractProblems(contract)).toEqual([]);
     const parsed = parseContract(contract);
-    expect([parsed.app, parsed.contract, parsed.kit, parsed.container]).toEqual(["pos", SKIN_CONTRACT, "1.1", "guests"]);
+    expect([parsed.app, parsed.contract, parsed.kit, parsed.container]).toEqual(["pos", SKIN_CONTRACT, "1.2", "guests"]);
   });
 
   it("names what the page's own code draws (the kit's conformance check)", () => {
@@ -147,9 +147,10 @@ describe("the guests' pages' skin contract", () => {
     const named = [...tokens.matchAll(/--app-font-(?:text|mono):\s*([^;]+);/g)].flatMap((m) => [...m[1]!.matchAll(/"([^"]+)"/g)].map((f) => f[1]!));
     expect([...contract.reservedFaces].every((f) => named.includes(f))).toBe(true);
     expect([...contract.reservedFaces].sort()).toEqual(["JetBrains Mono", "Manrope"]);
-    // The café's tint is the accent at 10% (light) and 12% (dark): a skin's is derived at the darker share.
-    expect(tokens).toMatch(/--accent-soft:\s*color-mix\(in srgb, var\(--accent\) 12%, transparent\)/);
-    expect(contract.derived).toEqual({ "--accent-soft": ["--accent", "--surface", 12] });
+    // The café's tint is the accent at 10% (light) and 12% (dark): a skin's is derived at the same share per theme (1.1).
+    expect(tokens).toMatch(/:root \{[^}]*--accent-soft:\s*color-mix\(in srgb, var\(--accent\) 10%, transparent\)/);
+    expect(tokens).toMatch(/:root\[data-theme="dark"\] \{[^}]*--accent-soft:\s*color-mix\(in srgb, var\(--accent\) 12%, transparent\)/);
+    expect(contract.derived).toEqual({ "--accent-soft": ["--accent", "--surface", { light: 10, dark: 12 }] });
     expect(contract.aaPairs).toEqual([{ fg: "--accent", on: "--accent-soft", need: 4.5 }]);
   });
 
