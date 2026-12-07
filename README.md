@@ -295,6 +295,8 @@ This example runs on built-in demo data today (see [`src/data/demo.ts`](src/data
 ## License
 
 [AGPL-3.0](LICENSE) © 2026 Point of Sale. A demo shipped with Adminium.
+Skins that use only the published skin contract may be under any licence (an additional permission under AGPL § 7,
+in [LICENSE](LICENSE)); each built-in skin's token, face-list and word files are MIT.
 
 ## Building on this app with a coding agent
 
