@@ -15,6 +15,7 @@ import type { BookingDay } from '../state/bookings';
 import { bookingDays } from '../state/bookings';
 import { venueDay, venueStamp, venueTime } from '../data/venueTime';
 import { isMainlandChina } from '../state/texts';
+import { servedLook } from '../app/looks';
 import type { BalanceDoor } from './balance';
 import { NO_LEGAL, type LegalPage, type LegalTexts } from './legal';
 import { GuestError, type GuestBooking, type GuestErrorKind, type GuestRules, type GuestVenue, type GuestsPort, type Slot } from './api';
@@ -178,7 +179,10 @@ export const useGuests = create<GuestsState>()((set, get) => {
       set({ port, loadFailed: false });
       try {
         const [venue, rules, textsReady, legal] = await Promise.all([port.venue(), port.rules(), port.textsReady().catch(() => false), port.legal().catch(() => NO_LEGAL)]);
-        set({ venue, rules, textsReady, legal, party: Math.min(2, Math.max(1, rules.maxParty)) });
+        // A served look (a preview or throwaway server's, plan 86 K2) stands in for the saved choice, in memory only;
+        // a preview tab's unsaved look is drawn over this venue in turn (`app/lookPreview.ts`), so it wins over both.
+        const served = servedLook();
+        set({ venue: served === null ? venue : { ...venue, look: served }, rules, textsReady, legal, party: Math.min(2, Math.max(1, rules.maxParty)) });
         await get().loadSlots();
       } catch {
         set({ loadFailed: true });

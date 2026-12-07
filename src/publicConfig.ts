@@ -30,6 +30,7 @@
 
 import { isClosedAnswer, surfaceOf, type ServedSurface } from "@adminiumjs/public-client/gate";
 
+import { offeredLookOf, type OfferedLook } from "./app/looks.ts";
 import { setAppName } from "./i18n/ambient.ts";
 import { HOSTED, SURFACE_SIDE } from "./surface.ts";
 // The mount-path math lives with the staff resolver because that is the one
@@ -71,6 +72,11 @@ export interface SurfaceConfig {
    * Absent for one surface open to all (a baked build, an older server).
    */
   surface?: ServedSurface;
+  /**
+   * One of the looks the café may pick, by id (`cafe`, `editorial`, `corner`), as a preview or throwaway server names
+   * it (plan 86 K2): worn for this page load over the saved choice, stored nowhere. A skin package still wins.
+   */
+  look?: OfferedLook;
 }
 
 let closed = false;
@@ -145,6 +151,8 @@ export async function resolveSurfaceConfig(
     const addOns = addOnsOf((doc as { addOns?: unknown }).addOns);
     const skin = (doc as { skin?: unknown }).skin;
     const surface = surfaceOf((doc as { surface?: unknown }).surface);
+    // A preview or throwaway server's built-in look: one of the looks offered, or nothing.
+    const look = offeredLookOf((doc as { look?: unknown }).look);
     return {
       baseUrl,
       publishableKey: key,
@@ -153,6 +161,7 @@ export async function resolveSurfaceConfig(
       ...(addOns === null ? {} : { addOns }),
       ...(skin === undefined || skin === null ? {} : { skin }),
       ...(surface === null ? {} : { surface }),
+      ...(look === null ? {} : { look }),
     };
   } catch {
     // Network failure, or the SPA fallback answered with HTML (an instance

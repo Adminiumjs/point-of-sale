@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { applyBrand } from '../app/brand';
-import { isLook, LOOKS } from '../app/looks';
+import { LOOKS, rootLook } from '../app/looks';
 import { useI18n, useT } from '../i18n';
 import { GuestsSkin, SKIN } from '../skin/kit';
 import { setAmbient } from '../i18n/ambient';
@@ -48,9 +48,10 @@ export function GuestsScreen({ view }: { view?: GuestView }) {
   // The owner's accent, held to AA, while the guests' pages are drawn (the till's own screens keep the café's own; the demo's till shows them too).
   const accent = useGuests((g) => g.venue?.accent ?? null);
   const accentDark = useGuests((g) => g.venue?.accentDark ?? null);
+  // The café's saved look, or a served config's for this load, or a preview tab's unsaved one (each over the last).
   const chosen = useGuests((g) => g.venue?.look ?? null);
   // A café's own skin package, when one is worn, is the look instead (the kit's start-up wears it).
-  const look = isLook(chosen) && SKIN.getState().skin === null ? chosen : null;
+  const look = rootLook(chosen, SKIN.getState().skin !== null);
   // The look the café picked (tokens only), worn on the root while the guests' pages are drawn.
   useEffect(() => {
     if (look === null) return;

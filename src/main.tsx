@@ -214,6 +214,9 @@ async function bootGuests(): Promise<void> {
     onPath: (path) => sync.applyPath(path),
   });
   useGuests.subscribe(sync.reflect);
+  // A preview or throwaway server's look, worn for this page load only (stored nowhere); a skin package draws over it.
+  const { takeServedLook } = await import('./app/looks');
+  takeServedLook(config.look);
   void useGuests.getState().start(port);
 
   // The install's own skin package, loaded within the kit's budget before the first paint (`?skin=off` never loads
