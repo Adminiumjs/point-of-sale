@@ -29,7 +29,7 @@ env:
   ADD_ONS_REF: v1.0.37
   # The Adminium this release needs (the manifest's floor: the step below holds the two equal), and the one the
   # release the update is proved from (0.3.0) was installed under.
-  ADMINIUM_REF: v0.3.91
+  ADMINIUM_REF: v0.3.93
   FROM_ADMINIUM_REF: v0.3.20
   FROM_TARBALL_URL: https://downloads.adminium.dev/apps/pos/pos-0.3.0.tgz
   # The last release as it shipped: the two-install proof keeps one café on it and updates the other to this build.
