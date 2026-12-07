@@ -9,6 +9,9 @@
  *   - Preview: the guests' pages in a new tab with these values, unsaved ("Preview: not live"); "Make it live" there
  *     saves as Save does. In the website's demo the preview is shown in place, on the till's own guest page.
  *   - What the café's legal texts still need, in Adminium Studio's own words (legal-kit's `legalNeedLines`).
+ *   - A café's own skin package, when one is worn over the look (N14): chosen in Studio › Skins, never here, so the
+ *     screen only says so, and whether the server's admin chose it for every café; "Open Studio › Skins" for whoever
+ *     may open Studio (`data/skinPackage.ts`). Hosted builds only.
  *
  * Adminium refuses a write from anyone who may not update the settings; the till offers the screen only to them.
  */
@@ -20,13 +23,14 @@ import { isLook, LOOKS } from '../app/looks';
 import { guestsAddress, lookHost, showPreview, type LookValues } from '../app/lookPreview';
 import type { GuestLook as Row } from '../data/adminiumSource';
 import { readLegalNeeds } from '../data/legalNeeds';
+import { mayOpenStudio, readSkinPackage, STUDIO_SKINS, type SkinPackage } from '../data/skinPackage';
 import { useI18n, useT } from '../i18n';
 import { AuxHeader, Caps } from '../components/AuxHeader';
 import { Icon } from '../components/Icon';
 import { css } from '../components/css';
 import { outbox } from '../state/writes';
 import { usePos } from '../state/store';
-import { DEMO } from '../surface';
+import { DEMO, SURFACE_SIDE } from '../surface';
 
 const CHOICES = [
   { id: 'cafe', key: 'look.own' },
@@ -54,6 +58,31 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
   );
 }
 
+/**
+ * The skin package worn over the look, when one is: its name, who chose it (the café in Studio, or the server's admin
+ * for every café), and Studio's Skins for whoever may open it. Nothing when none is worn.
+ */
+export function PackageBanner({ pkg, studio }: { pkg: SkinPackage | null; studio: boolean }) {
+  const t = useT();
+  if (pkg === null) return null;
+  return (
+    <div data-part="skin-package" role="note" style={css('display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);')}>
+      <span style={css('flex-shrink:0;display:flex;padding-top:1px;color:var(--fg-muted);')}>
+        <Icon name="package" size={16} />
+      </span>
+      <div style={css('display:flex;flex-direction:column;gap:6px;min-width:0;')}>
+        <p style={css('margin:0;font-size:13px;line-height:1.5;color:var(--fg-muted);')}>{t(pkg.server ? 'look.packageServer' : 'look.package', { name: pkg.name })}</p>
+        {studio && (
+          <a href={STUDIO_SKINS} target="_blank" rel="noopener" style={css('display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:800;color:var(--accent);')}>
+            <Icon name="arrow-up-right" size={16} className="rtl-flip" />
+            {t('look.packageStudio')}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function GuestLook() {
   const t = useT();
   const { locale } = useI18n();
@@ -62,12 +91,19 @@ export function GuestLook() {
   const [said, setSaid] = useState<'saved' | 'failed' | null>(null);
   const [saving, setSaving] = useState(false);
   const [needs, setNeeds] = useState<LegalNeedsFacts | null>(null);
+  const [pkg, setPkg] = useState<{ pkg: SkinPackage | null; studio: boolean }>({ pkg: null, studio: false });
   useEffect(() => {
     if (row !== null && draft === null) setDraft(valuesOf(row));
   }, [row, draft]);
   useEffect(() => {
     let live = true;
     void readLegalNeeds().then((answer) => live && setNeeds(answer));
+    // The hosted till only: the guests' pages beside it say which package they wear.
+    if (SURFACE_SIDE === 'staff')
+      void readSkinPackage(guestsAddress(window.location.pathname, window.location.origin)).then(async (worn) => {
+        const studio = worn !== null && (await mayOpenStudio());
+        if (live) setPkg({ pkg: worn, studio });
+      });
     return () => {
       live = false;
     };
@@ -167,6 +203,7 @@ export function GuestLook() {
               })}
             </div>
             <p style={css('margin:0;font-size:13px;color:var(--fg-muted);line-height:1.5;')}>{t('look.lookHint')}</p>
+            <PackageBanner pkg={pkg.pkg} studio={pkg.studio} />
             <div style={css('display:flex;gap:10px;flex-wrap:wrap;align-items:center;')}>
               <button type="button" className="pos-press" disabled={!dirty || saving} aria-busy={saving || undefined} onClick={() => void save()} style={css(button(true) + (dirty ? '' : 'opacity:.55;cursor:not-allowed;'))}>
                 <Icon name="check" size={17} />
