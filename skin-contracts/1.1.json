@@ -8,6 +8,23 @@
     "Manrope",
     "JetBrains Mono"
   ],
+  "looks": [
+    {
+      "id": "cafe",
+      "name": "The café’s own",
+      "author": "the Point of Sale authors"
+    },
+    {
+      "id": "editorial",
+      "name": "Editorial",
+      "author": "the Point of Sale authors"
+    },
+    {
+      "id": "corner",
+      "name": "Corner",
+      "author": "the Point of Sale authors"
+    }
+  ],
   "derived": {
     "--accent-soft": [
       "--accent",
