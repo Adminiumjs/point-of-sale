@@ -11,9 +11,9 @@
  *
  * Category, zone and role names are chrome and come from the bundles.
  */
-import type { LocaleTag } from '../i18n/locales';
+import type { ShippedTag } from '../i18n/locales';
 
-export type Names = Record<LocaleTag, string>;
+export type Names = Record<ShippedTag, string>;
 
 const n = (en: string, de: string, fr: string, da: string, cs: string, ar: string, zhCN: string, zhTW: string): Names => ({
   'en-US': en,

@@ -8,21 +8,22 @@
  *   - The look: the café's own, Editorial or Corner (tokens only: colours, faces, corners).
  *   - Preview: the guests' pages in a new tab with these values, unsaved ("Preview: not live"); "Make it live" there
  *     saves as Save does. In the website's demo the preview is shown in place, on the till's own guest page.
- *   - What the café's legal texts still need, in Adminium Studio's own words (legal-kit's `legalNeedLines`).
+ *   - What the café's legal texts still need, in Adminium Studio's own words (legal-kit's `legalNeedLines`, with the
+ *     words written in Adminium laid over the kit's English in a language it does not ship).
  *   - A café's own skin package, when one is worn over the look (N14): chosen in Studio › Skins, never here, so the
  *     screen only says so, and whether the server's admin chose it for every café; "Open Studio › Skins" for whoever
  *     may open Studio (`data/skinPackage.ts`). Hosted builds only.
  *
  * Adminium refuses a write from anyone who may not update the settings; the till offers the screen only to them.
  */
-import { legalNeedLines, type LegalNeedsFacts } from '@adminiumjs/legal-kit';
+import type { LegalNeedsFacts } from '@adminiumjs/legal-kit';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { heldAccent, POS_LOOK } from '../app/brand';
 import { isLook, LOOKS } from '../app/looks';
 import { guestsAddress, lookHost, showPreview, type LookValues } from '../app/lookPreview';
 import type { GuestLook as Row } from '../data/adminiumSource';
-import { readLegalNeeds } from '../data/legalNeeds';
+import { needLines, readLegalNeeds } from '../data/legalNeeds';
 import { mayOpenStudio, readSkinPackage, STUDIO_SKINS, type SkinPackage } from '../data/skinPackage';
 import { useI18n, useT } from '../i18n';
 import { AuxHeader, Caps } from '../components/AuxHeader';
@@ -85,7 +86,7 @@ export function PackageBanner({ pkg, studio }: { pkg: SkinPackage | null; studio
 
 export function GuestLook() {
   const t = useT();
-  const { locale } = useI18n();
+  const { locale, legal } = useI18n();
   const row = usePos((s) => s.guestLook);
   const [draft, setDraft] = useState<LookValues | null>(null);
   const [said, setSaid] = useState<'saved' | 'failed' | null>(null);
@@ -127,7 +128,7 @@ export function GuestLook() {
   useEffect(() => () => host?.stop(), [host]);
   useEffect(() => host?.push(), [host, draft]);
 
-  const lines = legalNeedLines(needs, locale);
+  const lines = needLines(needs, locale, legal);
   if (row === null || draft === null) return null;
   const set = (patch: Partial<LookValues>) => {
     setSaid(null);

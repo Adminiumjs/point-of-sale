@@ -4,7 +4,7 @@
  * business, whether the earlier texts could not be copied. Read only on a hosted till, through its own session; the
  * demo and an older Adminium read none, and the Guest pages screen then draws no lines.
  */
-import type { LegalNeedsFacts } from '@adminiumjs/legal-kit';
+import { kitSetIn, LEGAL_NEED_WORDS, legalNeedLines, type LegalNeedLines, type LegalNeedsFacts } from '@adminiumjs/legal-kit';
 
 let reader: (() => Promise<LegalNeedsFacts | null>) | null = null;
 
@@ -33,4 +33,17 @@ export function needsOf(reply: unknown): LegalNeedsFacts | null {
     identityMissing: needs.identityMissing === true,
     importFailed: needs.importFailed === true,
   };
+}
+
+/**
+ * The lines to show for the needs, in the reader's language: the kit's own words in a language it ships (they are
+ * locked there), and in one the server added the kit's English under the words written there (`written`, the
+ * server's `_words/legal`, by the kit's ids). Null when nothing is needed.
+ */
+export function needLines(needs: LegalNeedsFacts | null | undefined, tag: string, written: Readonly<Record<string, string>> = {}): LegalNeedLines | null {
+  // The kit says which lines and in what order; its words for this language are laid over them.
+  const shape = legalNeedLines(needs, 'en-US');
+  if (shape === null) return null;
+  const words = kitSetIn(LEGAL_NEED_WORDS, 'needs', tag, written);
+  return { title: words.title, where: words.where, lines: shape.lines.map((line) => ({ key: line.key, text: words[line.key] })) };
 }

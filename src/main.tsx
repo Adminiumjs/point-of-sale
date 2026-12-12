@@ -6,7 +6,7 @@ import './styles/fonts.css';
 import './styles/app.css';
 import './styles/looks.css';
 
-import { I18nProvider, setHostLocale } from './i18n';
+import { I18nProvider, preloadChangedWords, setHostLocale } from './i18n';
 import { refreshDataSource, setDataSource } from './data/source';
 import { clientFromEnv, loadSnapshot, readReservation, snapshotFailure, snapshotSource } from './data/adminiumSource';
 import { createSessionTransport } from './data/sessionSource';
@@ -227,6 +227,9 @@ async function bootGuests(): Promise<void> {
   const { startLookPreview } = await import('./app/lookPreview');
   startLookPreview([window.location.origin, new URL(config.baseUrl, window.location.origin).origin]);
 
+  // The words people changed in Adminium for the language the page opens in, before the first frame (none asked
+  // when the config names no folder).
+  await preloadChangedWords();
   const named = appName();
   if (named !== null) document.title = named;
   createRoot(mount).render(
@@ -593,6 +596,9 @@ async function boot(): Promise<void> {
    * Only when an override is set: with none, index.html's own title is already
    * the right answer and rewriting it with the same string is noise.
    */
+  // The words people changed in Adminium for the language the page opens in, before the first frame (none asked
+  // when the config names no folder).
+  await preloadChangedWords();
   const named = appName();
   if (named !== null) document.title = named;
 
