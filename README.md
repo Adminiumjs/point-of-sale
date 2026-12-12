@@ -109,6 +109,8 @@ npm run build        # production build (base "/")  → dist/
 npm run build:demo   # the hosted demo, served inside its card (base "/demo/point-of-sale/app/"; writes dist/demo.json)
 npm run preview      # preview a production build locally
 npm run typecheck    # type-check without emitting
+npm run words        # file a new word into translations/ (`-- --check`: is the folder in order?)
+npm run manifest     # write manifest.json's labels from translations/ (every build runs it first)
 npm test             # unit tests (vitest)
 npm run test:e2e     # every demo screen under axe, light/dark × English/Arabic (Playwright); and, with
                      # ADMINIUM_REPO and ADD_ONS_REPO pointing at built checkouts, the staff screens in a
@@ -291,6 +293,56 @@ All three are texts a guest is waiting for, so they may go at any hour. Each sta
 **The demo** sends nothing. Its café answers from memory, in Adminium's words and codes: Iris and Mara ticked the box when they booked, and Priya (pickup #1051) said yes too, so their texts read *Text sent*; anyone else's read *Not sent: they haven't agreed* — until someone ticks the box for them at the till.
 
 What the texts add to the tables (every column new and empty; no row changes): on `reservations`, `texts_ok` (the guest's tick); on `messages`, `reservation_id`, `text_reason` (Adminium's code for each text) and the kinds `pickup_ready`, `table_reminder` and `receipt_text`. A text about a booking goes to the number typed on it (`outbox.recipient.textPhone`). The outbox's address column no longer insists on an e-mail format, because a text's row holds the number it went to. Needs Adminium **0.3.78**: update Adminium first, then the app.
+
+## This app's words
+
+Every word the app shows is in `translations/`, the folder Adminium reads from 0.3.99 (format
+`adminium-translations/1`), in eight languages: English (US), German, French, Danish, Czech, Arabic (Egypt)
+and Chinese (Simplified and Traditional). On a server, the people who run it can change any of these words,
+add a language of their own, and switch one off; the till and the guests' pages read what they wrote over
+their own words, take the server's languages (the till takes the dashboard's), and show English for a word
+nobody wrote in a language. Adminium is updated first: an older one never names a change, and the app's own
+words stand.
+
+- **The parts.** `translations/staff/<tag>.json` holds the till's words, `customer/` the guests' pages'
+  (booking a table, managing a booking, a gift card's balance, the e-mails' preview), `shared/` the words
+  both draw (and any word no screen names in its source), and `manifest/` the dashboard's labels for this
+  app, keyed by their English. A key is in one part only.
+- **Changing a word.** Edit it in every language's file and run `npm test`.
+- **A new key.** Add it to every language's file of a part, then run `npm run words`: it moves the key to
+  the part its screens name (a key the till and the guests' pages both name goes to `shared`), and
+  `npm run words -- --check` says whether a file would change.
+- **The manifest's labels.** `manifest.json` keeps each label with its languages, as Adminium reads them,
+  and they are written there from `translations/manifest` (`npm run manifest`, which `build` and
+  `build:surface` run first). So a label's word is changed in `translations/manifest/<tag>.json`, never in
+  the manifest: `src/manifest-drift.test.ts` fails when the two differ. A new label needs only its English
+  where the English is known; a new English brings its words with it and the next run files them. Where one
+  English needs another word in one place ("Sent" of a receipt, not of a text), that place's words are keyed
+  `English#<id>` in the folder, the id saying where the label sits: `table:<table>` for a table's plural
+  name (its name when it has none), `table:<table>.one` for its name beside a plural, `table:<table>.<column>`
+  for a column, `table:<table>.<column>.<value>` for one of its choices, and `part:` with the label's path
+  anywhere else (`part:pages.pos-dashboard.items.1.titles`). Adminium reads a table's place-keyed word where
+  it names the table; its other places it reads by the English alone, so an edit of the plain English
+  reaches them. A place-keyed word whose place no longer says that English stops the run until it is
+  removed or keyed again.
+- **Plurals.** A word that counts is written `{count} item|{count} items`: one form for each of the
+  language's plural categories as `Intl` names them, in the order zero, one, two, few, many, other. English,
+  German and Danish take two forms, French three, Czech four, Arabic six and Chinese one.
+- **Locked words.** The texts box's two lines (`guest.textsLabel`, `guest.textsSub`) are listed in `locked`
+  in `translations/index.json`: the till records a guest's yes with them, and the booking page's box says
+  the same words (the manifest's `textConsent` wording), so no server may change them in the eight languages
+  the app ships, and the till shows them as shipped there. The booking page's own box is the consent log's,
+  and is not one of the folder's labels.
+- **The legal words.** What the café's legal texts still need, on the Guest pages screen, is the legal kit's,
+  locked in its eight languages; in a language the server added it reads the words written there for the
+  kit, else the English. The legal pages' names are the kit's too, and read English in such a language.
+- **The e-mails' and texts' words** stay in `manifest.json`, with each template.
+- **Checking it.** `adminium words check .` reads the folder as a server does;
+  `src/i18n/translations-folder.test.ts` runs a copy of the server's reader over it.
+
+The scripts in `scripts/words/` are generic: `config.mjs` says where this app's words were kept before the
+folder (one module per language in `src/i18n/messages/`) and which source files are the guests' pages' and
+which the till's.
 
 ## Connecting to Adminium
 
