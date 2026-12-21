@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Connected mode: the till's read set, read once at boot and mapped into the
  * shapes `demoSource` returns.

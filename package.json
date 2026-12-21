@@ -3,7 +3,7 @@
   "private": false,
   "version": "1.0.0",
   "description": "Point of Sale — an open-source point-of-sale example app for cafes & restaurants, built with Vite + React + TypeScript.",
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

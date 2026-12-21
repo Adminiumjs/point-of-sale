@@ -8,7 +8,7 @@
     "name": "Adminium",
     "url": "https://adminium.dev"
   },
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "description": {
     "key": "mft.pos.desc",
     "fallback": "Point-of-sale terminal and back-office for cafes and restaurants — menu, tickets, split payments, floor plan, and staff shifts, over one shared database."

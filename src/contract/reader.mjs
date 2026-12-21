@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Preloaded into the contract's Adminium (`node --import`) when
  * `CONTRACT_READER_PORT` is set: the counter of the engine's demo card reader,

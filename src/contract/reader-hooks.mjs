@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-License-Identifier: MIT
 /**
  * Module hooks for the contract's Adminium (registered by `reader.mjs`): the
  * engine's demo card reader keeps what is on it in memory, and a test drives
