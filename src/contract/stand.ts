@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { portLoyalty, type LoyaltyBook } from '../data/loyalty';
 import { createSessionTransport } from '../data/sessionSource';
 import { realTables } from '../data/tableOfRef';
-import { addOnBundle, appBundle, boot, Caller, FROM_ADMINIUM, ok, releasedBundle, until, type BootOptions, type Engine, type Reply, type Server } from './harness';
+import { addOnBundle, appBundle, boot, Caller, type Bundle, FROM_ADMINIUM, ok, releasedBundle, until, type BootOptions, type Engine, type Reply, type Server } from './harness';
 
 export type Row = Record<string, unknown>;
 
@@ -71,10 +71,13 @@ export interface StandOptions extends BootOptions {
   sample?: boolean;
   /** Uploaded, but not ticked: there to be attached later. */
   uploadOnly?: string[];
+  /** Another version of the app than this build (a release, from its tag), and of the add-ons (`OLD_ADD_ONS_REPO`). */
+  app?: Bundle & { key: string; version: string };
+  addOnsRepo?: string;
 }
 
-export async function upload(staff: Caller, key: string): Promise<{ key: string; version: string }> {
-  const addOn = addOnBundle(key);
+export async function upload(staff: Caller, key: string, repo?: string): Promise<{ key: string; version: string }> {
+  const addOn = addOnBundle(key, repo);
   const staged = await staff.post(`/api/v1/add-ons/upload?expectedSha512=${encodeURIComponent(addOn.integrity)}`, addOn.buffer);
   if (![200, 201].includes(staged.status)) throw new Error(`add-on upload ${key}: ${JSON.stringify(staged.body).slice(0, 600)}`);
   return { key: addOn.key, version: addOn.version };
@@ -136,11 +139,11 @@ export async function readIds(staff: Caller, connectionId: string, into: Record<
 }
 
 export async function standUp(engine: Engine, port: number, database: string, options: StandOptions = {}): Promise<Stand> {
-  const { addOns = [], addOnSamples = [], sample = false, uploadOnly = [], ...bootOptions } = options;
+  const { addOns = [], addOnSamples = [], sample = false, uploadOnly = [], app = appBundle(), addOnsRepo, ...bootOptions } = options;
   // `CONTRACT_POOL_OF_ONE=1`: every stand's server gets one connection to the shop's database, so everything waits its turn.
   const server = await boot(engine, port, database, { ...bootOptions, ...(process.env['CONTRACT_POOL_OF_ONE'] === '1' ? { poolOfOne: true } : {}) });
   try {
-    return await standOn(server, engine, { addOns, addOnSamples, sample, uploadOnly });
+    return await standOn(server, engine, { addOns, addOnSamples, sample, uploadOnly, app, addOnsRepo });
   } catch (error) {
     // A stand that never came up leaves no server behind on its ports.
     await server.stop();
@@ -148,16 +151,15 @@ export async function standUp(engine: Engine, port: number, database: string, op
   }
 }
 
-async function standOn(server: Server, engine: Engine, options: Required<Pick<StandOptions, 'addOns' | 'addOnSamples' | 'sample' | 'uploadOnly'>>): Promise<Stand> {
-  const { addOns, addOnSamples, sample, uploadOnly } = options;
+async function standOn(server: Server, engine: Engine, options: Required<Pick<StandOptions, 'addOns' | 'addOnSamples' | 'sample' | 'uploadOnly' | 'app'>> & Pick<StandOptions, 'addOnsRepo'>): Promise<Stand> {
+  const { addOns, addOnSamples, sample, uploadOnly, app, addOnsRepo } = options;
   const staff = new Caller(server.base, { origin: server.base });
   await staff.signIn(ADMIN.email, ADMIN.password);
   const connectionId = ok(await staff.get<{ connections: { id: string; name: string }[] }>('/api/v1/connections')).connections.find((c) => c.name === 'northwind')!.id;
 
   const listed: { key: string; version: string }[] = [];
-  for (const key of addOns) listed.push(await upload(staff, key));
-  for (const key of uploadOnly) await upload(staff, key);
-  const app = appBundle();
+  for (const key of addOns) listed.push(await upload(staff, key, addOnsRepo));
+  for (const key of uploadOnly) await upload(staff, key, addOnsRepo);
   const staged = await staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer);
   if (![200, 201].includes(staged.status)) throw new Error(`upload: ${JSON.stringify(staged.body).slice(0, 1500)}`);
   const body = { key: app.key, version: app.version, connectionId };
@@ -265,7 +267,7 @@ export async function standUpFromRelease(
     await put('apps', app);
     const plan = ok(await staff.post<{ plan: { checksum: string; installable: boolean } }>('/api/v1/apps/plan', { key: app.key, version: app.version, connectionId })).plan;
     // From 0.3.4 the booking page's key reads four more settings columns: the operator allows it (update.test proves the question).
-    const updated = await staff.post('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, publicWider: true, ...((options.addOns ?? []).length === 0 ? {} : { addOns: (options.addOns ?? []).map((key) => ({ key, version: addOnBundle(key).version })) }) });
+    const updated = await staff.post('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, roleTables: true, publicWider: true, ...((options.addOns ?? []).length === 0 ? {} : { addOns: (options.addOns ?? []).map((key) => ({ key, version: addOnBundle(key).version })) }) });
     if (updated.status !== 200) throw new Error(`the update: ${JSON.stringify(updated.body).slice(0, 2000)}`);
     const ids = await readIds(staff, connectionId);
     return { server, staff, connectionId, ids, d: doors(staff, connectionId, ids) };

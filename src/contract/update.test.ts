@@ -11,9 +11,8 @@
  *   1. ENGINE FIRST: a guest's address put on the do-not-email list, and the
  *      receipt a cashier asks 0.3.0 to email them still goes (an app that
  *      says no class sends service mail);
- *   2. this build uploaded: the plan is no change at all — no table, no
- *      column, no value of a list; it says only who the shop's people are,
- *      which mail is which, and which tables the law keeps;
+ *   2. this build uploaded: the plan adds one table, columns that come empty
+ *      and values of a list; nothing is dropped, renamed or rewritten;
  *   3. every row that was there is the same, byte for byte, read straight
  *      from the database; so is every column's declaration, every index, key
  *      and check;
@@ -59,17 +58,24 @@ const TABLES = (manifest as unknown as { requiredSchema: { tables: { ref: string
  * The texts add a box on a booking, and on the outbox a link to the booking
  * and a code column, with three kinds of message.
  * 0.3.4 adds the venue's tagline, accent pair and look to its settings.
+ * The points a shop may keep in Offers add a table (what the till asks Offers
+ * for a guest) and, on the tables that were there, what the move writes down
+ * and what a ticket brings its member.
  * Every one is new and empty: no row that was there changes.
  */
-const NEW_TABLES: string[] = [];
+const NEW_TABLES: string[] = ['points_asks'];
 const NEW_COLUMNS: Record<string, string[]> = {
   payments: ['approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere'],
-  refunds: ['refund_ref', 'refund_state'],
+  refunds: ['refund_ref', 'refund_state', 't_points'],
+  // The guests' points in Offers.
+  customers: ['ever_kept', 'kept_at', 'points_kept', 'points_said'],
+  loyalty_ledger: ['taken_at', 'taken_member', 'taken_reason'],
+  tickets: ['points_due', 'points_member', 'points_total'],
   // Texts (plan 80): the guest's own tick on a booking, and on the outbox the booking a text is about and Adminium's code for how it went.
   reservations: ['texts_ok'],
   messages: ['reservation_id', 'text_reason'],
   // 0.3.4 (plan 84): the venue's line under its name and its accent per theme, on the guests' pages.
-  settings: ['accent', 'accent_dark', 'look', 'tagline'],
+  settings: ['accent', 'accent_dark', 'look', 'points_in_offers', 'tagline'],
 };
 const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
   payments: { method: ['online'] },
@@ -263,7 +269,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
           tables: { ref: string; table: string; class: string; action: string; edits: { kind: string; column: string; values?: string[] }[]; blocked: unknown[]; renameExistingTo?: string }[];
         };
 
-        it(`plans the update to ${TO}: no table, no column and no value of a list, nothing dropped, renamed or rewritten`, async () => {
+        it(`plans the update to ${TO}: one new table, new columns and values of a list, nothing dropped, renamed or rewritten`, async () => {
           if (run.addOns) for (const key of ['inventory', 'offers']) await upload('add-ons', addOnBundle(key));
           const app = appBundle();
           await upload('apps', app);
@@ -291,6 +297,8 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
             publicAccess: true,
             // The manager gains "may refund online payments" for the till's own payments: the operator allows it.
             roleGrants: true,
+            // The till's roles read more of Offers than 0.3.0's did: allowed the same way.
+            roleTables: true,
             ...(run.addOns ? { addOns: ['inventory', 'offers'].map((key) => ({ key, version: addOnBundle(key).version })) } : {}),
           };
           // 0.3.4's guests' pages read the venue's line under its name, its accent pair and its look: the booking page's
@@ -304,7 +312,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
           expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
           const updated = reply.body;
           expect([updated.from, updated.to, updated.app.version]).toEqual([FROM_VERSION, TO, TO]);
-          expect([...(updated.app.schema?.created ?? [])]).toEqual([]);
+          expect([...(updated.app.schema?.created ?? [])].map((name) => name.slice(name.lastIndexOf('.') + 1).replace(PREFIX, ''))).toEqual(NEW_TABLES);
           expect(JSON.stringify(updated.app.rules?.skipped ?? [])).toBe('[]');
           await learn();
           const staffConfig = ok(await staff.get<{ addOns?: Record<string, unknown> }>('/apps/pos/staff/surface-config.json'));
@@ -327,7 +335,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
 
         it('keeps every row that was there, byte for byte, and every column, index, key and check as it was', async () => {
           const after = await raw();
-          expect(Object.keys(after).filter((name) => name !== `${PREFIX}sample_data`).sort()).toEqual(Object.keys(before).filter((name) => name !== `${PREFIX}sample_data`).sort());
+          expect(Object.keys(after).filter((name) => name !== `${PREFIX}sample_data` && !NEW_TABLES.includes(name.slice(PREFIX.length))).sort()).toEqual(Object.keys(before).filter((name) => name !== `${PREFIX}sample_data`).sort());
           for (const [name, was] of Object.entries(before)) {
             const now = after[name]!;
             expect([name, now.key]).toEqual([name, was.key]);
@@ -341,7 +349,8 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
             const kept = (list: string[]) => list.filter((c) => !isNew(name, c) && !/gift_card/.test(c) && !(name === `${PREFIX}messages` && /^check\b.*\bkind\b/i.test(c))).map((c) => c.toLowerCase());
             expect([name, kept(now.constraints)]).toEqual([name, kept(was.constraints)]);
             expect(now.rows.map(old), `the rows of ${name}`).toEqual(was.rows);
-            for (const row of now.rows) for (const column of fresh) expect([name, column, row[column]]).toEqual([name, column, null]);
+            // (A sum of nothing reads 0; `points_total` repeats the ticket's total, less the cards it sold.)
+            for (const row of now.rows) for (const column of fresh) expect([name, column, cents(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' && row['total'] != null ? cents(row['total']) - cents(row['subtotal'] ?? 0) + cents(row['goods'] ?? 0) : 0]);
           }
         }, 120_000);
 

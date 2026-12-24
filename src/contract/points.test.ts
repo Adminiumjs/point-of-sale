@@ -15,14 +15,15 @@
  *   4. two tills ask the same guest; a till still on the version before pays a
  *      ticket that names a member; a till offline during the switch; its rows
  *      taken over once;
- *   5. Offers switched off: sales go on, and nothing is given.
+ *   5. Offers disconnected: sales go on, and nothing is given; connected
+ *      again, everybody has what they had.
  */
 import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ENGINES, missing, ok, type Caller, type Engine } from './harness';
-import { standUp, type Row, type Stand } from './stand';
+import { standUp, upload, type Row, type Stand } from './stand';
 import { openTill, type Till } from './till';
 
 const why = missing();
@@ -244,11 +245,63 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         expect(n((await as.one('tickets', id))['net'])).toBe(5);
       }, 150_000);
 
+      it('a ticket paid in parts with a tip earns once, for the goods alone; one emptied gives its reward back', async () => {
+        const start = n((await memberOf('Dana Whitfield'))!['balance']);
+        till.s().newOrder();
+        await ring(till, ['Beans'], 'Dana Whitfield');
+        till.s().openPay();
+        till.s().setTip(20);
+        till.s().setSplitN(2);
+        for (const last of [false, true]) {
+          await till.calm();
+          till.s().setMethod('cash');
+          till.s().cashPreset(500);
+          const paid = till.s().splits.length;
+          till.s().onCharge();
+          await vi.waitFor(() => expect(last ? till.s().view : till.s().splits.length > paid, till.said.slice(-3).join(' | ')).toBe(last ? 'complete' : true), 20_000);
+        }
+        await till.saved();
+        expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(start + 60);
+
+        till.s().newOrder();
+        await ring(till, ['Latte'], 'Dana Whitfield');
+        const reward = till.s().programme!.rewards.find((one) => one.name === 'Free croissant')!;
+        expect(await till.s().swapReward(reward.id, '132')).toBe(true);
+        await till.calm();
+        expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(start - 40);
+        till.s().emptyTicket();
+        await vi.waitFor(async () => expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(start + 60), 20_000);
+      }, 150_000);
+
+      it('a reward comes along when its ticket is joined to another', async () => {
+        const start = n((await memberOf('Dana Whitfield'))!['balance']);
+        till.s().newOrder();
+        await ring(till, ['Latte'], 'Dana Whitfield');
+        const reward = till.s().programme!.rewards.find((one) => one.name === 'Free croissant')!;
+        expect(await till.s().swapReward(reward.id, '132')).toBe(true);
+        await till.calm();
+        const held = till.s().ticket.number;
+        till.s().hold();
+        await till.calm();
+        till.s().newOrder();
+        await ring(till, ['Beans']);
+        till.s().doMerge(held);
+        await till.calm();
+        await vi.waitFor(() => expect(till.s().ticket.codes?.length).toBe(1), 20_000);
+        await till.calm();
+        const { id } = await till.pay();
+        const paid = await as.one('tickets', id);
+        // Beans and latte are paid, the croissant is the reward's; the points are for what was paid.
+        expect([n(paid['net']), n(paid['discount'])]).toEqual([65, 4]);
+        expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(start - 100 + 65);
+      }, 150_000);
+
       it('a refund takes back what the refunded part earned, from a manager’s till', async () => {
+        const start = n((await memberOf('Dana Whitfield'))!['balance']);
         const manager = await openTill(who.manager);
         await ring(manager, ['Beans', 'Latte'], 'Dana Whitfield');
         await manager.pay();
-        expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(185);
+        expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(start + 65);
         manager.s().openRefund();
         manager.s().pickRefundSale(manager.s().sales[0]!);
         manager.s().toggleRefundLine(1);
@@ -257,7 +310,7 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         await manager.s().processRefund();
         await manager.saved();
         expect(manager.s().refundWords).toBeNull();
-        await vi.waitFor(async () => expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(125), 10_000);
+        await vi.waitFor(async () => expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(start + 5), 10_000);
         const member = (await memberOf('Dana Whitfield'))!;
         expect((await entries(member['id'])).filter((row) => row['kind'] === 'return').map((row) => n(row['points']))).toEqual([-60]);
       }, 120_000);
@@ -291,9 +344,28 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         await other.calm();
         const member = (await memberOf('Theo Lindqvist'))!;
         expect(n(member['balance'])).toBe(120);
+        expect(till.key(till.s().ticket.rid!)).not.toBe(other.key(other.s().ticket.rid!));
         await till.pay();
         await other.pay();
         expect(n((await memberOf('Theo Lindqvist'))!['balance'])).toBe(130);
+      }, 120_000);
+
+      it('a refund on a ticket from before the move is the till’s own to write, and the owner’s to take over', async () => {
+        const manager = await openTill(who.manager);
+        const first = manager.s().sales.find((sale) => sale.lines.some((line) => line.qty === 2) && sale.customerId === guest['Theo Lindqvist'])!;
+        manager.s().openRefund();
+        manager.s().pickRefundSale(first);
+        await vi.waitFor(() => expect(manager.s().refundQuote).not.toBeNull(), 10_000);
+        await manager.s().processRefund();
+        await manager.saved();
+        expect(manager.s().refundWords).toBeNull();
+        const was = n((await memberOf('Theo Lindqvist'))!['balance']);
+        const owner = await openTill(who.owner);
+        await owner.s().lookPoints();
+        const { late } = owner.s().pointsMove.after!;
+        expect(late.map((row) => [row.name, row.points, row.why])).toEqual([['Theo Lindqvist', -120, 'refund']]);
+        await owner.s().takeOverRow(late[0]!);
+        expect(n((await memberOf('Theo Lindqvist'))!['balance'])).toBe(was - 120);
       }, 120_000);
 
       it('a till still on the version before pays a ticket a new till had named: the points are given once', async () => {
@@ -373,14 +445,17 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         expect((await cashier.patch('offers_points_members', member['id'], { balance: 9999 })).status).toBeGreaterThanOrEqual(400);
       }, 60_000);
 
-      // ── Offers switched off ────────────────────────────────────────────────
+      // ── Offers disconnected ────────────────────────────────────────────────
 
-      it('with Offers switched off sales go on — one that names a member too — and nothing is given', async () => {
+      it('with Offers disconnected sales go on — a ticket that named a member too — and nothing is given', async () => {
         till.s().newOrder();
         await ring(till, ['Latte'], 'Dana Whitfield');
         await till.saved();
         expect(till.s().ticket.pointsMember).toBeDefined();
+        // Switched off first, as Adminium asks. (While it is only switched off, no line is sold without its price rule: as ever.)
         ok(await s.staff.patch('/api/v1/add-ons/offers', { attachedTo: 'pos', enabled: false }));
+        const gone = await s.staff.send('DELETE', '/api/v1/add-ons/offers');
+        expect(gone.status, JSON.stringify(gone.body).slice(0, 800)).toBe(200);
         // The till that had the member on its ticket closes it all the same.
         const { id } = await till.pay();
         expect((await as.one('tickets', id))['status']).toBe('paid');
@@ -393,13 +468,21 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         const next = await later.pay();
         expect((await as.one('tickets', next.id))['status']).toBe('paid');
         expect(n((await customer('Omar Nassar'))['points'])).toBe(0);
-        ok(await s.staff.patch('/api/v1/add-ons/offers', { attachedTo: 'pos', enabled: true }));
-        const back = await openTill(who.cashier);
-        expect(back.points()).toBe(3);
-        await ring(back, ['Latte'], 'Dana Whitfield');
-        await back.pay();
-        const said = (await memberOf('Dana Whitfield')) as Row;
-        expect((await entries(said['id'])).filter((row) => row['kind'] === 'earn').length).toBeGreaterThan(3);
+      }, 180_000);
+
+      it('connected again, everybody has the points they had, and earns on', async () => {
+        const { version } = await upload(s.staff, 'offers');
+        const back = await s.staff.post('/api/v1/add-ons', { key: 'offers', version, attachTo: ['pos'], connectionId: s.connectionId });
+        expect(back.status, JSON.stringify(back.body).slice(0, 1200)).toBe(200);
+        await s.refreshIds();
+        const owns = s.as(s.staff);
+        const dana = async () => (await owns.rows('offers_points_members')).find((row) => row['email'] !== null && String(row['email']).toLowerCase() === 'dana.w@example.com')!;
+        const was = n((await dana())['balance']);
+        const again = await openTill(who.cashier);
+        expect(again.points()).toBe(3);
+        await ring(again, ['Latte'], 'Dana Whitfield');
+        await again.pay();
+        expect(n((await dana())['balance'])).toBe(was + 5);
       }, 180_000);
     });
   });

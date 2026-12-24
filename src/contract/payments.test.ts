@@ -301,27 +301,31 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
           const edits = Object.fromEntries(plan.tables.filter((t) => t.edits.length > 0).map((t) => [t.ref, t.edits.filter((e) => e.kind === 'add-column').map((e) => e.column).sort()]));
           expect(edits).toEqual({
             payments: ['approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere'],
-            refunds: ['refund_ref', 'refund_state'],
+            refunds: ['refund_ref', 'refund_state', 't_points'],
             // Texts, in the same release: the booking's own box, and on the outbox the booking a text is about and Adminium's code.
             reservations: ['texts_ok'],
             messages: ['reservation_id', 'text_reason'],
-            // The venue's line under its name, its accent and its look (0.3.4).
-            settings: ['accent', 'accent_dark', 'look', 'tagline'],
+            // The venue's line under its name, its accent and its look (0.3.4), and when its guests' points moved to Offers.
+            settings: ['accent', 'accent_dark', 'look', 'points_in_offers', 'tagline'],
+            // The guests' points in Offers.
+            customers: ['ever_kept', 'kept_at', 'points_kept', 'points_said'],
+            loyalty_ledger: ['taken_at', 'taken_member', 'taken_reason'],
+            tickets: ['points_due', 'points_member', 'points_total'],
           });
           // The manager gains the refund right: the operator allows it, as the install review asks.
           const refused = await staff.post('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true });
           expect([refused.status, refused.details['reason']]).toEqual([422, 'ROLE_GRANTS_ADDED']);
-          const updated = await staff.post<{ to: string }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, publicWider: true });
+          const updated = await staff.post<{ to: string }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, roleTables: true, publicWider: true });
           expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
           expect(updated.body.to).toBe(app.version);
 
-          const fresh = ['approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere', 'refund_ref', 'refund_state'];
-          const old = (row: Row) => Object.fromEntries(Object.entries(row).filter(([column]) => !fresh.includes(column)));
+          const fresh = ['points_due', 'points_member', 't_points', 'approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere', 'refund_ref', 'refund_state'];
+          const old = (row: Row) => Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'points_total' && !fresh.includes(column)));
           for (const ref of ['payments', 'refunds', 'tickets'] as const) {
             const now = await d.rows(ref);
             const byId = (rows: Row[]) => [...rows].sort((a, b) => String(a['id']).localeCompare(String(b['id'])));
             expect(byId(now).map(old), `the rows of ${ref}`).toEqual(byId(before[ref]).map(old));
-            for (const row of now) for (const column of fresh) if (column in row) expect([ref, column, row[column]]).toEqual([ref, column, null]);
+            for (const row of now) for (const column of fresh) if (column in row) expect([ref, column, Number(row[column] ?? 0)]).toEqual([ref, column, 0]);
           }
           const apps = ok(await staff.get<{ data: { apps: { appKey: string; enabled: boolean }[] } }>('/api/v1/payments/apps')).data.apps;
           expect(apps.filter((a) => a.appKey === 'pos').map((a) => a.enabled)).toEqual([false]);

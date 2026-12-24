@@ -62,7 +62,7 @@ function OwnLoyalty() {
     <div style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);')}>
       <AuxHeader title={t('loyalty.title')} sub={t('loyalty.sub')} onBack={() => usePos.setState({ view: 'register' })} backLabel={t('nav.register')}>
         {pointsState(s) === 2 && seesPointsMove(s) && (
-          <button className="pos-press" onClick={() => s.openPointsMove(true)} aria-label={t('points.banner')} style={css('margin-inline-start:auto;height:48px;padding:0 18px;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px;flex-shrink:0;')}>
+          <button data-open-move="" className="pos-press" onClick={() => s.openPointsMove(true)} aria-label={t('points.banner')} style={css('margin-inline-start:auto;height:48px;padding:0 18px;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px;flex-shrink:0;')}>
             <Icon name="arrow-left-right" size={17} />
             <span className="aux-back-label">{t('points.inOffers')}</span>
           </button>

@@ -158,7 +158,7 @@ function Swapping() {
             </p>
           )}
           {!byEmail && (
-            <div dir="ltr" style={css('display:grid;grid-template-columns:repeat(3,1fr);gap:8px;')}>
+            <div data-pad="" dir="ltr" style={css('display:grid;grid-template-columns:repeat(3,1fr);gap:8px;')}>
               {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'x'].map((key, i) =>
                 key === '' ? (
                   <span key={i} />

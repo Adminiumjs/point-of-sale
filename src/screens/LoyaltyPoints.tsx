@@ -42,7 +42,7 @@ export function LoyaltyPoints() {
       <AuxHeader title={t('loyalty.title')} sub={t('loyalty.sub')} onBack={back} backLabel={t('nav.register')}>
         <div style={css('margin-inline-start:auto;display:flex;gap:9px;')}>
           {seesPointsMove(s) && (
-            <button className="pos-press" onClick={() => s.openPointsMove(true)} aria-label={t('points.fromTill')} style={css(plainKey)}>
+            <button data-open-move="" className="pos-press" onClick={() => s.openPointsMove(true)} aria-label={t('points.fromTill')} style={css(plainKey)}>
               <Icon name="arrow-left-right" size={17} />
               <span className="aux-back-label">{t('points.fromTill')}</span>
             </button>

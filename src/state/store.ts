@@ -1225,10 +1225,8 @@ export const usePos = create<PosState>()((set, get) => {
       }
       const saved = await savedTicket();
       if (saved === null) return;
-      for (const code of rewards) {
-        await d.patch('ticket_codes', String(code['id']), { removed_at: new Date().toISOString() });
-        await d.create('ticket_codes', { ticket_id: dbKey(saved.id), typed: String(code['typed']) });
-      }
+      // The ticket they were on is closed as merged, so nothing of it counts any more: they are only put on this one.
+      for (const code of rewards) await d.create('ticket_codes', { ticket_id: dbKey(saved.id), typed: String(code['typed']) });
       await refreshTicket(saved.rid);
     })().catch(() => get().followGuest());
   };
@@ -1602,17 +1600,27 @@ export const usePos = create<PosState>()((set, get) => {
       closed = await outbox().update(rid, 'tickets', rid, paid, {
         onRefused: (error) => {
           // Points never hold up a sale: refused over them, the ticket is paid without its member.
-          if (get().ticket.pointsMember !== undefined && isPointsRefusal(error)) without = true;
+          if (isPointsRefusal(error)) without = true;
           else notClosed(rid, error, splits);
         },
       });
       if (closed === null && without) {
-        set((st) => {
-          const { pointsMember: _gone, ...rest } = st.ticket;
-          return st.ticket.rid === rid ? { ticket: rest } : {};
+        const named = get().ticket.rid === rid ? get().ticket.pointsMember : undefined;
+        const name = (memberId: string | undefined) => {
+          set((st) => {
+            const { pointsMember: _was, ...rest } = st.ticket;
+            return st.ticket.rid === rid ? { ticket: { ...rest, ...(memberId === undefined ? {} : { pointsMember: memberId }) } } : {};
+          });
+          return outbox().update(rid, 'tickets', rid, { points_member: memberId === undefined ? null : Number(memberId) }, { onRefused: () => undefined });
+        };
+        await name(undefined);
+        closed = await outbox().update(rid, 'tickets', rid, paid, {
+          onRefused: (error) => {
+            notClosed(rid, error, splits);
+            // It was not the points: they are the member's still.
+            if (named !== undefined) void name(named);
+          },
         });
-        await outbox().update(rid, 'tickets', rid, { points_member: null }, { onRefused: () => undefined });
-        closed = await outbox().update(rid, 'tickets', rid, paid, { onRefused: (error) => notClosed(rid, error, splits) });
       }
       if (closed === null) return;
       // The sale's figures are the ones Adminium closed it with.

@@ -123,7 +123,7 @@ export function TillNav() {
         {SCREENS.map((x) => {
           const on = s.view === x.v;
           return (
-            <button key={x.v} className="pos-press" aria-label={t(x.label)} title={t(x.label)} aria-current={on ? 'page' : undefined} onClick={() => go(x.v)} style={css(seg(on))}>
+            <button key={x.v} data-view={x.v} className="pos-press" aria-label={t(x.label)} title={t(x.label)} aria-current={on ? 'page' : undefined} onClick={() => go(x.v)} style={css(seg(on))}>
               <Icon name={x.icon} size={18} />
             </button>
           );

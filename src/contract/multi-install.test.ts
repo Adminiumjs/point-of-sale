@@ -130,7 +130,7 @@ describe.skipIf(why !== null)(`two cafés on one server, one a release behind${w
         const plan = ok(await staff.post<{ plan: { checksum: string; installable: boolean } }>("/api/v1/apps/plan", { key: "pos", version: NEXT, connectionId: db.next })).plan;
         expect(plan.installable, JSON.stringify(plan).slice(0, 2000)).toBe(true);
         const updated = ok(
-          await staff.post<{ from: string; to: string }>(`/api/v1/apps/pos/update?connectionId=${encodeURIComponent(db.next)}`, { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, publicWider: true }),
+          await staff.post<{ from: string; to: string }>(`/api/v1/apps/pos/update?connectionId=${encodeURIComponent(db.next)}`, { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, roleTables: true, publicWider: true }),
         );
         expect([updated.from, updated.to]).toEqual([RELEASED, NEXT]);
       }, 1_200_000);

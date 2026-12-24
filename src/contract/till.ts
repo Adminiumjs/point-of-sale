@@ -44,9 +44,13 @@ export async function openTill(caller: Caller) {
   /** The cable: pulled out, no call reaches Adminium. */
   const line = { up: true };
   const through = caller.fetchAs();
+  /** What Adminium refused, for a failing step's message. */
+  const refusals: string[] = [];
   const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (!line.up) throw new TypeError('fetch failed');
-    return through(input, init);
+    const reply = await through(input, init);
+    if (reply.status >= 400) refusals.push(`${init?.method ?? 'GET'} ${String(input).replace(/^.*\/data\/[^/]*\//, '')} ${String(init?.body ?? '').slice(0, 200)} → ${String(reply.status)} ${(await reply.clone().text()).slice(0, 400)}`);
+    return reply;
   }) as typeof fetch;
   const transport = createSessionTransport({
     tableOfRef: realTables(config.tables ?? {}),
@@ -92,6 +96,7 @@ export async function openTill(caller: Caller) {
     s,
     line,
     said,
+    refusals,
     calm,
     desk: () => desk()!,
     outbox,
@@ -109,7 +114,7 @@ export async function openTill(caller: Caller) {
       const before = s().lastSale;
       s().onCharge();
       const sale = await until(async () => (s().lastSale !== before && s().lastSale !== null ? s().lastSale! : undefined), 'the sale to close', 30_000).catch((error: unknown) => {
-        throw new Error(`${String(error)}; said: ${said.slice(-4).join(' | ')}; paying: ${String(s().paying)}; waiting: ${String(outbox().state().pending)}`);
+        throw new Error(`${String(error)}; said: ${said.slice(-4).join(' | ')}; paying: ${String(s().paying)}; waiting: ${String(outbox().state().pending)}\n${refusals.slice(-3).join('\n')}`);
       });
       await outbox().idle();
       return { sale, id: outbox().resolve(rid!) };

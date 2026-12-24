@@ -32,7 +32,11 @@ const E2E_SERVER = join(ADMINIUM_REPO, 'apps', 'e2e', 'scripts', 'e2e-server.mjs
 
 /** The add-ons the manifest suggests, by key → their package folder. */
 export const ADD_ON_DIRS: Readonly<Record<string, string>> = { invoices: 'invoices', 'barcode-labels': 'barcode-labels', inventory: 'inventory', offers: 'offers' };
-const dirOf = (key: string) => join(ADD_ONS_REPO, 'packages', ADD_ON_DIRS[key]!);
+const dirOf = (key: string, repo = ADD_ONS_REPO) => join(repo, 'packages', ADD_ON_DIRS[key]!);
+
+/** A built add-ons checkout from before Offers kept points (a shop that has the app's update and not yet Offers'). Its proofs are skipped without one. */
+export const OLD_ADD_ONS_REPO = process.env['CONTRACT_OLD_ADD_ONS_REPO'] ?? '';
+export const oldAddOnsHere = (): boolean => OLD_ADD_ONS_REPO !== '' && existsSync(join(dirOf('offers', OLD_ADD_ONS_REPO), 'dist', 'server.js'));
 
 /** Why the contract cannot run here, or null when it can. */
 export function missing(): string | null {
@@ -114,8 +118,8 @@ export function packedVersion(key: string): { version: string; checkout: string;
 }
 
 /** An add-on, packed as its release packs it: `files[]`, the name rewritten, no dev-only fields. */
-export function addOnBundle(key: string): Bundle & { key: string; version: string } {
-  const dir = dirOf(key);
+export function addOnBundle(key: string, repo = ADD_ONS_REPO): Bundle & { key: string; version: string } {
+  const dir = dirOf(key, repo);
   const pkg = JSON.parse(read(join(dir, 'package.json'))) as Record<string, unknown> & { name: string; version: string; files: string[] };
   const files: Record<string, Buffer> = {};
   const add = (path: string) => {
@@ -128,7 +132,8 @@ export function addOnBundle(key: string): Bundle & { key: string; version: strin
     files[relative(dir, absolute).split('\\').join('/')] = readFileSync(absolute);
   };
   for (const entry of pkg.files) add(entry);
-  const { version } = packedVersion(key);
+  // An older checkout is packed as what it is.
+  const version = repo === ADD_ONS_REPO ? packedVersion(key).version : pkg.version;
   const { devDependencies: _dev, scripts: _scripts, ...shipped } = pkg;
   files['package.json'] = Buffer.from(JSON.stringify({ ...shipped, name: pkg.name.replace(/^@adminium\//, '@adminiumjs/'), version }));
   const manifest = JSON.parse(read(join(dir, 'manifest.json'))) as { key: string; version: string };
@@ -162,14 +167,16 @@ export function packedFloor(): { floor: string; asked: string; rehearsed: boolea
  * surfaces when `dist-surface/pos` is there (a browser can then open the
  * till), a stand-in page otherwise (the contract speaks only HTTP).
  */
-export function appBundle(): Bundle & { key: string; version: string; built: boolean } {
-  const manifest = JSON.parse(read(join(REPO, 'manifest.json'))) as { key: string; version: string; sampleData?: { file: string }; compatibility: Record<string, unknown> };
+export function appBundle(version?: string): Bundle & { key: string; version: string; built: boolean } {
+  const own = JSON.parse(read(join(REPO, 'manifest.json'))) as { key: string; version: string; sampleData?: { file: string }; compatibility: Record<string, unknown> };
+  const manifest = { ...own, version: version ?? own.version };
   const { floor, rehearsed } = packedFloor();
   const files: Record<string, Buffer> = {
     'package.json': Buffer.from(JSON.stringify({ name: `@adminiumjs/app-${manifest.key}`, version: manifest.version })),
-    'manifest.json': rehearsed
-      ? Buffer.from(`${JSON.stringify({ ...manifest, compatibility: { ...manifest.compatibility, minAdminiumVersion: floor } }, null, 2)}\n`)
-      : readFileSync(join(REPO, 'manifest.json')),
+    'manifest.json':
+      rehearsed || manifest.version !== own.version
+        ? Buffer.from(`${JSON.stringify({ ...manifest, compatibility: { ...manifest.compatibility, minAdminiumVersion: floor } }, null, 2)}\n`)
+        : readFileSync(join(REPO, 'manifest.json')),
   };
   const built = join(REPO, 'dist-surface', manifest.key);
   const hasBuild = ['staff', 'customer'].every((side) => existsSync(join(built, side, 'index.html')));
@@ -189,6 +196,17 @@ export function appBundle(): Bundle & { key: string; version: string; built: boo
   }
   if (manifest.sampleData !== undefined) files[manifest.sampleData.file] = readFileSync(join(REPO, manifest.sampleData.file));
   return { ...bundle(files), key: manifest.key, version: manifest.version, built: hasBuild };
+}
+
+/**
+ * The number this build is packed with to update a shop on `released`: its own
+ * once the release has stamped it, the next one until then.
+ */
+export function versionAfter(released: string): string {
+  const { version } = JSON.parse(read(join(REPO, 'manifest.json'))) as { version: string };
+  if (newer(version, released)) return version;
+  const [major, minor, patch] = released.split('.').map(Number);
+  return `${String(major)}.${String(minor)}.${String(patch! + 1)}`;
 }
 
 /** A skin package from a folder of this repo (`skins/fernlight`), as an owner uploads it; `change` edits its files first. */
