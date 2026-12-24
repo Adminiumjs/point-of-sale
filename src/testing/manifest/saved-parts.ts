@@ -115,7 +115,7 @@ export type SavedScheduledReport = z.infer<typeof savedScheduledReportSchema>;
 
 // ── payments ─────────────────────────────────────────────────────────────────
 
-const currencyCode = z.string().regex(/^[A-Z]{3}$/, 'a currency code such as EUR');
+export const currencyCode = z.string().regex(/^[A-Z]{3}$/, 'a currency code such as EUR');
 
 /** How a payment lands in the table's OWN payments table, column by column. */
 const ownPaymentsSchema = z
@@ -144,9 +144,47 @@ const ownPaymentsSchema = z
     refundedElsewhere: refSchema.optional(),
     /** The tip a customer added on a card reader, beside what was asked. */
     tip: refSchema.optional(),
+    /**
+     * Sale evidence the payment service gives (plan 92 LA16), written by
+     * Adminium alone: the country it knows the payer by (a card's issuing
+     * country, a PayPal account's: a third party's word on where the buyer
+     * is, for EU VAT), and the fee it kept, in the amount's unit (written
+     * when it is in the payment's currency).
+     */
+    country: refSchema.optional(),
+    fee: refSchema.optional(),
+    /** The number of the till receipt a payment recorded by hand names (`till-receipt`). Without it, the number goes in `reference`. From Adminium 0.4.9. */
+    receipt: refSchema.optional(),
     amountUnit: z.enum(['units', 'minor']).optional(),
+    /**
+     * Dated money events (plan 92 LA21): a table of the app's own that
+     * Adminium alone writes, one row for each refund done (`refund`) or
+     * undone (`refund_undone`) and each dispute opened (`dispute_opened`), won
+     * (`dispute_won`) or lost (`dispute_lost`) on a payment of this table,
+     * dated when the money moved, written once each (`ref`), and heard by the
+     * app's outbox, rules and postings (a ledger's lines) as every write is.
+     */
+    events: z
+      .object({
+        table: refSchema,
+        payment: refSchema,
+        ref: refSchema,
+        kind: refSchema,
+        amount: refSchema,
+        at: refSchema,
+        currency: refSchema.optional(),
+        source: refSchema.optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
+
+/** The kinds of a dated money event (LA21), as Adminium writes them. */
+export const MONEY_EVENT_KINDS = ['refund', 'refund_undone', 'dispute_opened', 'dispute_won', 'dispute_lost'] as const;
+export type MoneyEventKind = (typeof MONEY_EVENT_KINDS)[number];
+/** The sources of a refund event, as Adminium writes them. */
+export const MONEY_EVENT_SOURCES = ['staff', 'member', 'app', 'auto', 'provider', 'dispute'] as const;
 
 /** A state a refund move starts from or goes to. */
 const refundState = z.string().min(1).max(64);
@@ -207,16 +245,50 @@ const refundOnSchema = z
   .strict();
 
 /**
+ * A buyer's withdrawal from their purchase, made online (`withdraw`): the
+ * withdrawal row (`table`, linked to the purchase by `link`), within so many
+ * days of the purchase's moment (`within`), unless the purchase gave up the
+ * right (`noRight`: a digital course started at once). Adminium writes the row
+ * with what the app's own formulas work out (`refund`, `kept`), moves the
+ * purchase (`state`: the course closes), and starts a refund of `refund` on its
+ * payment. The browser names the purchase and nothing else.
+ */
+const withdrawSchema = z
+  .object({
+    table: refSchema,
+    link: refSchema,
+    within: z.object({ days: z.number().int().min(1).max(365), from: refSchema }).strict(),
+    /** The purchase's column with what is given back (worked out by the app). */
+    refund: refSchema,
+    /** The purchase's column with what is kept (a service's sessions had). */
+    kept: refSchema.optional(),
+    /** A purchase whose column is filled has no right to withdraw (the start-now box ticked). */
+    noRight: z.object({ column: refSchema, filled: z.literal(true) }).strict().optional(),
+    /** Where the purchase moves: its status column and the state. */
+    state: z.object({ column: refSchema, to: z.string().min(1).max(64) }).strict(),
+  })
+  .strict();
+
+/**
  * Where the pay page sends the customer back: a path on the app's own customer
  * side. Never a query or a fragment, so never a claim or a link's token: a pay
  * link forwarded to someone else must not hand them the order.
  */
-const returnToSchema = z
+export const returnToSchema = z
   .string()
   .max(200)
   .regex(/^\/(?:[A-Za-z0-9._~-]+\/)*[A-Za-z0-9._~-]*$/, 'a path on the app\'s customer side, such as "/orders": no query, no fragment');
 
-/** Who sends the receipt of a payment: the app's own email, or Adminium's. Never both. */
+/** Where a payable's currency comes from. */
+export const payableCurrencySchema = z.union([
+  z.object({ column: refSchema }).strict(),
+  z.object({ fixed: currencyCode }).strict(),
+  z.object({ connection: z.literal(true) }).strict(),
+  /** A column of the app's one-row settings table (a clinic's own currency). */
+  z.object({ setting: settingRefSchema }).strict(),
+]);
+
+/** Who sends the receipt of a payment: the app's own email, or Adminium's, which also goes where the app's does not. Never both. */
 const receiptSchema = z.enum(['app', 'engine']);
 
 /** An invoice table built on the Invoices shape: the shape maps it; the app says only how its customers come back, and who sends the receipt. */
@@ -237,13 +309,7 @@ export const savedPayableSchema = z
     table: refSchema,
     label: refSchema.optional(),
     amount: z.object({ column: refSchema, unit: z.enum(['units', 'minor']).optional() }).strict(),
-    currency: z.union([
-      z.object({ column: refSchema }).strict(),
-      z.object({ fixed: currencyCode }).strict(),
-      z.object({ connection: z.literal(true) }).strict(),
-      /** A column of the app's one-row settings table (a clinic's own currency). */
-      z.object({ setting: settingRefSchema }).strict(),
-    ]),
+    currency: payableCurrencySchema,
     due: z.object({ column: refSchema }).strict().optional(),
     payments: z.union([z.object({ kind: z.literal('kept') }).strict(), ownPaymentsSchema]),
     status: z
@@ -282,6 +348,8 @@ export const savedPayableSchema = z
     /** How the app keeps refunds: a total on the payment row (`column`, the default), or rows of its own refund table. */
     refunds: z.union([z.object({ model: z.literal('column') }).strict(), refundRowsSchema]).optional(),
     refundOn: refundOnSchema.optional(),
+    /** A buyer withdraws from the purchase online (0.4.4). */
+    withdraw: withdrawSchema.optional(),
   })
   .strict()
   .refine((payable) => payable.payments.kind === 'kept' || payable.due !== undefined, { message: 'a table that keeps its own payments names its balance column', path: ['due'] })
@@ -321,9 +389,18 @@ export const savedPaymentWaySchema = z
   .strict();
 export type SavedPaymentWay = z.infer<typeof savedPaymentWaySchema>;
 
+/** The ways staff may record money by hand. `card`: the business's own terminal; `till-receipt`: paid at its own till, with the receipt's number. */
+export const HAND_WAYS = ['bank-transfer', 'cash', 'card', 'cheque', 'other', 'till-receipt'] as const;
+export type HandWay = (typeof HAND_WAYS)[number];
+
 export const savedPaymentsSchema = z
   .object({
     payables: z.array(savedPayableEntrySchema).max(16).optional(),
+    /**
+     * The ways this business records money by hand. Every desk payment, recorded payment and refund given outside on the
+     * install then takes these and no other, in this app and beside it. From Adminium 0.4.9.
+     */
+    handWays: z.array(z.enum(HAND_WAYS)).min(1).max(HAND_WAYS.length).refine((ways) => new Set(ways).size === ways.length, { message: 'each way is named once' }).optional(),
     ways: z.array(savedPaymentWaySchema).max(32).optional(),
     /** The pay page's plain settings: its name, the shop's country, whether lines are listed. Never a logo or a contact. */
     payPage: z
@@ -377,6 +454,41 @@ function twiceIssues(block: string, entries: readonly { key: string }[]): Refere
 }
 
 /**
+ * A buyer's withdrawal (`withdraw`): the withdrawal table is the app's, linked to
+ * the purchase; the days are counted from a moment of the purchase; what is
+ * given back and kept are numbers of the purchase; the right given up is a
+ * column of it; the purchase moves within its own status column, to one of its
+ * states, and its payments are kept where a refund can be started.
+ */
+function withdrawIssues(payable: Extract<SavedPayableEntry, { amount: unknown }>, index: TableIndex, at: (...rest: (string | number)[]) => (string | number)[]): ReferenceIssue[] {
+  const out: ReferenceIssue[] = [];
+  const w = payable.withdraw;
+  if (w === undefined) return out;
+  const here = (...rest: (string | number)[]) => at('withdraw', ...rest);
+  if (index.table(w.table) === undefined) out.push({ path: here('table'), message: `"${w.table}" is not a table of this app` });
+  else {
+    const link = index.column(w.table, w.link) as { type?: string; references?: string } | undefined;
+    if (link === undefined) out.push({ path: here('link'), message: `"${w.table}" has no column "${w.link}"` });
+    else if (link.type !== 'fk' || link.references !== payable.table) out.push({ path: here('link'), message: `"${w.table}.${w.link}" names the purchase withdrawn from: a link to "${payable.table}"` });
+  }
+  const own = (ref: string, path: (string | number)[], kinds: readonly string[] | null, what: string) => {
+    const found = index.column(payable.table, ref) as { type?: string } | undefined;
+    if (found === undefined) out.push({ path, message: `"${payable.table}" has no column "${ref}"` });
+    else if (kinds !== null && !kinds.includes(found.type ?? '')) out.push({ path, message: `"${payable.table}.${ref}" is not ${what}` });
+  };
+  own(w.within.from, here('within', 'from'), ['timestamptz', 'date'], 'a moment or a day the days are counted from');
+  own(w.refund, here('refund'), ['decimal', 'money', 'int', 'bigint'], 'an amount');
+  if (w.kept !== undefined) own(w.kept, here('kept'), ['decimal', 'money', 'int', 'bigint'], 'an amount');
+  if (w.noRight !== undefined) own(w.noRight.column, here('noRight', 'column'), null, '');
+  const status = index.column(payable.table, w.state.column) as { type?: string; enum?: readonly string[] } | undefined;
+  if (status === undefined) out.push({ path: here('state', 'column'), message: `"${payable.table}" has no column "${w.state.column}"` });
+  else if (status.type === 'enum' && !(status.enum ?? []).includes(w.state.to)) out.push({ path: here('state', 'to'), message: `"${w.state.to}" is not a value of "${payable.table}.${w.state.column}"` });
+  if (payable.status === undefined || payable.status.column !== w.state.column) out.push({ path: here('state', 'column'), message: 'a withdrawal moves the purchase within its paid status: name the same column in `status`' });
+  if (payable.payments.kind !== 'table') out.push({ path: here(), message: 'a withdrawal starts a refund on the purchase\'s payment: keep payments in a table of the app\'s own (`payments.kind: "table"`)' });
+  return out;
+}
+
+/**
  * A payable's refunds: rows of the app's own refund table that name the
  * payment row they refund, with columns only Adminium writes; and the moves
  * that refund by themselves, between states of the record's status column,
@@ -413,6 +525,7 @@ function refundIssues(
       }
     }
   }
+  out.push(...withdrawIssues(payable, index, at));
   const on = payable.refundOn;
   if (on === undefined) return out;
   const status = payable.status;
@@ -543,11 +656,22 @@ export function savedPartsIssues(m: SavedPartsManifest, index: TableIndex): Refe
         ['currency', kept.currency],
         ['refundedElsewhere', kept.refundedElsewhere],
         ['tip', kept.tip],
+        ['country', kept.country],
+        ['fee', kept.fee],
+        ['receipt', kept.receipt],
       ] as const;
       for (const [name, ref] of named) {
         if (ref !== undefined && !index.has(kept.table, ref)) out.push({ path: at('payments', name), message: `"${kept.table}" has no column "${ref}"` });
       }
       if (!index.has(kept.table, kept.method.column)) out.push({ path: at('payments', 'method', 'column'), message: `"${kept.table}" has no column "${kept.method.column}"` });
+      // Each way the business records by hand is one the payments' own column takes, in its words.
+      const method = index.column(kept.table, kept.method.column) as { type: string; enum?: readonly string[] } | undefined;
+      if (method?.type === 'enum') {
+        for (const way of m.payments?.handWays ?? []) {
+          const word = kept.method.values[way] ?? way;
+          if (!(method.enum ?? []).includes(word)) out.push({ path: at('payments', 'method', 'values'), message: `"${way}" is recorded by hand here (payments.handWays), and "${word}" is not one of "${kept.table}.${kept.method.column}"'s values: name the one it is` });
+        }
+      }
       // Adminium writes each payment's reference once, and it says the payment is the provider's: unique, and never a stranger's to write.
       // (A file made on an Adminium carries the table as the database has it: its unique index is read where it installs.)
       const reference = index.column(kept.table, kept.reference) as { type: string; unique?: boolean } | undefined;
@@ -555,8 +679,36 @@ export function savedPartsIssues(m: SavedPartsManifest, index: TableIndex): Refe
         out.push({ path: at('payments', 'reference'), message: `"${kept.table}.${kept.reference}" holds each payment's reference: a text column marked unique` });
       }
       const strangers = publicWrites(kept.table);
-      for (const [name, ref] of [['reference', kept.reference], ['provider', kept.provider], ['approvalCode', kept.approvalCode], ['last4', kept.last4], ['refundedElsewhere', kept.refundedElsewhere]] as const) {
+      for (const [name, ref] of [['reference', kept.reference], ['provider', kept.provider], ['approvalCode', kept.approvalCode], ['last4', kept.last4], ['refundedElsewhere', kept.refundedElsewhere], ['country', kept.country], ['fee', kept.fee]] as const) {
         if (ref !== undefined && strangers.has(ref)) out.push({ path: at('payments', name), message: `"${kept.table}.${ref}" is written only by a payment, so no public entry may write it` });
+      }
+      // Dated money events (LA21): a table Adminium alone writes, a row per event about a payment of this table.
+      const events = kept.events;
+      if (events !== undefined) {
+        if (index.table(events.table) === undefined) {
+          out.push({ path: at('payments', 'events', 'table'), message: `"${events.table}" is not a table of this app` });
+        } else {
+          for (const name of ['payment', 'ref', 'kind', 'amount', 'at', 'currency', 'source'] as const) {
+            const ref = events[name];
+            if (ref !== undefined && !index.has(events.table, ref)) out.push({ path: at('payments', 'events', name), message: `"${events.table}" has no column "${ref}"` });
+          }
+          const payment = index.column(events.table, events.payment) as { type?: string; references?: string } | undefined;
+          if (payment !== undefined && (payment.type !== 'fk' || payment.references !== kept.table)) {
+            out.push({ path: at('payments', 'events', 'payment'), message: `"${events.table}.${events.payment}" names the payment an event is about: a link to "${kept.table}"` });
+          }
+          const ref = index.column(events.table, events.ref) as { type: string; unique?: boolean } | undefined;
+          if (!local && ref !== undefined && (ref.type !== 'text' || ref.unique !== true)) {
+            out.push({ path: at('payments', 'events', 'ref'), message: `"${events.table}.${events.ref}" keeps each event once: a text column marked unique` });
+          }
+          const kind = index.column(events.table, events.kind) as { type?: string; enum?: readonly string[] } | undefined;
+          if (kind !== undefined && kind.type === 'enum' && !MONEY_EVENT_KINDS.every((one) => (kind.enum ?? []).includes(one))) {
+            out.push({ path: at('payments', 'events', 'kind'), message: `"${events.table}.${events.kind}" holds every kind of money event: ${MONEY_EVENT_KINDS.join(', ')}` });
+          }
+          const when = index.column(events.table, events.at) as { type?: string } | undefined;
+          if (when !== undefined && when.type !== 'timestamptz') out.push({ path: at('payments', 'events', 'at'), message: `"${events.table}.${events.at}" is when the money moved: a moment (timestamptz)` });
+          const written = publicWrites(events.table);
+          if (written.size > 0) out.push({ path: at('payments', 'events', 'table'), message: `"${events.table}" is written only by Adminium, so no public entry may write it` });
+        }
       }
     }
     // A catalog app's payment moves a record to paid only from the states it names: never a seen visit back to booked.

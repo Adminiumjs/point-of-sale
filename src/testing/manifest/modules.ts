@@ -112,6 +112,12 @@ export function shapeIsOptional(document: unknown, table: { module?: string | un
   return (featureNeeds(document).get(table.module) ?? []).includes(addOn);
 }
 
+/** Whether a feature of the app needs the add-on (`addOns.features[].requires`): anything gated by it runs only with it. */
+export function featureNeedsAddOn(document: unknown, feature: string, addOn: string): boolean {
+  if (!isDoc(document)) return false;
+  return list(isDoc(document['addOns']) ? document['addOns']['features'] : undefined).some((one) => isDoc(one) && one['id'] === feature && list(one['requires']).includes(addOn));
+}
+
 /**
  * The add-ons the app can be installed without although a table is built on
  * their shape, each with the modules that are left out while it is absent.
@@ -153,7 +159,9 @@ export function modulesLeftOut(document: unknown, has: (addOn: string) => boolea
  * column into one (and an index or a way of belonging that reads the column),
  * a kept total over one (the column stays, empty), a page bound to one, a
  * role's grants and limits on one, a rule or a public entry on one, an
- * outbox link and producer on one (and the class of a kind that went), a
+ * outbox link and producer on one (and the class of a kind that went, and
+ * the document or calendar entry a template no kind sends any more carried
+ * through that link), a
  * starting row for one, a people table and a copy of a person kept on one, a
  * payable that names one ({@link paymentsWithout}). A role left with
  * no module is gone too. The modules themselves stay declared: one that is
@@ -285,6 +293,27 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
     }
   }
 
+  // A page of a table that is not made goes, and so do the lines of one: a link is never left to half a page.
+  if (Array.isArray(out['statusPages'])) {
+    // One whose lines alone say how far it is goes with them.
+    const kept = list(out['statusPages']).filter((page) => !(isDoc(page) && (onGoneTable(page['table']) || (page['steps'] === undefined && isDoc(page['lines']) && onGoneTable(page['lines']['table'])) || (typeof page['person'] === 'string' && lostColumns.get(text(page['table']) ?? '')?.has(page['person']) === true))));
+    for (const page of kept) if (isDoc(page) && isDoc(page['lines']) && onGoneTable(page['lines']['table'])) delete page['lines'];
+    // What is answered goes with any table of it, and so does what is paid.
+    for (const page of kept) {
+      if (!isDoc(page)) continue;
+      const answers = page['answers'];
+      if (isDoc(answers)) {
+        const [lines, record] = [isDoc(answers['lines']) ? answers['lines'] : {}, isDoc(answers['record']) ? answers['record'] : {}];
+        const tables = [answers['table'], lines['table'], record['table'], isDoc(record['lines']) ? record['lines']['table'] : undefined];
+        const hangs = lostColumns.get(text(answers['table']) ?? '')?.has(text(answers['via']) ?? '') === true;
+        if (hangs || tables.some((table) => onGoneTable(table))) delete page['answers'];
+      }
+      if (isDoc(page['pay']) && onGoneTable(page['pay']['table'])) delete page['pay'];
+    }
+    if (kept.length === 0) delete out['statusPages'];
+    else out['statusPages'] = kept;
+  }
+
   if (Array.isArray(out['seeds'])) {
     const kept = list(out['seeds']).filter((seed) => !(isDoc(seed) && onGoneTable(seed['table'])));
     if (kept.length === 0) delete out['seeds'];
@@ -312,11 +341,41 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
       const had = new Set(list((isDoc(manifest['outbox']) ? manifest['outbox']['producers'] : undefined) as unknown).flatMap((producer) => (isDoc(producer) && typeof producer['kind'] === 'string' ? [producer['kind']] : [])));
       if (isDoc(outbox['kinds'])) for (const kind of Object.keys(outbox['kinds'])) if (had.has(kind) && !sent.has(kind)) delete outbox['kinds'][kind];
     }
+    // A status link goes with its kind, and with its page.
+    if (Array.isArray(outbox['statusLinks'])) {
+      const kinds = isDoc(outbox['kinds']) ? outbox['kinds'] : {};
+      const pages = new Set(list(out['statusPages']).flatMap((page) => (isDoc(page) ? [page['id']] : [])));
+      const kept = list(outbox['statusLinks']).filter((entry) => !(isDoc(entry) && (kinds[String(entry['kind'])] === undefined || !pages.has(entry['page']))));
+      if (kept.length === 0) delete outbox['statusLinks'];
+      else outbox['statusLinks'] = kept;
+    }
     // A kind that went says no class either.
     if (isDoc(outbox['classes'])) {
       const kinds = isDoc(outbox['kinds']) ? outbox['kinds'] : {};
       for (const kind of Object.keys(outbox['classes'])) if (kinds[kind] === undefined) delete outbox['classes'][kind];
       if (Object.keys(outbox['classes']).length === 0) delete outbox['classes'];
+    }
+    /*
+     * A document a template carries through a link that went (the invoice of a part left out) goes with the part:
+     * the template is sent by no kind any more, so nothing would ever carry it. A template a kind still sends keeps
+     * its document, unless it may go without one (`attach.optional`): such a message would lose the document it is
+     * for, so the install without the add-on is refused (`attach.link` names no link of the outbox).
+     */
+    const links = new Set(Object.keys(isDoc(outbox['links']) ? outbox['links'] : {}));
+    const still = new Set(Object.values(isDoc(outbox['kinds']) ? outbox['kinds'] : {}).filter((key): key is string => typeof key === 'string'));
+    for (const template of list(out['emailTemplates'])) {
+      if (!isDoc(template)) continue;
+      const attach = isDoc(template['attach']) ? template['attach'] : undefined;
+      if (attach !== undefined && typeof attach['link'] === 'string' && !links.has(attach['link']) && (!still.has(String(template['key'])) || attach['optional'] === true)) {
+        delete template['attach'];
+        // What is said only beside the document goes with it.
+        for (const content of Object.values(isDoc(template['locales']) ? template['locales'] : {})) {
+          if (!isDoc(content) || !Array.isArray(content['blocks'])) continue;
+          content['blocks'] = list(content['blocks']).filter((block) => !(isDoc(block) && isDoc(block['data']) && block['data']['withAttachment'] === true));
+        }
+      }
+      const calendar = isDoc(template['calendar']) ? template['calendar'] : undefined;
+      if (calendar !== undefined && typeof calendar['link'] === 'string' && !links.has(calendar['link']) && !still.has(String(template['key']))) delete template['calendar'];
     }
   }
 

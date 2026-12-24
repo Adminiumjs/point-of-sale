@@ -22,7 +22,9 @@
  *
  * A text is not private and a phone number gets reassigned, so nothing that
  * opens a door travels by SMS: no sign-in link, no minted link, no code, no QR
- * value. No template asks for a "YES" either, because a provider reads that
+ * value. The one exception is a status page's link (`{{status_link}}`): it
+ * only shows how far one row is, shows no personal data, ends by itself and
+ * can be renewed. No template asks for a "YES" either, because a provider reads that
  * reply as an opt-in. This file holds that check once: the validator asks it at
  * install and on save, and the send path asks it again for every message.
  *
@@ -61,7 +63,7 @@ export const TEXT_REPLIES = ['on', 'off'] as const;
 export type TextReplies = (typeof TEXT_REPLIES)[number];
 
 /** Links the engine mints for one person. */
-const MINTED_LINKS: ReadonlySet<string> = new Set(['signInLink', SURVEY_LINK_VARIABLE, REVIEW_LINK_VARIABLE, STOP_LINK_VARIABLE, OBJECT_LINK_VARIABLE, CALENDAR_GOOGLE_VARIABLE, CALENDAR_OUTLOOK_VARIABLE]);
+const MINTED_LINKS: ReadonlySet<string> = new Set(['signInLink', 'inviteLink', SURVEY_LINK_VARIABLE, REVIEW_LINK_VARIABLE, STOP_LINK_VARIABLE, OBJECT_LINK_VARIABLE, CALENDAR_GOOGLE_VARIABLE, CALENDAR_OUTLOOK_VARIABLE]);
 
 const CREDENTIAL_NAME = /(?:^|[_-])(?:code|otp|pin|passcode|password|passwd|token|secret)$|[a-z0-9](?:Code|Otp|Pin|Passcode|Password|Passwd|Token|Secret)$/;
 /** Codes that open nothing. */

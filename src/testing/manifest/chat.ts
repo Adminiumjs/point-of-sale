@@ -74,7 +74,7 @@ export const CHAT_MESSAGE_KINDS = ['visitor', 'staff', 'automatic', 'system'] as
  * person ("Talk to a person"); `handed-over` is the automatic answerer handing
  * the conversation to a person by itself.
  */
-export const CHAT_EVENTS = ['taken', 'asked', 'handed-over', 'closed', 'reopened', 'left'] as const;
+export const CHAT_EVENTS = ['taken', 'asked', 'handed-over', 'closed', 'reopened', 'left', 'handed', 'ticket', 'added', 'passed-on'] as const;
 /** What the answerer did with one visitor message. */
 export const CHAT_OUTCOMES = ['answered', 'hand-over', 'error', 'budget', 'cap', 'off'] as const;
 /** How the visitor's window is drawn: light, dark, or as the visitor's own device is set. */
@@ -82,7 +82,12 @@ export const CHAT_THEMES = ['light', 'dark', 'visitor'] as const;
 /** The longest a visitor's or staff member's message may be. */
 export const CHAT_MESSAGE_MAX = 2000;
 
-const { text, moment, date, json, whole, bool, choice, link } = contractColumns;
+const { text, moment, date, json, whole, bool, choice, link, optional } = contractColumns;
+
+/** How long an app key is, as the chat's settings name the app that takes its chats. */
+export const CHAT_TAKES_APP_MAX = 80;
+/** How long a holiday calendar's name is: a country, or a country and its area (`GB/england-and-wales`). */
+export const CHAT_HOLIDAYS_MAX = 120;
 
 /**
  * The columns each part has, which the engine reads and writes by these
@@ -117,6 +122,18 @@ export const CHAT_COLUMNS: Readonly<Record<ChatPart, Readonly<Record<string, Cha
     became_key: text(200, true),
     /** How many automatic answers the conversation has had. */
     automatic_count: whole(),
+    /**
+     * A visitor signed in on a listed website, as that website vouched for
+     * them (a signed token): the website's origin and its account id, when it
+     * was first proved (visitor lines before it were written before sign-in),
+     * and when last. The address proved is the conversation's `email`.
+     * Optional: an older add-on has no such columns, and its chat takes no
+     * identity until all four are there.
+     */
+    verified_site: optional(text(255, true)),
+    verified_account: optional(text(64, true)),
+    verified_at: optional(moment(true)),
+    verified_last_at: optional(moment(true)),
   },
   messages: {
     conversation_id: link('conversations'),
@@ -181,6 +198,26 @@ export const CHAT_SETTINGS_COLUMNS: Readonly<Record<string, ChatColumn>> = {
   /** How many months conversations are kept; empty keeps them until removed. */
   transcripts_months: whole(true),
   theme: choice(CHAT_THEMES),
+  /**
+   * The app a chat becomes a row of ("Chats become tickets in"), by its key;
+   * empty: the first by name, as before the column. A question left outside
+   * hours follows it too. Optional: an older add-on has no such column.
+   */
+  takes_app: optional(text(CHAT_TAKES_APP_MAX, true)),
+  /**
+   * Closed on the public holidays of this Holiday calendars set: its
+   * country, or its country and area (`GB/england-and-wales`); empty: off.
+   * Optional: an older add-on has no such column.
+   */
+  holidays: optional(text(CHAT_HOLIDAYS_MAX, true)),
+  /**
+   * The chat says whether someone is there to answer now: while it is on,
+   * the window's config and polls carry `here` (an agent with "Available" on
+   * at a dashboard in the last ten minutes), and in hours with nobody there
+   * the window says so. Off: as before the column. Optional: an older add-on
+   * has no such column.
+   */
+  needs_someone: optional(bool()),
 };
 
 /** The parts only Adminium writes: staff write the answers. */

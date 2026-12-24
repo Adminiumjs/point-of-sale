@@ -44,7 +44,14 @@ describe("the shop's people", () => {
         name: 'name',
         firstName: 'firstWordOfName',
         customer: 'visits',
-        copies: [{ table: 'tickets', column: 'receipt_to', holds: 'email', via: 'customer_id' }],
+        copies: [
+          { table: 'tickets', column: 'receipt_to', holds: 'email', via: 'customer_id' },
+          // What a guest said when they joined the points, or swapped some.
+          { table: 'points_asks', column: 'email', holds: 'email', via: 'customer_id' },
+          { table: 'points_asks', column: 'mobile', holds: 'phone', via: 'customer_id' },
+          { table: 'points_asks', column: 'name', holds: 'name', via: 'customer_id' },
+          { table: 'points_asks', column: 'proof', holds: 'details', via: 'customer_id' },
+        ],
         // A member may be known by their mobile alone (walk-ins): texts, the do-not-text list and an erasure find them by it.
         phone: 'mobile',
       },
@@ -56,7 +63,7 @@ describe("the shop's people", () => {
   });
 
   it('ask for the Adminium that reads them, and come as a patch', () => {
-    expect(m.compatibility.minAdminiumVersion).toBe('0.3.99');
+    expect(m.compatibility.minAdminiumVersion).toBe('0.4.15');
     expect(m.version).toBe('0.3.8');
     expect(valid(m)).toMatchObject({ ok: true });
   });

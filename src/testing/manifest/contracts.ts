@@ -153,6 +153,22 @@ export const CONTRACT_REGISTRY = [
   },
   {
     /**
+     * A payment service's recurring charges: a member signs up on the
+     * provider's own page and the provider charges each period, retries, and
+     * keeps the mandate; Adminium holds no money and charges no saved card on
+     * its own schedule. The recurring half of the same bundle as
+     * `payment-provider`, with the same keys. Its two implementers are the
+     * Stripe and PayPal add-ons, proven against the packed package before the
+     * release that admits it.
+     */
+    id: 'subscription-provider',
+    version: 1,
+    summary:
+      'One payment service\'s recurring charges: make the customer and the price, start and end a hosted sign-up, read a subscription and its paid periods, cancel, pause, change the price, refund a period, open the card page, and read its events. Answers are data; a refusal is never thrown.',
+    implementations: 2,
+  },
+  {
+    /**
      * Where companies, and the people at them, are found: a business
      * register, a company search service, a service that knows a company's
      * addresses. One package holds several sources (`addOn.sources`) and
@@ -180,6 +196,21 @@ export const CONTRACT_REGISTRY = [
     summary:
       'One calendar service: name the account and its calendars, keep one calendar of events Adminium writes, read when the person is busy (times only, never what an event is called), and watch for changes. Answers are data; a refusal is never thrown.',
     implementations: 2,
+  },
+  {
+    /**
+     * One bookkeeping service, for the install's one account. The engine runs
+     * the sign-in, the clock and the records of what was sent, and looks
+     * before every create; a provider is handed a client that signs its calls
+     * and only talks. The built-in demo books implement it today; the first
+     * add-ons to do so are for Xero and QuickBooks Online, loaded only from a
+     * package Adminium can vouch for.
+     */
+    id: 'accounting-provider',
+    version: 1,
+    summary:
+      'One bookkeeping service: name the companies a sign-in reaches, their accounts, tax codes and closed months; find every document under a number; create one, and never change one; read back what was sent. Answers are data; a refusal is never thrown.',
+    implementations: 1,
   },
 ] as const satisfies readonly ContractDefinition[];
 

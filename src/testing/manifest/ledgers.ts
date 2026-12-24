@@ -37,6 +37,7 @@
  */
 import { z } from 'zod';
 
+import { hearingIssues, hearsIssues, hearsSchema, tellsIssues, tellsSchema } from './answers.ts';
 import { refSchema, scalarSchema, type ReferenceIssue } from './refs.ts';
 
 const kebab = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/, 'a kebab-case id');
@@ -50,7 +51,7 @@ const stateName = z.string().min(1).max(40);
 /** The most ledgers one add-on declares. */
 export const LEDGERS_MAX = 4;
 /** The most actions one ledger declares. */
-export const LEDGER_ACTIONS_MAX = 16;
+export const LEDGER_ACTIONS_MAX = 24;
 /** The most tables one ledger may write. */
 export const LEDGER_WRITES_MAX = 12;
 /** The most reads one action declares. */
@@ -129,6 +130,14 @@ export const ledgerActionSchema = z
     unavailable: z.object({ allow: z.object({ read: readName, column: refSchema }).strict() }).strict().optional(),
     /** The tables of the ledger's `writes` this action writes; absent, all of them. */
     writes: z.array(refSchema).min(1).max(LEDGER_WRITES_MAX).optional(),
+    /**
+     * An app's sample rows may post into this action, as a real row would: what it writes is listed with the
+     * sample and leaves with it. The add-on's own code works the rows out, so no check of it is passed by. Never
+     * an action that decides an amount (what a card may pay) or holds, and only its `post` phase is run.
+     */
+    sample: z.literal(true).optional(),
+    /** What a posting into this action may hear of the row it wrote (`answers.ts`). */
+    tells: tellsSchema.optional(),
   })
   .strict()
   .refine((a) => new Set(a.phases).size === a.phases.length, { message: 'a phase is listed once', path: ['phases'] })
@@ -205,6 +214,12 @@ export const postingMappingSchema = z.union([
 export type PostingMapping = z.infer<typeof postingMappingSchema>;
 
 const phaseSchema = z.object({ on: postingPointSchema }).strict();
+/**
+ * The give-back, with inputs of its own: read only then, from the row as it
+ * is given back, so they are never frozen (whether the business called it
+ * off). An input the posting hands over anyway is said in its `map` alone.
+ */
+const reversePhaseSchema = phaseSchema.extend({ map: z.record(inputName, postingMappingSchema).refine((map) => Object.keys(map).length > 0, { message: 'name one input at least' }).optional() }).strict();
 
 export const postingSchema = z
   .object({
@@ -216,7 +231,7 @@ export const postingSchema = z
     via: refSchema.optional(),
     reserve: phaseSchema.optional(),
     post: phaseSchema.optional(),
-    reverse: phaseSchema.optional(),
+    reverse: reversePhaseSchema.optional(),
     map: z.record(inputName, postingMappingSchema),
     multipliers: z.record(inputName, postingMappingSchema).optional(),
     /** Until when a hold lasts; needed when the action holds. */
@@ -237,9 +252,42 @@ export const postingSchema = z
         z.object({ column: refSchema, set: z.literal(true) }).strict(),
       ])
       .optional(),
+    /**
+     * `"repost"`: while the posting stands, a change of a column it reads
+     * (its `map`, its multipliers, `only`, `unlessSet`) gives the round back,
+     * planned on the row as it was posted, and posts again on the row as it
+     * is now (a member moved to a plan with another group leaves the old one
+     * and joins the new). Without it such a change is refused while a round
+     * is open. A row's own rule only (no `via`), with a `post` and a
+     * `reverse` and no `reserve`.
+     */
+    onChange: z.literal('repost').optional(),
+    /**
+     * What became of the row at the add-on, written back onto it: a column of
+     * this table → a column the action tells (`answers.ts`). Adminium alone
+     * writes these columns, after the add-on's own save and whoever made it.
+     */
+    hears: hearsSchema.optional(),
+    /**
+     * The column of this table that keeps the receipt this posting's round
+     * began with, written by Adminium in the same save. An answer reaches the
+     * row that holds it and no other. Required beside `hears`.
+     */
+    receipt: refSchema.optional(),
   })
   .strict();
 export type Posting = z.infer<typeof postingSchema>;
+
+/** What a posting hands over at a phase: its `map`, and at the give-back the give-back's own inputs beside it. */
+export function postingMapAt(posting: Pick<Posting, 'map' | 'reverse'>, phase: (typeof POSTING_PHASES)[number]): Posting['map'] {
+  return phase === 'reverse' && posting.reverse?.map !== undefined ? { ...posting.reverse.map, ...posting.map } : posting.map;
+}
+
+/** The columns of its own row a posting reads: what it maps, multiplies by, holds until and is filtered by. */
+export function postingReads(posting: Posting): string[] {
+  const mapped = [...Object.values(posting.map), ...Object.values(posting.reverse?.map ?? {}), ...Object.values(posting.multipliers ?? {}), ...(posting.heldUntil === undefined ? [] : [posting.heldUntil])];
+  return [...mapped.filter((mapping): mapping is string => typeof mapping === 'string'), ...(posting.via === undefined ? [] : [posting.via]), ...(posting.unlessSet === undefined ? [] : [posting.unlessSet]), ...(posting.only === undefined ? [] : [posting.only.column])];
+}
 
 export const postingsSchema = z
   .array(postingSchema)
@@ -343,6 +391,11 @@ export function postingIssues(
       }
     }
     if (posting.reserve === undefined && posting.post === undefined) out.push({ path: here(), message: 'a posting declares when it reserves, when it posts, or both' });
+    if (posting.onChange === 'repost') {
+      if (posting.via !== undefined) out.push({ path: here('onChange'), message: 'a posting of lines ("via") is never posted again on a change: only a row\'s own posting is' });
+      if (posting.reserve !== undefined) out.push({ path: here('onChange'), message: 'a posting that holds first ("reserve") is never posted again on a change' });
+      if (posting.post === undefined || posting.reverse === undefined) out.push({ path: here('onChange'), message: 'a posting posted again on a change says when it posts ("post") and when it is given back ("reverse")' });
+    }
 
     for (const phase of POSTING_PHASES) {
       const point = posting[phase]?.on;
@@ -396,6 +449,7 @@ export function postingIssues(
       }
     };
     for (const [input, mapping] of Object.entries(posting.map)) mapped(mapping, here('map', input), `the input "${input}"`);
+    for (const [input, mapping] of Object.entries(posting.reverse?.map ?? {})) mapped(mapping, here('reverse', 'map', input), `the input "${input}"`);
     for (const [name, mapping] of Object.entries(posting.multipliers ?? {})) mapped(mapping, here('multipliers', name), `the multiplier "${name}"`);
     if (posting.heldUntil !== undefined) {
       mapped(posting.heldUntil, here('heldUntil'), 'how long a hold lasts');
@@ -430,9 +484,26 @@ export function postingIssues(
     if (own && ctx.kind === 'add-on') {
       const ledger = ctx.ledgers.find((candidate) => candidate.id === posting.into.ledger);
       if (ledger === undefined) out.push({ path: here('into', 'ledger'), message: `this add-on declares no ledger "${posting.into.ledger}"` });
-      else out.push(...postingFitIssues(posting, ledger, { timed: parentTimed(posting, table, parent) }).map((issue) => ({ path: here(...issue.path), message: issue.message })));
+      else {
+        out.push(...postingFitIssues(posting, ledger, { timed: parentTimed(posting, table, parent) }).map((issue) => ({ path: here(...issue.path), message: issue.message })));
+        const action = ledger.actions[posting.into.action];
+        if (action !== undefined && posting.hears !== undefined) {
+          const side = (of: LedgerTableShape | undefined) => (ref: string) => {
+            const column = of?.columns.find((one) => one.ref === ref);
+            return column === undefined ? undefined : { type: column.type, values: column.enum, maxLength: (column as { maxLength?: number }).maxLength };
+          };
+          for (const issue of hearingIssues(posting.hears, { name: posting.into.action, tells: action.tells }, { told: side(action.tells === undefined ? undefined : ctx.tables.get(action.tells.table)), hearing: side(table) })) {
+            // A column that is not there is said below, once.
+            if (has(issue.column) !== undefined) out.push({ path: here('hears', issue.column), message: issue.message });
+          }
+        }
+      }
     }
   });
+  if ((table.postings ?? []).some((posting) => posting.hears !== undefined || posting.receipt !== undefined)) {
+    const postings = (table.postings ?? []).map((posting) => ({ id: posting.id, hears: posting.hears, receipt: posting.receipt, reads: postingReads(posting) }));
+    for (const issue of hearsIssues({ ref: table.ref, columns: table.columns as Parameters<typeof hearsIssues>[0]['columns'], states: table.states, postings })) out.push({ path: at('postings', issue.posting, ...issue.path), message: issue.message });
+  }
   return out;
 }
 
@@ -466,6 +537,11 @@ export function postingFitIssues(posting: Posting, ledger: Ledger, facts: { time
   for (const input of Object.keys(posting.map)) {
     if (action.inputs[input] === undefined) out.push({ path: ['map', input], message: `the action "${posting.into.action}" takes no input "${input}"` });
   }
+  for (const input of Object.keys(posting.reverse?.map ?? {})) {
+    if (action.inputs[input] === undefined) out.push({ path: ['reverse', 'map', input], message: `the action "${posting.into.action}" takes no input "${input}"` });
+    else if (posting.map[input] !== undefined) out.push({ path: ['reverse', 'map', input], message: `"${input}" is handed over by the posting itself ("map"): the give-back names only inputs of its own` });
+    else if ((action.decides ?? []).some((rule) => rule.input === input)) out.push({ path: ['reverse', 'map', input], message: `"${input}" is decided by Adminium when it is taken: the give-back does not say it` });
+  }
   for (const phase of POSTING_PHASES) {
     if (posting[phase] !== undefined && !action.phases.includes(phase)) {
       out.push({ path: [phase], message: `the action "${posting.into.action}" has no "${phase}" phase` });
@@ -474,6 +550,9 @@ export function postingFitIssues(posting: Posting, ledger: Ledger, facts: { time
   if (action.holds === true) {
     if (posting.reverse === undefined) out.push({ path: ['reverse'], message: `the action "${posting.into.action}" holds: say when the hold is given back ("reverse")` });
     if (posting.reserve !== undefined && posting.heldUntil === undefined) out.push({ path: ['heldUntil'], message: `the action "${posting.into.action}" holds: say until when ("heldUntil")` });
+  }
+  if (posting.onChange === 'repost' && action.decides !== undefined) {
+    out.push({ path: ['onChange'], message: `the action "${posting.into.action}" decides an amount: it is never posted again on a change` });
   }
   if (action.decides !== undefined) {
     const onCreate = [posting.reserve, posting.post].some((phase) => phase !== undefined && 'create' in phase.on);
@@ -578,6 +657,8 @@ export const LEDGER_ISSUE_CODES = [
   'LEDGER_LOCK',
   'LEDGER_TABLE_GUARDED',
   'LEDGER_DECIDES_TYPE',
+  'LEDGER_SAMPLE',
+  'LEDGER_TELLS',
 ] as const;
 export type LedgerIssueCode = (typeof LEDGER_ISSUE_CODES)[number];
 
@@ -762,6 +843,20 @@ export function ledgerIssues(m: { tables: readonly LedgerScopeTable[]; ledgers: 
           const stands = [parent.ref, ...parent.columns.filter((candidate) => candidate.type === 'fk' && candidate.nullable !== true && candidate.references !== undefined).map((candidate) => candidate.references as string)];
           if (stands.some((candidate) => locked.has(candidate))) continue;
           out.push({ code: 'LEDGER_LOCK', path: here('locks'), message: `the action "${name}" writes "${ref}", whose rows a capped total of "${parent.ref}" adds up: lock "${parent.ref}"${stands.length > 1 ? ` (or ${stands.slice(1).map((candidate) => `"${candidate}"`).join(', ')}, which it always belongs to)` : ''}` });
+        }
+      }
+
+      // A sample's rows post only what a plain sale would: never an amount Adminium decides for a card, never a hold.
+      if (action.sample === true) {
+        if (action.decides !== undefined) out.push({ code: 'LEDGER_SAMPLE', path: here('sample'), message: `the action "${name}" decides an amount a card may pay: a sample's rows never post into it` });
+        if (action.holds === true) out.push({ code: 'LEDGER_SAMPLE', path: here('sample'), message: `the action "${name}" holds until a time: a sample's rows never post into it` });
+        if (!action.phases.includes('post')) out.push({ code: 'LEDGER_SAMPLE', path: here('sample'), message: `the action "${name}" has no "post" phase, the only one a sample's rows run` });
+      }
+
+      // What it tells of its row: a row it added, and columns a move of which is heard.
+      if (action.tells !== undefined) {
+        for (const issue of tellsIssues(action.tells, { action: name, tables: tables as unknown as Parameters<typeof tellsIssues>[1]['tables'], written, inserts: (ref) => ledger.writes[ref]?.insert !== undefined })) {
+          out.push({ code: 'LEDGER_TELLS', path: here('tells', ...issue.path), message: issue.message });
         }
       }
 

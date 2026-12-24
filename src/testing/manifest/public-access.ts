@@ -41,6 +41,13 @@
  */
 import { z } from 'zod';
 
+import { customerFeedIssues, customerFeedSchema } from './customer-feed.ts';
+import { guardianEntrySchema, guardianIssues, guardiansSchema } from './guardians.ts';
+import { seatsIssues, seatsSchema } from './seats.ts';
+import { enrolIssues, enrolSchema } from './enrol.ts';
+import { forgetChoicesSchema } from './forget-choices.ts';
+import { sessionCodeIssues, sessionCodeSchema } from './session-code.ts';
+import { bookEntryIssues, bookEntrySchema, type Book } from './book.ts';
 import { publicConsentSchema, publicTextConsentsSchema } from './people.ts';
 
 import { kindOf, rulesOf, type Capacity } from './capacity.ts';
@@ -136,6 +143,13 @@ export const SITE_KEY = 'site';
  * rows), the picture columns it serves, and the setting that must be on.
  */
 export const SITE_ENTRY_WORDS = ['table', 'key', 'methods', 'select', 'filters', 'orderable', 'filterable', 'searchable', 'pagination', 'pictures', 'requireSetting'] as const;
+
+/**
+ * The most public entries a manifest declares: a school's site reads
+ * and writes some eighty kinds of row. Each is its own narrow door; sharing
+ * one grant between entries would widen what each reads.
+ */
+export const PUBLIC_ENTRIES_MAX = 128;
 
 /** The most rows one read of a site entry holds. */
 export const SITE_PAGE_MOST = 50;
@@ -255,9 +269,108 @@ const valueFilterSchema = z
 const relativeFilterSchema = z.union([
   z.object({ column: refSchema, op: z.literal('today') }).strict(),
   z.object({ column: refSchema, op: z.literal('from-today'), days: z.number().int().min(1).max(366).optional() }).strict(),
+  /*
+   * Released rows: a time that has come (`not-after-now`: a lesson opened, a file
+   * released) or not yet gone (`not-before-now`: on sale until). A date column
+   * reads now as today; `orEmpty` lets an empty value through (no opening time:
+   * open). Worked out on every request.
+   */
+  z.object({ column: refSchema, op: z.enum(['not-after-now', 'not-before-now']), orEmpty: z.literal(true).optional() }).strict(),
 ]);
 
 const valuesSchema = z.array(scalarSchema).min(1).max(32);
+
+/** The conditions that read the row alone: what a membership's `startRequires` takes, and a held row's beside `member`. */
+const plainConditions = [
+  z.object({ column: refSchema, in: z.array(scalarSchema).min(1).max(8) }).strict(),
+  z.object({ column: refSchema, empty: z.boolean() }).strict(),
+  z.object({ column: refSchema, notAfter: z.enum(['now', 'today']), orEmpty: z.literal(true).optional() }).strict(),
+  z.object({ column: refSchema, notBefore: z.enum(['now', 'today']), orEmpty: z.literal(true).optional() }).strict(),
+] as const;
+
+/**
+ * A row of the app's own that must name a person before they may join and pay (a membership's `startRequires`): an
+ * application let in. Read as one of a `holds`' row sources is, with no `match` and no `member` condition.
+ */
+export const startRequiresSchema = z.object({ table: refSchema, by: refSchema, where: z.array(z.union(plainConditions)).min(1).max(6) }).strict();
+export type StartRequires = z.infer<typeof startRequiresSchema>;
+
+/**
+ * A condition on a row the holds gate reads (a held row, or a link row on the
+ * way): a value among some (`in`); an empty or a filled column (`empty`); a
+ * time that has come (`notAfter`) or not yet gone (`notBefore`) — now, or
+ * today on the venue's calendar, `orEmpty` letting an empty one through; or
+ * a column naming a current membership of the same person (`member`: the
+ * member table, of `plans` or any — a credit spent while the membership it
+ * came from lasts).
+ */
+export const holdsConditionSchema = z.union([
+  ...plainConditions,
+  z.object({ column: refSchema, member: z.object({ table: refSchema, plans: z.array(z.string().min(1).max(200)).min(1).max(20).optional() }).strict() }).strict(),
+]);
+export type HoldsCondition = z.infer<typeof holdsConditionSchema>;
+
+/** One link table on the way from a held row to the gated rows: its rows whose `from` holds a value carried, giving their `to`. */
+const holdsHopSchema = z.object({ table: refSchema, from: refSchema, to: refSchema, where: z.array(holdsConditionSchema).min(1).max(6).optional() }).strict();
+
+/** An entry's own name: a handle another entry names it by (a child's parent, a row held through it). */
+export const ENTRY_NAME_PATTERN = /^[a-z][a-z0-9_]{0,39}$/;
+
+/** What an entry open only to holders reads a person's holding from (see the entry's `holds`). */
+export const holdsSchema = z
+  .object({
+    membership: z
+      .object({
+        table: refSchema,
+        plans: z.array(z.string().min(1).max(200)).min(1).max(20).optional(),
+        cover: z.object({ table: refSchema, plan: refSchema, column: refSchema, row: refSchema }).strict().optional(),
+      })
+      .strict()
+      .optional(),
+    /** Rows of the app's own, any one of them enough: each source an object of its own, so one can grow without moving the others. */
+    rows: z
+      .array(
+        z
+          .object({
+            table: refSchema,
+            by: refSchema,
+            where: z.array(holdsConditionSchema).min(1).max(6),
+            match: z.object({ column: refSchema, row: refSchema, through: z.array(holdsHopSchema).min(1).max(3).optional() }).strict().optional(),
+            after: z.object({ from: refSchema, days: refSchema }).strict().optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(8)
+      .optional(),
+    /** Beside the sources, each must hold too: a gated row is shut while a row of `table` names it and needs what the person has not done. */
+    requires: z
+      .array(
+        z
+          .object({
+            table: refSchema,
+            column: refSchema,
+            row: refSchema,
+            needs: refSchema,
+            done: z.object({ table: refSchema, by: refSchema, column: refSchema, where: z.array(holdsConditionSchema).min(1).max(6).optional() }).strict(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(4)
+      .optional(),
+    /**
+     * Held through the row `column` names, of `table`, as the entry of the same key that reads `table` with `holds`
+     * holds it (`entry` names it by its name). That entry may itself be held through one more: two steps at most.
+     */
+    via: z.object({ column: refSchema, table: refSchema, entry: z.string().regex(ENTRY_NAME_PATTERN).optional() }).strict().optional(),
+    /** Updates, replaces and deletes are gated too: only a held row is changed, and never moved out from under its holding. */
+    changes: z.literal(true).optional(),
+  })
+  .strict()
+  .refine((holds) => holds.membership !== undefined || holds.rows !== undefined || holds.via !== undefined, { message: 'names a membership, rows, or a row it is held through' })
+  .refine((holds) => holds.via === undefined || (holds.membership === undefined && holds.rows === undefined && holds.requires === undefined), { message: 'a row held through another is held by that row alone' });
+export type Holds = z.infer<typeof holdsSchema>;
 /** The states a row may be changed from: values, and `null` for "still empty". */
 const whenValuesSchema = z.array(z.union([scalarSchema, z.null()])).min(1).max(32);
 
@@ -278,8 +391,34 @@ const lookupClaimSchema = z
     path: ['email'],
   });
 
+/** The first Adminium that keeps a person signed in on a device (LA13). */
+export const REMEMBER_FLOOR = '0.4.0-rc.17';
+
+/** The longest a remembered device may last, and stay unused (LA13): the engine's own account limits. */
+export const REMEMBER_DAYS_MAX = 60;
+export const REMEMBER_IDLE_DAYS_MAX = 14;
+
+/**
+ * "Keep me signed in on this device" (plan 92 LA13, Q20). Offered on the
+ * sign-in, unticked by default; a device it is ticked on stays signed in up
+ * to `days` from that sign-in, and is signed out after `idleDays` unused.
+ * `setting` names the app's own settings-row columns (whole days) a school
+ * lowers these with; a value above the manifest's, below one or unreadable
+ * reads as the manifest's own. Never on a shared key (a kiosk's, a row's
+ * link).
+ */
+export const rememberSchema = z
+  .object({
+    days: z.number().int().min(1).max(REMEMBER_DAYS_MAX),
+    idleDays: z.number().int().min(1).max(REMEMBER_IDLE_DAYS_MAX),
+    setting: z.object({ days: settingRefSchema.optional(), idleDays: settingRefSchema.optional() }).strict().optional(),
+  })
+  .strict()
+  .refine((r) => r.idleDays <= r.days, { message: 'a device signed out after idle days cannot outlast its days', path: ['idleDays'] });
+export type Remember = z.infer<typeof rememberSchema>;
+
 /** Signing in by a link emailed to the address in `email`. */
-const linkClaimSchema = z.object({ verify: z.literal('email-link'), email: refSchema }).strict();
+const linkClaimSchema = z.object({ verify: z.literal('email-link'), email: refSchema, remember: rememberSchema.optional() }).strict();
 
 /** The one or two columns of a row whose addresses its own link may go to. */
 const ownAddressSchema = z.union([refSchema, z.tuple([refSchema, refSchema])]);
@@ -617,6 +756,12 @@ const findOrCreateSchema = z
      * save made while the row has no person.
      */
     on: z.object({ to: z.string().min(1).max(64) }).strict().optional(),
+    /**
+     * Staff too: a row staff make (the dashboard's own form) that leaves `link`
+     * empty with an address in `email` is linked to the person with that
+     * address, or one is made, filled the same way. Only on a create.
+     */
+    staff: z.literal(true).optional(),
   })
   .strict();
 
@@ -645,8 +790,10 @@ const withholdSchema = z
  * What "delete my details" empties on a person's own row, and the time it
  * stamps. `links`: it also stops the person's rows' own links (each gets a
  * new code, which closes every session its old one opened) — an app's choice.
+ * `choices`: what becomes of what they made, which they say as they leave
+ * (`forget-choices.ts`).
  */
-const forgetSchema = z.object({ columns: z.array(refSchema).min(1).max(16), stamp: refSchema.optional(), links: z.literal(true).optional(), copies: z.literal(true).optional() }).strict();
+const forgetSchema = z.object({ columns: z.array(refSchema).min(1).max(16), stamp: refSchema.optional(), links: z.literal(true).optional(), copies: z.literal(true).optional(), choices: forgetChoicesSchema.optional() }).strict();
 
 /**
  * "Make a new link" for a signed-in person's row: its own link (`column`)
@@ -663,6 +810,12 @@ const newLinkSchema = z
 export const publicAccessSchema = z
   .object({
     table: refSchema,
+    /**
+     * The entry's own name, unique on its key: what a child's `visibleWith.entry` and a held row's `holds.via.entry`
+     * name when two entries of the key read the same table (a catalogue anyone reads, and the courses a person holds).
+     * A handle only: the endpoint keeps the address Adminium names it by.
+     */
+    name: z.string().regex(ENTRY_NAME_PATTERN, 'a name is a lower-case letter, then up to 39 lower-case letters, digits and _').optional(),
     kind: z.enum(['records', 'availability']).optional(),
     /**
      * `DELETE` only on an add-on's own link: its holder removes their own row while it is in a state the entry names.
@@ -691,15 +844,17 @@ export const publicAccessSchema = z
     writable: z.array(refSchema).optional(),
     filters: z.array(z.union([valueFilterSchema, relativeFilterSchema])).optional(),
     /**
-     * A list anyone reads (a catalogue): the columns a shopper may filter it
-     * by, each with the operators it takes (`eq`, `in`, `gte`, `lte` when
-     * none are named). Every filter is ANDed after the entry's own `filters`,
-     * so a shopper's only narrows what the entry shows.
+     * A list anyone reads (a catalogue), or a member's list (a community's
+     * posts, a person's own orders: read signed in, see `memberList`): the
+     * columns its reader may filter it by, each with the operators it takes
+     * (`eq`, `in`, `gte`, `lte` when none are named). Every filter is ANDed
+     * after the entry's own `filters` and what the reader may read, so it
+     * only narrows what the entry shows them.
      */
     filterable: z.array(shopperFilterSchema).min(1).max(SHOPPER_FILTERABLE_MOST).optional(),
-    /** Text columns a shopper's search looks in: a part of the text, any case, from two characters. */
+    /** Text columns the reader's search looks in: a part of the text, any case, from two characters. */
     searchable: z.array(refSchema).min(1).max(SHOPPER_SEARCHABLE_MOST).optional(),
-    /** Columns a shopper may order the list by, each never empty; the key always breaks a tie. */
+    /** Columns the reader may order the list by, each never empty; the key always breaks a tie. */
     orderable: z.array(refSchema).min(1).max(SHOPPER_ORDERABLE_MOST).optional(),
     /**
      * Filters through another list anyone reads on the same key, whose rows
@@ -713,7 +868,7 @@ export const publicAccessSchema = z
       .object({ entry: refSchema, on: refSchema, columns: z.array(shopperFilterSchema).min(1).max(4) })
       .strict()
       .optional(),
-    /** The first page of a list anyone reads says how many rows it holds, counted to a thousand. */
+    /** The list's first page says how many rows it holds for its reader, counted to a thousand. */
     count: z.literal(true).optional(),
     /** Values the server writes, whatever the browser sends (`status: confirmed`). */
     defaults: z.record(refSchema, z.union([z.string(), z.number(), z.boolean()])).optional(),
@@ -733,6 +888,8 @@ export const publicAccessSchema = z
     shareLink: refSchema.optional(),
     /** On an identity entry: what "delete my details" empties. */
     forget: forgetSchema.optional(),
+    /** On an identity entry: a signed-in person downloads their own data (plan 92 LA25; word `publicAccess.download`). */
+    download: z.literal(true).optional(),
     /**
      * A tick a stranger gives on this entry's create or change ("Email me
      * about new shows"): `column` is the bool of the written row that carries
@@ -781,9 +938,24 @@ export const publicAccessSchema = z
      * key) reads the row they belong to. `via` is this table's foreign key to
      * the parent, or the parent's foreign key to this table.
      */
-    visibleWith: z.object({ table: refSchema, via: refSchema }).strict().optional(),
-    /** File columns a claimed person may download (the file the row names, never by its id). */
+    visibleWith: z.object({ table: refSchema, via: refSchema, entry: z.string().regex(ENTRY_NAME_PATTERN).optional(), holds: z.literal(true).optional() }).strict().optional(),
+    /**
+     * File columns a claimed person may download (the file the row names, never by its id). A json column holding a
+     * list of files serves one of them at a time, asked for by its id among those the row holds.
+     */
     files: z.array(refSchema).min(1).max(8).optional(),
+    /**
+     * File columns a page plays or shows by a signed media link
+     * (`POST /public/media/:ref/:rowId/:column` hands one out; `GET
+     * /public/media/:token` serves it, with byte ranges, to a `<video>`,
+     * `<audio>` or `<track>` that sends no header). The link is bound to the
+     * key, the session, the row, the column and the file, and lasts for the
+     * film's length and half an hour, never past the session. On an entry a
+     * person reaches by signing in (a claim, `claimedBy`, `visibleWith`,
+     * `holds`), the link is theirs; on an entry that only reads rows anyone
+     * may read (an open course), an anonymous link anyone with the page gets.
+     */
+    media: z.array(refSchema).min(1).max(8).optional(),
     /**
      * File columns a guest may upload into (`POST /public/uploads`): each a
      * `writable` file column whose rule says what a guest may send
@@ -862,6 +1034,71 @@ export const publicAccessSchema = z
      * pay while it is not. Only on a create of one of the app's payable tables.
      */
     requirePayments: z.enum(['on', 'off']).optional(),
+    /**
+     * Open only to a person who holds something, for reads and creates
+     * (`PUBLIC_NOT_HOLDING` otherwise): a current membership of the member
+     * table (`membership`, of `plans` or any; with `cover`, only rows whose
+     * `row` column a plan of theirs covers through the link table), or a row
+     * of the app's own naming them in `by` and meeting `where` (each of
+     * `rows`: an active enrolment, a valid ticket, a purchase; with `match`,
+     * only rows whose `row` column that row's `column` names). Any one source
+     * is enough, and what each gives is added up. Needs a signed-in person: a
+     * row's own link never counts.
+     */
+    holds: holdsSchema.optional(),
+    /**
+     * On the entry a person signs in through: the link table that makes a
+     * person the guardian of another, and the two proofs a link needs before it
+     * reaches anything (see `guardians.ts`).
+     */
+    guardians: guardiansSchema.optional(),
+    /**
+     * On the entry a person signs in through: their own calendar feed, the
+     * rows a hop path from their key reaches (a student's sessions), with a
+     * title, times and a place only (see `customer-feed.ts`).
+     */
+    calendar: customerFeedSchema.optional(),
+    /** A person enrols free or by a credit through Adminium's door, which writes the rows the gate reads (see `enrol.ts`). */
+    enrol: enrolSchema.optional(),
+    /** A person books a place, cancels it and sees what they may pay it with, through Adminium's door (see `book.ts`): the table's own `book` says the rest. */
+    book: bookEntrySchema.optional(),
+    /**
+     * A student's own rows a linked guardian reads too (`true`), read-only, or
+     * writes for the student through the methods named, their own key stamped
+     * in `stamp` (see `guardians.ts`). Never on an entry opened by holding.
+     */
+    guardian: guardianEntrySchema.optional(),
+    /**
+     * Rows for families (children's classes): read by a signed-in person whom a guardian link joins to somebody now, as
+     * guardian or as child, and by nobody else. With `"level": "verified"` and GET alone. From Adminium 0.4.9.
+     */
+    family: z.literal(true).optional(),
+    /**
+     * On a screen's key (`requiresStaff`): only the rows that belong to the staff member signed in on it, as the table's
+     * `belongs` says (a tablet's own place, and no other's). GET alone. From Adminium 0.4.9.
+     */
+    ofStaff: z.literal(true).optional(),
+    /**
+     * A number of the row the server measures, not the browser (time on a
+     * lesson): a create through this entry counts none of it, and a change
+     * keeps at most what the row held plus the whole seconds since `at`, a
+     * moment Adminium alone writes when the number is written. A browser that
+     * says it watched a day a second after it began is credited the second.
+     * From Adminium 0.4.0-rc.19.
+     */
+    measured: z.object({ column: refSchema, at: refSchema }).strict().optional(),
+    /**
+     * Seats a buyer hands out by address, read through the buyer's purchase
+     * (`visibleWith`): how many, while open, the invites a day, how often a
+     * taken seat may move (see `seats.ts`).
+     */
+    seats: seatsSchema.optional(),
+    /**
+     * A create (an attendance mark) taken only with the code of the session
+     * it names, typed in `x-adminium-code` while the code is open (see
+     * `session-code.ts`).
+     */
+    sessionCode: sessionCodeSchema.optional(),
     /** The rows a create carries with it, by child table (see `childEntrySchema`). */
     children: childTablesSchema(childEntrySchema).optional(),
     /** Checks the created row's own values must pass (guests no more than a room sleeps). */
@@ -880,6 +1117,15 @@ export const publicAccessSchema = z
     /** A claimed person may hold at most `n` rows whose column is one of `values` (and, with `upcoming`, still ahead). */
     maxOpen: z
       .object({ column: refSchema, values: valuesSchema, n: z.number().int().min(1).max(50), upcoming: refSchema.optional() })
+      .strict()
+      .optional(),
+    /**
+     * At most so many rows made by one signed-in person in the last hour and
+     * the last day, however many sessions or devices they use: the posts of a
+     * member, the messages of a customer. `anonymous` counts strangers only.
+     */
+    perPerson: z
+      .object({ hour: z.number().int().min(1).max(1000).optional(), day: z.number().int().min(1).max(5000).optional() })
       .strict()
       .optional(),
     /**
@@ -999,7 +1245,11 @@ export const publicAccessSchema = z
           .strict(),
       ])
       .optional(),
-    /** Image columns any visitor may see, through the rows this entry reads. */
+    /**
+     * Image columns any visitor may see, through the rows this entry reads; on an
+     * entry read at level `verified`, only the signed-in people who may read the
+     * row, by links that ask again each time they are used.
+     */
     pictures: z.array(refSchema).min(1).max(6).optional(),
     /**
      * File columns of product assets every visitor's browser may load,
@@ -1079,6 +1329,18 @@ export type PublicKey = z.infer<typeof publicKeySchema>;
 
 interface PublicAccessContext {
   index: TableIndex;
+  /** The staff-bound key the app's look-up lets people in through: it needs no entry of its own. */
+  lookUpKey?: string | undefined;
+  /** The member tables of the app's memberships: what a `holds.membership` may name. Absent: not checked. */
+  memberTables?: ReadonlySet<string> | undefined;
+  /** Each member table's plans table: what an enrol door's credit reads its plans from. Absent: not checked. */
+  memberPlans?: ReadonlyMap<string, string> | undefined;
+  /** The row each of the app's memberships asks for before a person joins (`startRequires`), by the membership's place. */
+  startRequires?: readonly (StartRequires | undefined)[] | undefined;
+  /** The tables with a booking rule, by ref. Absent: none. */
+  books?: ReadonlyMap<string, Book> | undefined;
+  /** A table's sets of columns unique together, a column marked unique as a set of one. Absent: none. */
+  uniqueSets?: ((table: string) => readonly (readonly string[])[]) | undefined;
   /** The app's own key: a forms entry's table is stored on each answer by it (`<app>:<table>`). Absent: not checked. */
   appKey?: string | undefined;
   /** Columns Adminium decides on a table: a browser may never write them. */
@@ -1413,6 +1675,14 @@ export function shopperLists(entry: PublicAccess): boolean {
   return entry.filterable !== undefined || entry.searchable !== undefined || entry.orderable !== undefined || entry.via !== undefined || entry.count !== undefined;
 }
 
+/**
+ * Whether an entry asks its reader to be somebody: a level, a claim, a
+ * parent's rows or something held. Its lists are a member's, not a shopper's.
+ */
+function readBySomebody(entry: Partial<Pick<PublicAccess, 'claim' | 'identity' | 'claimedBy' | 'visibleWith' | 'level' | 'holds'>>): boolean {
+  return entry.claim !== undefined || entry.identity !== undefined || entry.claimedBy !== undefined || entry.visibleWith !== undefined || entry.level !== undefined || entry.holds !== undefined;
+}
+
 /** The columns an entry shows: its `select`, else every column but a code Adminium makes and a secret (as the server reads it). */
 function shownColumns(entry: PublicAccess, index: TableIndex): readonly string[] {
   if (entry.select !== undefined) return entry.select;
@@ -1422,14 +1692,23 @@ function shownColumns(entry: PublicAccess, index: TableIndex): readonly string[]
 }
 
 /**
- * A SHOPPER'S LISTS: which entries may say them, and of which columns.
+ * A LIST'S FILTERS, SEARCH, ORDER AND COUNT: which entries may say them, and
+ * of which columns.
  *
  * "Does a row match" is a read of the column it asks about, one question at a
- * time. So the lists are said only of a list anyone reads — GET alone, no
- * sign-in, no code that opens it, nothing withheld from some readers — of a
- * table that is no person's, and only of columns the list shows that are no
- * code, secret, personal data, file or JSON, nor the app an add-on's row is
- * for. A search reads text; an order is by a column that is never empty, so
+ * time. So the lists are said of two kinds of entry only, each GET alone and
+ * opened by no code:
+ *
+ *  - A LIST ANYONE READS: no sign-in, nothing withheld from some readers, of
+ *    a table that is no person's;
+ *  - A MEMBER'S LIST: read by a person signed in and proved (level
+ *    "verified"), and narrowed to them by what they hold, claim or see
+ *    through a parent. What they ask is ANDed with that, so it finds only
+ *    rows they could page to. A column any entry of the table withholds from
+ *    some readers is never asked about, whoever asks.
+ *
+ * Only of columns the list shows that are no code, secret, personal data,
+ * file or JSON, nor the app an add-on's row is for. A search reads text; an order is by a column that is never empty, so
  * the three engines put the rows in one order and a cursor never stops at a
  * gap. A filter through another list is the same rule twice, and its link
  * points at this table.
@@ -1444,8 +1723,23 @@ function shopperListIssues(entries: readonly PublicAccess[], ctx: PublicAccessCo
     if (entry.identity !== undefined) people.add(entry.identity.table);
     if (entry.claimedBy !== undefined) people.add(entry.claimedBy.table);
   }
+  /** The columns some entry of a table withholds from some of its readers. */
+  const withheldOf = (table: string): ReadonlySet<string> => new Set(entries.flatMap((other) => (other.table === table ? (other.withhold?.columns ?? []) : [])));
+  /** The keys whose sessions are a row's own link: whoever holds it reads, and is no person signed in. */
+  const linkKeys = new Set(entries.flatMap((entry) => (entry.claim !== undefined && 'by' in entry.claim ? [entry.key ?? CUSTOMER_KEY] : [])));
+  const memberReads = (entry: PublicAccess): string | null => {
+    if (entry.claim !== undefined || entry.identity !== undefined) return 'a list, never the entry a person signs in through';
+    if (entry.level !== 'verified') return 'a list anyone reads, with no sign-in, or a member\'s list read at level "verified"';
+    if (entry.kind === 'availability') return 'a list of rows, which an availability entry does not answer';
+    if (entry.methods.length !== 1 || entry.methods[0] !== 'GET') return 'a list that only reads (GET alone)';
+    if (entry.unlockBy !== undefined) return 'a list no code opens';
+    if (entry.ofStaff === true || entry.family === true || entry.heldBy !== undefined) return `a list narrowed by claimedBy, visibleWith or holds, not by ${entry.ofStaff === true ? 'ofStaff' : entry.family === true ? 'family' : 'heldBy'}`;
+    if (entry.claimedBy === undefined && entry.visibleWith === undefined && entry.holds === undefined) return "a member's list that says whose rows it reads (claimedBy, visibleWith or holds)";
+    if (linkKeys.has(entry.key ?? CUSTOMER_KEY)) return "a signed-in person's list, and this key is opened by a row's own link";
+    return null;
+  };
   const anyoneReads = (entry: PublicAccess): string | null => {
-    if (!readByAnyone(entry)) return 'a list anyone reads, with no sign-in';
+    if (!readByAnyone(entry) || entry.holds !== undefined) return 'a list anyone reads, with no sign-in';
     if (entry.methods.length !== 1) return 'a list that only reads (GET alone)';
     if (entry.unlockBy !== undefined) return 'a list no code opens';
     if (entry.withhold !== undefined) return 'a list that shows every reader the same columns';
@@ -1461,19 +1755,23 @@ function shopperListIssues(entries: readonly PublicAccess[], ctx: PublicAccessCo
     if (found.type === 'file' || found.type === 'json') return `"${column}" holds ${found.type === 'file' ? 'a file' : 'JSON'}, which no list asks about`;
     const table = index.table(entry.table);
     if (table !== undefined && personalColumn(table as never, column) !== null) return `"${column}" is personal data: a shopper's list may not ask about it`;
+    if (readBySomebody(entry) && withheldOf(entry.table).has(column)) return `"${column}" is withheld from some readers of "${entry.table}", so no list asks about it`;
     if (entry.appColumn === column) return `"${column}" holds the app the row is for, which Adminium alone fills`;
     return null;
   };
   entries.forEach((entry, i) => {
     if (!shopperLists(entry)) return;
     const at = (...rest: Path): Path => ['publicAccess', i, ...rest];
-    const notAnyone = anyoneReads(entry);
-    if (notAnyone !== null) {
+    const member = readBySomebody(entry);
+    const refused = member ? memberReads(entry) : anyoneReads(entry);
+    if (refused !== null) {
       for (const key of ['filterable', 'searchable', 'orderable', 'via', 'count'] as const) {
-        if (entry[key] !== undefined) out.push({ path: at(key), message: `a shopper's ${key} is said only of ${notAnyone}` });
+        if (entry[key] !== undefined) out.push({ path: at(key), message: `a shopper's ${key} is said only of ${refused}` });
       }
       return;
     }
+    // Through another list, a member would learn of rows of a table this gate says nothing about.
+    if (member && entry.via !== undefined) out.push({ path: at('via'), message: "a filter through another list is said only of a list anyone reads, never of a member's list" });
     const seen = new Set<string>();
     (entry.filterable ?? []).forEach((filter, f) => {
       const column = shopperFilterColumn(filter);
@@ -1500,7 +1798,7 @@ function shopperListIssues(entries: readonly PublicAccess[], ctx: PublicAccessCo
       if ((entry.orderable ?? []).indexOf(column) !== c) out.push({ path: at('orderable', c), message: `"${column}" is listed twice` });
     });
     const via = entry.via;
-    if (via !== undefined) {
+    if (via !== undefined && !member) {
       const key = entry.key ?? CUSTOMER_KEY;
       // A stock-words entry on the same table answers words, never rows: it is no list to filter through (the server skips it too).
       const lists = entries.filter((other) => other.table === via.entry && (other.key ?? CUSTOMER_KEY) === key && other.methods.includes('GET') && other.kind !== 'availability');
@@ -1582,6 +1880,185 @@ function writableThrough(
 }
 
 /** Everything in `publicAccess` and `publicKeys` that names something undeclared, or breaks a rule. */
+/** The gated row's own columns a `holds` reads: what a change through `changes` never writes. */
+export function heldColumns(holds: Holds): string[] {
+  const out = new Set<string>();
+  if (holds.via !== undefined) out.add(holds.via.column);
+  if (holds.membership?.cover !== undefined) out.add(holds.membership.cover.row);
+  for (const source of holds.rows ?? []) {
+    if (source.match !== undefined) out.add(source.match.row);
+    if (source.after !== undefined) out.add(source.after.days);
+  }
+  for (const requirement of holds.requires ?? []) out.add(requirement.row);
+  return [...out];
+}
+
+/** Of those, the columns whose rows the gate says itself whichever way it opens: a source that opens every row says nothing of any. */
+export function namedByHolds(holds: Holds): string[] {
+  if (holds.via !== undefined) return [holds.via.column];
+  const ways = [...(holds.membership === undefined ? [] : [holds.membership.cover?.row]), ...(holds.rows ?? []).map((source) => source.match?.row)];
+  const [first] = ways;
+  return first !== undefined && ways.every((one) => one === first) ? [first] : [];
+}
+
+/**
+ * The rows a gate is held by, as a writer outside the public door meets them:
+ * each table a holds source reads rows of (an enrolment, a credit, an
+ * application, a class place), with the columns it reads — whose row it is,
+ * its conditions, the course it names, the moment a drip counts from. Making
+ * such a row, or moving one of those columns, opens paid content: the server's
+ * source door keeps that to the payments engine, the app's own rules and staff
+ * with the enrol right (`holds:@:enrol`). By table ref.
+ */
+export function holdsSources(entries: readonly { holds?: Holds | undefined }[]): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const entry of entries) {
+    for (const source of entry.holds?.rows ?? []) {
+      const columns = out.get(source.table) ?? new Set<string>();
+      columns.add(source.by);
+      for (const condition of source.where) columns.add(condition.column);
+      if (source.match !== undefined) columns.add(source.match.column);
+      if (source.after !== undefined) columns.add(source.after.from);
+      out.set(source.table, columns);
+    }
+  }
+  return out;
+}
+
+/**
+ * A GATE'S SOURCES ARE NEVER A BROWSER'S TO WRITE. Every column a `holds`
+ * reads off a row that is not the gated row — who a held row names, its
+ * conditions, what it gives, each link table on the way, what a plan
+ * covers, what a requirement needs and what the person has done — is a
+ * source, and no public entry of any key writes one, sets it by default, or
+ * changes it. Link tables (a hop, a cover, a requirement) are made and
+ * removed by no public entry at all: a link row a browser made would open
+ * what it links. A held row's own table may be made by a browser only where
+ * each of its sources asks for a column such a create leaves empty (a
+ * lesson's progress counts as done once `completed_at`, which the server
+ * stamps, is filled): the row a browser made is then one that holds nothing.
+ * A held row may be removed: that only gives something up.
+ */
+function holdsSourceIssues(entries: readonly PublicAccess[], ctx: PublicAccessContext): ReferenceIssue[] {
+  const out: ReferenceIssue[] = [];
+  /** `table.column` → what reads it, in words. */
+  const read = new Map<string, string>();
+  /** Tables read as link rows: never made, changed or removed by a browser. */
+  const links = new Map<string, number>();
+  /** Held-row tables, each with the conditions of every source reading it. */
+  const held = new Map<string, { at: string; where: readonly HoldsCondition[] }[]>();
+  const holdsOf = (i: number) => `the holds of publicAccess ${String(i)}`;
+  const readFor = (table: string, column: string, reader: string) => {
+    if (!read.has(`${table}.${column}`)) read.set(`${table}.${column}`, reader);
+  };
+  const reads = (table: string, column: string, i: number) => readFor(table, column, holdsOf(i));
+  entries.forEach((entry, i) => {
+    const holds = entry.holds;
+    if (holds === undefined) return;
+    const cover = holds.membership?.cover;
+    if (cover !== undefined) {
+      reads(cover.table, cover.plan, i);
+      reads(cover.table, cover.column, i);
+      if (!links.has(cover.table)) links.set(cover.table, i);
+    }
+    for (const source of holds.rows ?? []) {
+      reads(source.table, source.by, i);
+      for (const condition of source.where) reads(source.table, condition.column, i);
+      if (source.match !== undefined) reads(source.table, source.match.column, i);
+      if (source.after !== undefined) reads(source.table, source.after.from, i);
+      held.set(source.table, [...(held.get(source.table) ?? []), { at: holdsOf(i), where: source.where }]);
+      for (const hop of source.match?.through ?? []) {
+        for (const column of [hop.from, hop.to, ...(hop.where ?? []).map((condition) => condition.column)]) reads(hop.table, column, i);
+        if (!links.has(hop.table)) links.set(hop.table, i);
+      }
+    }
+    for (const requirement of holds.requires ?? []) {
+      reads(requirement.table, requirement.column, i);
+      reads(requirement.table, requirement.needs, i);
+      if (!links.has(requirement.table)) links.set(requirement.table, i);
+      const done = requirement.done;
+      for (const column of [done.by, done.column, ...(done.where ?? []).map((condition) => condition.column)]) reads(done.table, column, i);
+      held.set(done.table, [...(held.get(done.table) ?? []), { at: holdsOf(i), where: done.where ?? [] }]);
+    }
+  });
+  // What lets a person join and pay is a source too: a row a browser wrote would let its own writer in.
+  (ctx.startRequires ?? []).forEach((source, m) => {
+    if (source === undefined) return;
+    const reader = `the startRequires of memberships ${String(m)}`;
+    for (const column of [source.by, ...source.where.map((condition) => condition.column)]) readFor(source.table, column, reader);
+    held.set(source.table, [...(held.get(source.table) ?? []), { at: reader, where: source.where }]);
+  });
+  if (read.size === 0) return out;
+
+  /** Every column some public entry writes or sets by default, by table, at either level of a create's children. */
+  const written = new Map<string, Set<string>>();
+  const writes = (table: string, columns: readonly string[]) => {
+    const set = written.get(table) ?? new Set<string>();
+    for (const column of columns) set.add(column);
+    written.set(table, set);
+  };
+  type Writer = { writable?: readonly string[] | undefined; defaults?: Readonly<Record<string, unknown>> | undefined; writableValues?: Readonly<Record<string, unknown>> | undefined; children?: Readonly<Record<string, Writer>> | undefined };
+  const walk = (table: string, writer: Writer) => {
+    writes(table, [...(writer.writable ?? []), ...Object.keys(writer.defaults ?? {}), ...Object.keys(writer.writableValues ?? {})]);
+    for (const [child, rule] of Object.entries(writer.children ?? {})) walk(child, rule);
+  };
+  for (const entry of entries) if (entry.methods.some((method) => method !== 'GET')) walk(entry.table, entry as Writer);
+
+  /** A column a browser's create leaves empty: nobody's writable or default, no default of its own, and it may be empty. */
+  const leftEmpty = (table: string, column: string): boolean => {
+    const found = ctx.index.column(table, column) as (ColumnShape & { default?: unknown }) | undefined;
+    return found !== undefined && found.nullable === true && found.default === undefined && !(written.get(table)?.has(column) ?? false);
+  };
+  /** Whether every source reading a held-row table asks for a column a browser's create leaves empty. */
+  const guarded = (table: string): boolean =>
+    (held.get(table) ?? []).every(({ where }) =>
+      where.some((condition) => {
+        if (!leftEmpty(table, condition.column)) return false;
+        if ('empty' in condition) return !condition.empty;
+        if ('notAfter' in condition || 'notBefore' in condition) return condition.orEmpty !== true;
+        // `in` never takes an empty value; a membership key is never empty.
+        return true;
+      }),
+    );
+
+  const told = new Set<string>();
+  const tell = (path: Path, message: string) => {
+    const key = `${path.join('.')}|${message}`;
+    if (told.has(key)) return;
+    told.add(key);
+    out.push({ path, message });
+  };
+  entries.forEach((entry, i) => {
+    const at = (...rest: (string | number)[]) => ['publicAccess', i, ...rest];
+    const creates = entry.methods.includes('POST');
+    const changes = entry.methods.some((method) => method === 'PATCH' || method === 'PUT');
+    const removes = entry.methods.includes('DELETE');
+    // A gated change never writes what decides its holding (Adminium refuses it), so those columns are written only by the create.
+    const fixed = new Set(entry.holds?.changes === true ? heldColumns(entry.holds) : []);
+    const check = (table: string, writer: Writer, path: (string | number)[]) => {
+      const link = links.get(table);
+      if (link !== undefined && (creates || changes || removes)) {
+        tell(at(...path), `"${table}" is a link the holds of publicAccess ${String(link)} reads, so no public entry makes, changes or removes its rows`);
+      }
+      const columns = [...(writer.writable ?? []), ...Object.keys(writer.defaults ?? {}), ...Object.keys(writer.writableValues ?? {})];
+      for (const column of columns) {
+        const reader = read.get(`${table}.${column}`);
+        if (reader === undefined) continue;
+        // A browser's create of a held row that holds nothing until Adminium fills its guard: who and what it names are the person's own.
+        if (creates && (!changes || (path.length === 0 && fixed.has(column))) && held.has(table) && link === undefined && guarded(table)) continue;
+        tell(at(...path), `"${table}.${column}" is read by ${reader}, so no public entry writes it: Adminium, a payment or staff do`);
+      }
+      if (creates && held.has(table) && link === undefined && !guarded(table) && columns.length > 0) {
+        const reader = held.get(table)![0]!.at;
+        tell(at(...path), `"${table}" holds rows ${reader} reads, so a browser makes them only where the source asks for a column such a create leaves empty`);
+      }
+      for (const [child, rule] of Object.entries(writer.children ?? {})) check(child, rule, [...path, 'children', child]);
+    };
+    if (entry.methods.some((method) => method !== 'GET')) check(entry.table, entry as Writer, []);
+  });
+  return out;
+}
+
 export function publicAccessIssues(entries: readonly PublicAccess[], ctx: PublicAccessContext): ReferenceIssue[] {
   const out: ReferenceIssue[] = [];
   const { index } = ctx;
@@ -1589,6 +2066,13 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
   out.push(...appColumnIssues(entries, index));
   out.push(...heldByIssues(entries, index));
   out.push(...shopperListIssues(entries, ctx));
+  out.push(...holdsSourceIssues(entries, ctx));
+  out.push(...guardianIssues(entries, index));
+  out.push(...sessionCodeIssues(entries, index));
+  out.push(...customerFeedIssues(entries, index, (table, column) => { const found = index.table(table); return found !== undefined && personalColumn(found as Parameters<typeof personalColumn>[0], column) !== null; }));
+  out.push(...seatsIssues(entries, index, (entry) => entries.find((one) => (one.key ?? CUSTOMER_KEY) === (entry.key ?? CUSTOMER_KEY) && one.claim !== undefined && !('by' in one.claim))?.table));
+  out.push(...enrolIssues(entries, index, ctx.memberPlans, ctx.uniqueSets ?? (() => [])));
+  out.push(...bookEntryIssues(entries, ctx.books ?? new Map()));
 
   const doorKeys = ctx.chatReserved === false ? [FORMS_KEY] : DOOR_KEYS;
   if (doorKeys.includes(CHAT_KEY) && ctx.publicKeys?.[CHAT_KEY] !== undefined) {
@@ -1643,6 +2127,8 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
      */
     entries.forEach((entry, i) => {
       if (entry.key !== name) return;
+      // Held to whoever signed the screen in: their own rows, and nobody else's.
+      if (entry.ofStaff === true) return;
       const limiting = ctx.roles.find((candidate) => candidate.limits?.[entry.table]?.rows !== undefined);
       if (limiting !== undefined) {
         out.push({
@@ -1657,10 +2143,21 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
         out.push({ path: [...at, 'enabledBy'], message: `"${key.enabledBy.table}.${key.enabledBy.column}" is not a bool of this app` });
       }
     }
-    if (!entries.some((entry) => entry.key === name)) {
+    if (name !== ctx.lookUpKey && !entries.some((entry) => entry.key === name)) {
       out.push({ path: at, message: `no entry is served through "${name}"` });
     }
   }
+
+  // A screen's entry held to the rows of whoever signed it in.
+  entries.forEach((entry, i) => {
+    if (entry.ofStaff === undefined) return;
+    const at = ['publicAccess', i, 'ofStaff'];
+    if (entry.key === undefined || ctx.publicKeys?.[entry.key]?.requiresStaff === undefined) out.push({ path: at, message: 'only a screen a staff member signs in is held to their rows: the entry names a key with `requiresStaff`' });
+    if (entry.methods.some((method) => method !== 'GET')) out.push({ path: at, message: 'an entry held to a staff member\'s rows only reads' });
+    if (entry.claim !== undefined || entry.claimedBy !== undefined || entry.visibleWith !== undefined || entry.kind !== undefined || entry.unlockBy !== undefined) out.push({ path: at, message: 'the rows are the staff member\'s: the entry takes no claim, claimedBy, visibleWith, unlockBy or kind' });
+    if ((index.table(entry.table) as { belongs?: unknown } | undefined)?.belongs === undefined) out.push({ path: at, message: `"${entry.table}" says of no row whose it is (belongs), so none would be shown` });
+    if (entries.some((other) => other.key === entry.key && other.visibleWith?.table === entry.table)) out.push({ path: at, message: `rows of another entry are seen with "${entry.table}" on this key: they are not held to a staff member, so this entry cannot be either` });
+  });
 
   // One identity per key: a session is minted by one key, on one table.
   const identities = new Map<string, { entry: PublicAccess; index: number }>();
@@ -1672,6 +2169,15 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
     } else {
       identities.set(key, { entry, index: i });
     }
+  });
+
+  // An entry's name is what another entry names it by: one per key, or "the parent" is unclear again.
+  const names = new Map<string, number>();
+  entries.forEach((entry, i) => {
+    if (entry.name === undefined) return;
+    const at = `${entry.key ?? CUSTOMER_KEY}:${entry.name}`;
+    if (names.has(at)) out.push({ path: ['publicAccess', i, 'name'], message: `entry ${String(names.get(at)!)} on the "${entry.key ?? CUSTOMER_KEY}" key is named "${entry.name}" already` });
+    else names.set(at, i);
   });
 
   /*
@@ -1731,8 +2237,10 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
       }
     }
     // An entry anyone may call (no claim, no parent, no session asked) shows no personal data: the install refuses it too.
+    // So does a child of a list anyone reads (LA24): a published course's outline.
+    const open = openChild(entries, i);
     const sessionOnly = entry.level !== undefined && entry.claim === undefined && entry.claimedBy === undefined && entry.visibleWith === undefined;
-    const anyone = entry.claim === undefined && entry.visibleWith === undefined && (entry.claimedBy === undefined || entry.claimedBy.optional === true) && !sessionOnly;
+    const anyone = (entry.claim === undefined && entry.visibleWith === undefined && (entry.claimedBy === undefined || entry.claimedBy.optional === true) && !sessionOnly) || open;
     // An availability entry shows no row, whatever it names; nor does a forms or a chat entry, which answers nobody with the row.
     if (anyone && entry.kind !== 'availability' && !doorKeys.includes(key)) {
       // No select shows every column but a code Adminium makes and a secret, as the install reads it.
@@ -1834,7 +2342,7 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
           message: `"${filter.column}" is filtered and writable; pin the state it changes from (writableWhen) and the values it may take (writableValues)`,
         });
       }
-      if (filter.op === 'today' || filter.op === 'from-today') {
+      if (filter.op === 'today' || filter.op === 'from-today' || filter.op === 'not-after-now' || filter.op === 'not-before-now') {
         const type = column(filter.column)?.type;
         if (type !== undefined && type !== 'date' && type !== 'timestamptz') {
           out.push({ path: at('filters'), message: `"${filter.column}" is not a date or a timestamptz, so "${filter.op}" cannot apply` });
@@ -1856,6 +2364,20 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
       if (kind === 'link' && entry.humanCheck !== true) {
         out.push({ path: at('humanCheck'), message: 'a sign-in link is emailed on request, so the request asks the human check' });
       }
+      // LA13: a device kept signed in is one person's own; never a screen anyone walks up to.
+      if ('remember' in claim && claim.remember !== undefined) {
+        if (ctx.publicKeys?.[key]?.requiresStaff !== undefined) {
+          out.push({ path: at('claim', 'remember'), message: `"${key}" is a shared screen's key: nobody is kept signed in on it` });
+        }
+        for (const field of ['days', 'idleDays'] as const) {
+          const ref = claim.remember.setting?.[field];
+          if (ref === undefined) continue;
+          const found = ctx.index.column(ref.table, ref.column);
+          if (found === undefined || found.type !== 'int') {
+            out.push({ path: at('claim', 'remember', 'setting', field), message: `"${ref.table}.${ref.column}" is not a whole number of this app` });
+          }
+        }
+      }
       if (kind === 'token' && 'by' in claim) {
         const token = column(claim.column) as (ReturnType<typeof column> & { rules?: { code?: { length: number } } }) | undefined;
         if (token === undefined) out.push({ path: at('claim', 'column'), message: `"${entry.table}" has no column "${claim.column}"` });
@@ -1870,9 +2392,18 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
           const found = column(claim.expires);
           if (found === undefined) out.push({ path: at('claim', 'expires'), message: `"${entry.table}" has no column "${claim.expires}"` });
           else if (found.type !== 'date' && found.type !== 'timestamptz') out.push({ path: at('claim', 'expires'), message: `"${entry.table}.${claim.expires}" is not a date` });
+          // A ticket's link ends 30 days after its newest mail; an empty date would leave it open for ever.
+          else if ((table as { desk?: unknown }).desk !== undefined && (found as { nullable?: boolean }).nullable === true) {
+            out.push({ path: at('claim', 'expires'), message: `"${entry.table}.${claim.expires}" ends a ticket's link: it may not be empty, or the link never ends` });
+          }
+        } else if ((table as { desk?: unknown }).desk !== undefined) {
+          out.push({ path: at('claim', 'expires'), message: `a ticket's link ends: the claim on "${entry.table}" names the column its end is kept in` });
         }
         if (claim.stopped !== undefined && column(claim.stopped)?.type !== 'bool') {
           out.push({ path: at('claim', 'stopped'), message: `"${entry.table}.${claim.stopped}" is not a bool of this app` });
+        } else if (claim.stopped === undefined && (table as { desk?: unknown }).desk !== undefined) {
+          // An address change, a merge and an erase stop a ticket's personal link at once: without the column, it stays open.
+          out.push({ path: at('claim', 'stopped'), message: `a ticket's personal link can be stopped: the claim on "${entry.table}" names the bool it is stopped by` });
         }
         if (key === CUSTOMER_KEY || ctx.publicKeys?.[key]?.requiresStaff !== undefined) {
           out.push({ path: at('key'), message: 'a token opens its row to whoever holds the link, on a key of its own that no staff signs in' });
@@ -1928,10 +2459,13 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
       const v = entry.visibleWith;
       if (entry.claimedBy !== undefined) out.push({ path: at('visibleWith'), message: 'an entry is claimed or visible with a parent, not both' });
       const parents = entries.filter((other) => other !== entry && other.table === v.table && (other.key ?? CUSTOMER_KEY) === key && readsRows(other));
-      if (parents.length === 0) {
+      if (v.entry !== undefined) {
+        // Named: the one entry of that name, which reads that table's rows on this key.
+        if (!parents.some((other) => other.name === v.entry)) out.push({ path: at('visibleWith', 'entry'), message: `no entry named "${v.entry}" reads "${v.table}" on the "${key}" key` });
+      } else if (parents.length === 0) {
         out.push({ path: at('visibleWith', 'table'), message: `no entry reads "${v.table}" on the "${key}" key` });
       } else if (parents.length > 1) {
-        out.push({ path: at('visibleWith', 'table'), message: `more than one entry reads "${v.table}" on the "${key}" key, so the parent is not clear` });
+        out.push({ path: at('visibleWith', 'table'), message: `more than one entry reads "${v.table}" on the "${key}" key, so the parent is not clear: name it (visibleWith.entry)` });
       }
       const down = column(v.via);
       const up = index.column(v.table, v.via);
@@ -1983,8 +2517,34 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
           }
         }
       }
+      const above = entries[parentEntryIndex(entries, i)];
+      if (v.holds === true && above !== undefined) {
+        // The parent's own gate asked too: it has one, one step up, with nothing seen under this entry.
+        if (above.holds === undefined) out.push({ path: at('visibleWith', 'holds'), message: `the entry "${v.table}" is read by is open to more than holders (it has no holds), so there is nothing to ask` });
+        for (const word of ['heldBy', 'unlockBy'] as const) {
+          if (above[word] !== undefined) out.push({ path: at('visibleWith', 'holds'), message: `the entry "${v.table}" is read by asks more than holding (${word}), which is not asked for the rows seen with it` });
+        }
+        if (above.visibleWith !== undefined || entries.some((other, j) => other.visibleWith !== undefined && parentEntryIndex(entries, j) === i)) {
+          out.push({ path: at('visibleWith', 'holds'), message: 'rows seen with a parent open only to holders are one step from it: the parent has no visibleWith, and no entry is seen with this one' });
+        }
+        if (entry.level !== 'verified') out.push({ path: at('level'), message: 'rows seen with a parent open only to holders are read at level "verified"' });
+        if (entry.documents !== undefined) out.push({ path: at('documents'), message: 'documents are not listed for rows seen with a parent open only to holders' });
+      }
       if (hops(entries, i) > 2) out.push({ path: at('visibleWith'), message: 'an entry is at most two steps from the entry its person claims' });
-      if (root === undefined) out.push({ path: at('visibleWith'), message: 'the entries it is visible with lead to no claimed person' });
+      if (open) {
+        // Under a list anyone reads (LA24): read by anyone, so it only reads, asks no session and serves no file.
+        if (entry.methods.some((method) => method !== 'GET')) out.push({ path: at('methods'), message: 'a child of a list anyone reads is read, never written: GET only' });
+        if (entry.level !== undefined) out.push({ path: at('level'), message: 'a child of a list anyone reads asks no session: it is read as its parent is' });
+        if (entry.files !== undefined || entry.documents !== undefined) out.push({ path: at(entry.files !== undefined ? 'files' : 'documents'), message: 'a child of a list anyone reads serves no file: files are a signed-in person\'s own' });
+      } else if (root === undefined) {
+        out.push({
+          path: at('visibleWith'),
+          message:
+            above?.holds !== undefined && above.visibleWith === undefined
+              ? `"${v.table}" is read by what a person holds, not by whose rows they are: say "holds": true in visibleWith, and that is asked for these rows too`
+              : 'the entries it is visible with lead to no claimed person',
+        });
+      }
     }
     /*
      * An entry that sends values and leaves a browser nothing to set. The
@@ -2015,10 +2575,14 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
       if (writable.has(ref) && !(entry.uploads ?? []).includes(ref)) out.push({ path: at('files'), message: `"${ref}" is offered for download, so a browser never writes it` });
       const found = column(ref);
       if (found === undefined) out.push({ path: at('files'), message: `"${entry.table}" has no column "${ref}"` });
-      else if (found.type !== 'text') out.push({ path: at('files'), message: `"${entry.table}.${ref}" is not a text column holding a file` });
+      // One file in a text column; a list of files (a learner's on a hand-in) in a json column with a file rule.
+      else if (found.type !== 'text' && !(found.type === 'json' && (found as { rules?: { file?: unknown } }).rules?.file !== undefined)) {
+        out.push({ path: at('files'), message: `"${entry.table}.${ref}" is not a text column holding a file, nor a json column holding a list of files` });
+      }
       if (entry.select !== undefined && !entry.select.includes(ref)) out.push({ path: at('files'), message: `"${ref}" is not one of the columns the entry shows` });
     }
-    if ((entry.files !== undefined || entry.documents !== undefined) && entry.claimedBy === undefined && entry.visibleWith === undefined && entry.claim === undefined) {
+    // A gated entry's files are served to the person who holds the row, as its rows are.
+    if ((entry.files !== undefined || entry.documents !== undefined) && entry.claimedBy === undefined && entry.visibleWith === undefined && entry.claim === undefined && (entry.holds === undefined || entry.documents !== undefined)) {
       out.push({ path: at(entry.files !== undefined ? 'files' : 'documents'), message: 'files and documents are a signed-in person\'s own: the entry needs a claim' });
     }
 
@@ -2188,6 +2752,136 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
         out.push({ path: at('maxOpen', 'upcoming'), message: `"${entry.table}.${max.upcoming}" is not a timestamptz` });
       }
     }
+    if (entry.measured !== undefined) {
+      const measured = entry.measured;
+      const number = column(measured.column);
+      if (number === undefined) out.push({ path: at('measured', 'column'), message: `"${entry.table}" has no column "${measured.column}"` });
+      else if (!['int', 'bigint'].includes(number.type)) out.push({ path: at('measured', 'column'), message: `"${entry.table}.${measured.column}" is not a whole number of seconds` });
+      else if (!writable.has(measured.column)) out.push({ path: at('measured', 'column'), message: `"${measured.column}" is not one of the entry's writable columns: nothing here writes the number it measures` });
+      const moment = column(measured.at);
+      if (moment === undefined) out.push({ path: at('measured', 'at'), message: `"${entry.table}" has no column "${measured.at}"` });
+      else if (moment.type !== 'timestamptz' || moment.nullable !== true) out.push({ path: at('measured', 'at'), message: `"${entry.table}.${measured.at}" is a moment that may be empty (a timestamptz), Adminium's to fill` });
+      // Every other door to the same rows would write around the measure: a whole row sent, many rows at once, a removal.
+      const others = entry.methods.filter((method) => !['GET', 'POST', 'PATCH'].includes(method));
+      if (others.length > 0) out.push({ path: at('measured'), message: `a measured number is written by a create or a change one row at a time: the entry takes GET, POST and PATCH only, not ${others.join(', ')}` });
+    }
+    // The moment a measure counts from is Adminium's on every entry; the number it measures is written through measured entries alone.
+    entries.forEach((other) => {
+      const measured = other.measured;
+      if (measured === undefined || other.table !== entry.table) return;
+      const sends = [...(entry.writable ?? []), ...Object.keys(entry.defaults ?? {}), ...Object.keys(entry.writableValues ?? {})];
+      if (sends.includes(measured.at)) out.push({ path: at('writable'), message: `"${entry.table}.${measured.at}" is the moment Adminium measures "${measured.column}" from: no browser writes it` });
+      if (sends.includes(measured.column) && (entry.measured === undefined || entry.measured.column !== measured.column || entry.measured.at !== measured.at)) {
+        out.push({ path: at('writable'), message: `"${entry.table}.${measured.column}" is measured by the server on another entry: write it here only with the same "measured"` });
+      }
+    });
+    if (entry.holds !== undefined) {
+      const holds = entry.holds;
+      const missing = (table: string, column: string, path: readonly (string | number)[]) => {
+        if (!has(table, column)) out.push({ path: at('holds', ...path), message: `"${table}" has no column "${column}"` });
+      };
+      const dated = (table: string, column: string, path: readonly (string | number)[]) => {
+        const found = index.column(table, column);
+        if (found !== undefined && !['date', 'timestamptz', 'timestamp'].includes(found.type)) out.push({ path: at('holds', ...path), message: `"${table}.${column}" is not a date or a time` });
+      };
+      const conditions = (table: string, where: readonly HoldsCondition[] | undefined, path: readonly (string | number)[]) => {
+        (where ?? []).forEach((condition, w) => {
+          missing(table, condition.column, [...path, w, 'column']);
+          const found = index.column(table, condition.column);
+          if ('notAfter' in condition || 'notBefore' in condition) dated(table, condition.column, [...path, w, 'column']);
+          if ('in' in condition && found !== undefined) {
+            for (const value of condition.in) if (!valueFits(found, value)) out.push({ path: at('holds', ...path, w, 'in'), message: `${JSON.stringify(value)} is not a value of "${table}.${condition.column}"` });
+          }
+          if ('member' in condition && ctx.memberTables !== undefined && !ctx.memberTables.has(condition.member.table)) {
+            out.push({ path: at('holds', ...path, w, 'member', 'table'), message: `"${condition.member.table}" is not a member table of the app's memberships` });
+          }
+        });
+      };
+      if (entry.claim !== undefined) out.push({ path: at('holds'), message: 'the entry a person signs in through holds nothing of its own: gate the entries they read once signed in' });
+      // The person a source names is the one signed in: its column links to the table they sign in through.
+      const identity = entries.find((other) => (other.key ?? CUSTOMER_KEY) === (entry.key ?? CUSTOMER_KEY) && other.claim !== undefined)?.table;
+      const byPerson = (table: string, by: string, path: readonly (string | number)[]) => {
+        const found = index.column(table, by);
+        if (found !== undefined && identity !== undefined && found.references !== identity) out.push({ path: at('holds', ...path), message: `"${table}.${by}" does not link to "${identity}", the table a person signs in through` });
+      };
+      if (holds.membership !== undefined) {
+        const { table, cover } = holds.membership;
+        if (ctx.memberTables !== undefined && !ctx.memberTables.has(table)) out.push({ path: at('holds', 'membership', 'table'), message: `"${table}" is not a member table of the app's memberships` });
+        if (cover !== undefined) {
+          missing(cover.table, cover.plan, ['membership', 'cover', 'plan']);
+          missing(cover.table, cover.column, ['membership', 'cover', 'column']);
+          missing(entry.table, cover.row, ['membership', 'cover', 'row']);
+        }
+      }
+      (holds.rows ?? []).forEach(({ table, by, where, match, after }, r) => {
+        missing(table, by, ['rows', r, 'by']);
+        byPerson(table, by, ['rows', r, 'by']);
+        conditions(table, where, ['rows', r, 'where']);
+        if (match !== undefined) {
+          missing(table, match.column, ['rows', r, 'match', 'column']);
+          missing(entry.table, match.row, ['rows', r, 'match', 'row']);
+          (match.through ?? []).forEach((hop, h) => {
+            missing(hop.table, hop.from, ['rows', r, 'match', 'through', h, 'from']);
+            missing(hop.table, hop.to, ['rows', r, 'match', 'through', h, 'to']);
+            conditions(hop.table, hop.where, ['rows', r, 'match', 'through', h, 'where']);
+          });
+        }
+        if (after !== undefined) {
+          if (match === undefined) out.push({ path: at('holds', 'rows', r, 'after'), message: 'a row opens days after the row that gives it, so the source says what it gives (match)' });
+          missing(table, after.from, ['rows', r, 'after', 'from']);
+          dated(table, after.from, ['rows', r, 'after', 'from']);
+          missing(entry.table, after.days, ['rows', r, 'after', 'days']);
+          const days = index.column(entry.table, after.days);
+          if (days !== undefined && days.type !== 'int') out.push({ path: at('holds', 'rows', r, 'after', 'days'), message: `"${entry.table}.${after.days}" is not a whole number of days (int)` });
+        }
+      });
+      (holds.requires ?? []).forEach((requirement, q) => {
+        missing(requirement.table, requirement.column, ['requires', q, 'column']);
+        missing(requirement.table, requirement.needs, ['requires', q, 'needs']);
+        missing(entry.table, requirement.row, ['requires', q, 'row']);
+        missing(requirement.done.table, requirement.done.by, ['requires', q, 'done', 'by']);
+        byPerson(requirement.done.table, requirement.done.by, ['requires', q, 'done', 'by']);
+        missing(requirement.done.table, requirement.done.column, ['requires', q, 'done', 'column']);
+        conditions(requirement.done.table, requirement.done.where, ['requires', q, 'done', 'where']);
+      });
+      if (holds.via !== undefined) {
+        const via = holds.via;
+        missing(entry.table, via.column, ['via', 'column']);
+        const found = index.column(entry.table, via.column);
+        if (found !== undefined && found.references !== via.table) out.push({ path: at('holds', 'via', 'column'), message: `"${entry.table}.${via.column}" does not link to "${via.table}"` });
+        const gated = entries.filter(
+          (other) => other !== entry && (other.key ?? CUSTOMER_KEY) === (entry.key ?? CUSTOMER_KEY) && other.table === via.table && other.methods.includes('GET') && other.holds !== undefined && (via.entry === undefined || other.name === via.entry),
+        );
+        if (via.entry !== undefined && gated.length === 0) out.push({ path: at('holds', 'via', 'entry'), message: `no entry named "${via.entry}" reads "${via.table}" with holds on this key` });
+        else if (gated.length !== 1) {
+          out.push({ path: at('holds', 'via', 'table'), message: `a row is held through the one entry of the key that reads "${via.table}" with holds, and the key has ${String(gated.length)}${gated.length > 1 ? ': name it (holds.via.entry)' : ''}` });
+        } else if (gated[0]!.holds!.via !== undefined) {
+          // Two steps at most (a report through its post through its course): the entry it is held through is held by rows of its own, or through one that is.
+          const up = viaEntryIndex(entries, entries.indexOf(gated[0]!));
+          if (up !== -1 && entries[up]!.holds?.via !== undefined) out.push({ path: at('holds', 'via', 'table'), message: `"${via.table}" is held through a row that is itself held through another: two steps at most` });
+        }
+      }
+      if (holds.changes === true) {
+        if (!entry.methods.some((method) => method === 'PATCH' || method === 'PUT' || method === 'DELETE')) out.push({ path: at('holds', 'changes'), message: 'changes gates updates and deletes, and this entry makes none' });
+        // An entry that also makes rows names them in writable; Adminium refuses them on a change.
+        for (const column of heldColumns(holds)) {
+          if ((entry.writable ?? []).includes(column) && !entry.methods.includes('POST') && entry.methods.some((method) => method === 'PATCH' || method === 'PUT')) {
+            out.push({ path: at('holds', 'changes'), message: `"${column}" decides what holds the row, so a change never writes it: leave it out of writable` });
+          }
+        }
+      }
+    }
+    if (entry.perPerson !== undefined) {
+      const { hour, day } = entry.perPerson;
+      if (hour === undefined && day === undefined) out.push({ path: at('perPerson'), message: 'perPerson says how many an hour, how many a day, or both' });
+      if (hour !== undefined && day !== undefined && hour > day) out.push({ path: at('perPerson', 'hour'), message: `${String(hour)} an hour is never reached with ${String(day)} a day` });
+      if (!creates) out.push({ path: at('perPerson'), message: 'perPerson limits a create (POST)' });
+      if (entry.methods.includes('BATCH')) out.push({ path: at('perPerson'), message: 'perPerson counts creates one at a time: leave BATCH out' });
+      if (entry.enrol !== undefined || entry.book !== undefined) out.push({ path: at('perPerson'), message: 'an enrolment or a booking has its own limits: perPerson counts plain creates' });
+      if (entry.claim !== undefined || (entry.claimedBy === undefined && entry.visibleWith === undefined && entry.holds === undefined && entry.level === undefined)) {
+        out.push({ path: at('perPerson'), message: 'perPerson counts what one signed-in person makes, and nobody signs in to use this entry: anonymous limits a stranger' });
+      }
+    }
     if (entry.anonymous !== undefined) {
       const caps = entry.anonymous;
       if (!creates) out.push({ path: at('anonymous'), message: 'anonymous limits a create' });
@@ -2268,6 +2962,7 @@ export function publicAccessIssues(entries: readonly PublicAccess[], ctx: Public
       out.push(...uploadIssues(ctx.index, entry.table, entry.uploads, entry.writable ?? [], at('uploads')));
     }
     if (entry.assets !== undefined) out.push(...assetIssues(entry, entry.assets, entries, ctx, at));
+    if (entry.media !== undefined) out.push(...mediaIssues(entry, entry.media, entries, ctx, at));
   });
   out.push(...treeIssues(entries, ctx, identities, shareCodes));
   out.push(...personIssues(entries, ctx, identities));
@@ -2401,7 +3096,15 @@ function unlockIssues(
   return out;
 }
 
-/** Pictures every visitor may see: image columns the entry shows, which no browser writes. */
+/** The kinds of file a picture is (`PICTURE_FILE_KINDS` in `schema.ts`, which imports this file). */
+const PICTURE_KINDS: readonly string[] = ['png', 'jpeg', 'webp', 'gif'];
+
+/** Whether an entry's pictures are signed-in people's: rows read at `verified`, whose they are said by a claim, a parent or what is held. */
+export function isMemberPictures(entry: { level?: unknown; claimedBy?: unknown; visibleWith?: unknown; holds?: unknown }): boolean {
+  return entry.level === 'verified' && (entry.claimedBy !== undefined || entry.visibleWith !== undefined || entry.holds !== undefined);
+}
+
+/** Pictures every visitor may see, or signed-in people: picture columns the entry shows, which no browser writes through it. */
 function pictureIssues(
   entry: PublicAccess,
   pictures: readonly string[],
@@ -2413,13 +3116,16 @@ function pictureIssues(
   if (entry.methods.length !== 1 || entry.methods[0] !== 'GET' || entry.kind === 'availability') {
     out.push({ path: at('pictures'), message: 'pictures are shown through an entry that only reads rows' });
   }
-  if (entry.claim !== undefined || entry.claimedBy !== undefined || entry.visibleWith !== undefined) {
-    out.push({ path: at('pictures'), message: "pictures are for every visitor; a signed-in person's own files are `files`" });
+  // Read by signed-in people at `verified`: their pictures, by links bound to the reader.
+  const members = isMemberPictures(entry);
+  if (!members && (entry.claim !== undefined || entry.claimedBy !== undefined || entry.visibleWith !== undefined)) {
+    out.push({ path: at('pictures'), message: "pictures are for every visitor, or for signed-in people on an entry read at level \"verified\" (claimedBy, visibleWith or holds); a person's own files are `files`" });
   }
+  if (members && entry.claimedBy?.optional === true) out.push({ path: at('claimedBy', 'optional'), message: 'pictures of signed-in people are of rows somebody signs in to read' });
   // A picture is fetched by an <img>, which carries no session: rows only a code opens are no rows it can show.
   if (entry.unlockBy !== undefined) out.push({ path: at('pictures'), message: 'pictures are for every visitor; rows a code unlocks are read only by whoever gave the code' });
   // Nor rows read by a session's holder alone (an entry with a level and no claim of its own).
-  if (entry.level !== undefined && entry.claim === undefined && entry.claimedBy === undefined && entry.visibleWith === undefined) {
+  if (!members && entry.level !== undefined && entry.claim === undefined && entry.claimedBy === undefined && entry.visibleWith === undefined) {
     out.push({ path: at('pictures'), message: "pictures are for every visitor; rows read by a signed-in session alone are no picture an <img> can show" });
   }
   if ((entry.key ?? CUSTOMER_KEY) !== CUSTOMER_KEY) out.push({ path: at('key'), message: "pictures are served through the app's customer key" });
@@ -2427,14 +3133,16 @@ function pictureIssues(
   const shareCodes = shareCodeColumns(entries, entry.table, ctx.index);
   for (const ref of pictures) {
     const found = ctx.index.column(entry.table, ref) as
-      | (ColumnShape & { semantic?: string; rules?: { code?: unknown; secret?: boolean; personal?: boolean } })
+      | (ColumnShape & { semantic?: string; rules?: { code?: unknown; secret?: boolean; personal?: boolean; file?: { accept?: readonly string[] } } })
       | undefined;
     if (found === undefined) {
       out.push({ path: at('pictures'), message: `"${entry.table}" has no column "${ref}"` });
       continue;
     }
-    if (found.type !== 'text' || found.semantic !== 'image') {
-      out.push({ path: at('pictures'), message: `"${entry.table}.${ref}" is not an image column: text with semantic "image"` });
+    const accept = found.rules?.file?.accept ?? [];
+    const list = members && found.type === 'json' && accept.length > 0 && accept.every((kind) => PICTURE_KINDS.includes(kind));
+    if (!list && (found.type !== 'text' || found.semantic !== 'image')) {
+      out.push({ path: at('pictures'), message: `"${entry.table}.${ref}" is not an image column: text with semantic "image"${members ? `, or json with a file rule that takes only ${PICTURE_KINDS.join(', ')}` : ''}` });
     }
     if (writes.has(ref)) out.push({ path: at('pictures'), message: `"${ref}" is a picture anyone sees, so a browser never writes it` });
     if (entry.select !== undefined && !entry.select.includes(ref)) out.push({ path: at('pictures'), message: `"${ref}" is not one of the columns the entry shows` });
@@ -2504,6 +3212,55 @@ function assetIssues(
   return out;
 }
 
+/**
+ * Media a page plays by a signed link (`media`): shown file columns that no
+ * browser writes. On an entry a person signs in to, the link is theirs. On an
+ * open read (no claim, no code, no session-only rows, the customer key), it
+ * is anyone's, so the columns are held to what anyone may see: nothing kept
+ * from readers, nothing personal, no guest's private upload.
+ */
+function mediaIssues(
+  entry: PublicAccess,
+  media: readonly string[],
+  entries: readonly PublicAccess[],
+  ctx: PublicAccessContext,
+  at: (...rest: (string | number)[]) => (string | number)[],
+): ReferenceIssue[] {
+  const out: ReferenceIssue[] = [];
+  const gated = entry.claim !== undefined || entry.claimedBy !== undefined || entry.visibleWith !== undefined || entry.holds !== undefined;
+  if (!gated) {
+    if (entry.methods.length !== 1 || entry.methods[0] !== 'GET' || entry.kind === 'availability') {
+      out.push({ path: at('media'), message: 'media anyone may play is served through an entry that only reads rows; a signed-in person\'s media needs a claim' });
+    }
+    if (entry.unlockBy !== undefined) out.push({ path: at('media'), message: 'media anyone may play is never on rows a code unlocks' });
+    if (entry.level !== undefined) out.push({ path: at('media'), message: 'media anyone may play is never on rows read by a signed-in session alone; give the entry a claim' });
+    if ((entry.key ?? CUSTOMER_KEY) !== CUSTOMER_KEY) out.push({ path: at('key'), message: "media anyone may play is served through the app's customer key" });
+  }
+  const writes = new Set([...(entry.writable ?? []), ...Object.keys(entry.defaults ?? {})]);
+  const shareCodes = shareCodeColumns(entries, entry.table, ctx.index);
+  const guests = guestUploadColumns(entries, entry.table);
+  if (new Set(media).size !== media.length) out.push({ path: at('media'), message: 'a media column is named twice' });
+  for (const ref of media) {
+    const found = ctx.index.column(entry.table, ref) as
+      | (ColumnShape & { rules?: { code?: unknown; secret?: boolean; personal?: boolean; file?: { accept?: readonly string[] } } })
+      | undefined;
+    if (found === undefined) {
+      out.push({ path: at('media'), message: `"${entry.table}" has no column "${ref}"` });
+      continue;
+    }
+    if (found.type !== 'text' || found.rules?.file === undefined) out.push({ path: at('media'), message: `"${entry.table}.${ref}" holds no file: a text column with a file rule (rules.file)` });
+    if (writes.has(ref)) out.push({ path: at('media'), message: `"${ref}" is played by a link the server hands out, so a browser never writes it` });
+    if (entry.select !== undefined && !entry.select.includes(ref)) out.push({ path: at('media'), message: `"${ref}" is not one of the columns the entry shows` });
+    if (gated) continue;
+    if (found.rules?.secret === true || found.rules?.code !== undefined || shareCodes.includes(ref)) {
+      out.push({ path: at('media'), message: `"${entry.table}.${ref}" is kept from readers, so it is no media anyone may play` });
+    }
+    if (found.rules?.personal === true) out.push({ path: at('media'), message: `"${entry.table}.${ref}" is personal data, so it is no media anyone may play` });
+    if (guests.has(ref)) out.push({ path: at('media'), message: `guests upload into "${entry.table}.${ref}", and a guest's file is kept private, so it is no media anyone may play` });
+  }
+  return out;
+}
+
 /** The columns of `table` any entry lets a guest upload into, on the entry itself or on a level of its child rows. */
 function guestUploadColumns(entries: readonly PublicAccess[], table: string): Set<string> {
   const out = new Set<string>();
@@ -2549,6 +3306,39 @@ function readsRows(entry: PublicAccess): boolean {
   return entry.methods.includes('GET') && entry.kind !== 'availability';
 }
 
+/** The fields the parent lookups read of an entry. */
+type ParentShape = Pick<PublicAccess, 'table' | 'key' | 'name' | 'methods' | 'kind' | 'visibleWith' | 'holds'>;
+
+/**
+ * The entry a child's `visibleWith` reads through: the one it names (`entry`), else the first entry of its table on
+ * its key that reads rows (the install check refuses a second one unnamed). -1 when there is none.
+ */
+export function parentEntryIndex(entries: readonly ParentShape[], index: number): number {
+  const entry = entries[index];
+  const v = entry?.visibleWith;
+  if (entry === undefined || v === undefined) return -1;
+  const key = entry.key ?? CUSTOMER_KEY;
+  return entries.findIndex(
+    (other, i) =>
+      i !== index && other.table === v.table && (other.key ?? CUSTOMER_KEY) === key && other.methods.includes('GET') && other.kind !== 'availability' && (v.entry === undefined || other.name === v.entry),
+  );
+}
+
+/**
+ * The gated read a row held `via` another is held through: the entry it names (`holds.via.entry`), else the one
+ * entry of that table on its key that reads with holds. -1 when there is none, or more than one unnamed.
+ */
+export function viaEntryIndex(entries: readonly ParentShape[], index: number): number {
+  const entry = entries[index];
+  const via = entry?.holds?.via;
+  if (entry === undefined || via === undefined) return -1;
+  const key = entry.key ?? CUSTOMER_KEY;
+  const found = entries.flatMap((other, i) =>
+    i !== index && other.table === via.table && (other.key ?? CUSTOMER_KEY) === key && other.methods.includes('GET') && other.holds !== undefined && (via.entry === undefined || other.name === via.entry) ? [i] : [],
+  );
+  return found.length === 1 ? found[0]! : -1;
+}
+
 /**
  * The identity entry an entry's person is claimed through: its own claim,
  * its key's identity for a claimed entry, or — for one visible with a parent —
@@ -2565,10 +3355,27 @@ function rootIdentity(
   if (entry.claim !== undefined) return entry;
   if (entry.claimedBy !== undefined) return identities.get(key)?.entry;
   if (entry.visibleWith === undefined || seen.has(index)) return undefined;
-  const parent = entries.findIndex(
-    (other, i) => i !== index && other.table === entry.visibleWith!.table && (other.key ?? CUSTOMER_KEY) === key && readsRows(other),
-  );
-  return parent === -1 ? undefined : rootIdentity(entries, parent, identities, new Set([...seen, index]));
+  const parent = parentEntryIndex(entries, index);
+  if (parent === -1) return undefined;
+  // A parent open only to holders, asked for it: its reader is whoever signs in on the key.
+  if (entry.visibleWith.holds === true && entries[parent]!.holds !== undefined && entries[parent]!.claimedBy === undefined && entries[parent]!.visibleWith === undefined) return identities.get(key)?.entry;
+  return rootIdentity(entries, parent, identities, new Set([...seen, index]));
+}
+
+/**
+ * Whether an entry is a child of a list anyone reads (plan 92 LA24; word `publicAccess.visibleWith.open`): it is
+ * `visibleWith` a parent, and the chain of parents ends on an entry that asks nothing of the reader (no claim, no
+ * session, no holding, no code). Its rows are read by anyone, only where the parent's own filters keep the parent row
+ * (a published course's modules and lessons; a draft's none).
+ */
+export function openChild(entries: readonly PublicAccess[], index: number, seen: ReadonlySet<number> = new Set()): boolean {
+  const entry = entries[index]!;
+  if (entry.visibleWith === undefined || seen.has(index)) return false;
+  const parent = parentEntryIndex(entries, index);
+  if (parent === -1) return false;
+  const up = entries[parent]!;
+  if (up.visibleWith !== undefined) return openChild(entries, parent, new Set([...seen, index]));
+  return up.claim === undefined && up.claimedBy === undefined && up.level === undefined && up.holds === undefined && up.unlockBy === undefined && (up.kind === undefined || up.kind === 'records');
 }
 
 /** How many `visibleWith` steps an entry is from a claimed entry (a loop counts as too many). */
@@ -2576,10 +3383,7 @@ function hops(entries: readonly PublicAccess[], index: number, seen: ReadonlySet
   const entry = entries[index]!;
   if (entry.visibleWith === undefined) return 0;
   if (seen.has(index)) return Number.POSITIVE_INFINITY;
-  const key = entry.key ?? CUSTOMER_KEY;
-  const parent = entries.findIndex(
-    (other, i) => i !== index && other.table === entry.visibleWith!.table && (other.key ?? CUSTOMER_KEY) === key && readsRows(other),
-  );
+  const parent = parentEntryIndex(entries, index);
   return parent === -1 ? 1 : 1 + hops(entries, parent, new Set([...seen, index]));
 }
 
@@ -3179,6 +3983,13 @@ function personIssues(
         else if (stamp.type !== 'timestamptz' || stamp.nullable !== true) out.push({ path: here('stamp'), message: `"${entry.table}.${entry.forget.stamp}" is not a nullable timestamptz` });
         if (entry.forget.columns.includes(entry.forget.stamp)) out.push({ path: here('stamp'), message: 'the time a person was forgotten is kept, not emptied' });
       }
+    }
+
+    if (entry.download !== undefined) {
+      // As "delete my details": only a person who proved their address downloads what is kept under it.
+      const claim = entry.claim;
+      const verifies = claim !== undefined && 'email' in claim && claim.email !== undefined && (claimKind(claim) === 'link' || ('verify' in claim && claim.verify === 'email-code'));
+      if (!verifies) out.push({ path: at('download'), message: 'a person downloads their data on the identity they sign in with by email' });
     }
 
     if (entry.newLink !== undefined) {

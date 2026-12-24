@@ -115,6 +115,17 @@
  *
  * Every other way counts as it did: a staff column, another listing, the
  * rows nobody owns.
+ *
+ * `listedWhile` keeps a listing, but counts only its rows that also hold a
+ * value (plan 92, LA5): a teacher listed on a course reads its marks, and
+ * changes them only where their listing says they grade —
+ *
+ * ```json
+ * "rows": { "update": { "reach": "own", "listedWhile": { "table": "course_staff", "column": "grades", "in": [true] } } }
+ * ```
+ *
+ * The listing is a `through` way of the table or of a row it hangs off, as
+ * for `notThrough`; its own `while` holds as well.
  */
 import { z } from 'zod';
 
@@ -125,6 +136,13 @@ export const ROW_REACHES = ['own', 'team', 'all'] as const;
 
 /** The most listings one reach's `notThrough` names. */
 export const NOT_THROUGH_MAX = 4;
+
+/** A listing a reach counts only while one of its rows holds a value, or a column empty (or not): `listedWhile`. */
+export const listedWhileSchema = z.union([
+  z.object({ table: refSchema, column: refSchema, in: z.array(scalarSchema).min(1).max(32) }).strict(),
+  z.object({ table: refSchema, column: refSchema, isNull: z.boolean() }).strict(),
+]);
+export type ListedWhile = z.infer<typeof listedWhileSchema>;
 
 /**
  * A person a row names: a staff column of the row (`rep_id`), or
@@ -149,6 +167,14 @@ export function personPathIssue<C extends ColumnShape>(index: TableIndex<C>, tab
   if (far === undefined) return `"${own.references}" has no column "${second}"`;
   return staff(far) ? null : `"${own.references}.${second}" does not hold a staff member (rules.staff)`;
 }
+
+/**
+ * The app's rows a reach on an add-on's table goes through (`host`): a link of
+ * one of the app's tables to this add-on table, or (`via`) to the add-on
+ * table one of this table's own columns links to.
+ */
+export const hostReachSchema = z.object({ table: refSchema, column: refSchema, via: refSchema.optional() }).strict();
+export type HostReach = z.infer<typeof hostReachSchema>;
 
 export const rowReachSchema = z
   .object({
@@ -179,21 +205,48 @@ export const rowReachSchema = z
      * reads it and changes nothing of it; whoever covers for its owner changes it as before.
      */
     notThrough: z.union([refSchema, z.array(refSchema).min(1).max(NOT_THROUGH_MAX)]).optional(),
+    /**
+     * On a table of an add-on (plan 92, LA18): the rows the app's own rows link to, of those the person reaches. `table`
+     * is one of the app's tables, `column` its link to this table (`rules.addOnLink`), or to the add-on table this one's
+     * `via` column links to; `reach` is then judged on the app's rows: a teacher reaches the quizzes of the assignments
+     * of their own courses (`own`), and their answers. Nothing else of the reach goes beside it.
+     */
+    host: hostReachSchema.optional(),
+    /**
+     * Listings that count for this reach only while their row holds a value (plan 92, LA5): a teacher listed on a
+     * course changes its marks only where the listing says they grade. Each names the table of a `through` way of the
+     * table, or of a row it hangs off, as `notThrough` does; the way's own `while` holds as well.
+     */
+    listedWhile: z.union([listedWhileSchema, z.array(listedWhileSchema).min(1).max(NOT_THROUGH_MAX)]).optional(),
   })
   .strict()
+  .refine(
+    (reach) =>
+      reach.host === undefined ||
+      (reach.unowned === undefined && reach.while === undefined && reach.by === undefined && reach.notBy === undefined && reach.via === undefined && reach.notThrough === undefined && reach.listedWhile === undefined),
+    { message: 'a reach through the app\'s rows (`host`) is judged on those rows alone: leave the rest out' },
+  )
   .refine((reach) => reach.via === undefined || reach.by !== undefined, { message: '`via` names the parent whose `by` column judges the row: say `by` too' })
   .refine((reach) => reach.via === undefined || reach.unowned === undefined, { message: 'a reach judged by the parent\'s person takes no `unowned`: a row whose parent names nobody is nobody\'s to reach' })
   .refine((reach) => reach.reach !== 'all' || reach.by === undefined, { message: '`by` narrows the person\'s own rows or their team\'s: with every row, say `while`' })
-  .refine((reach) => reach.reach !== 'all' || reach.while !== undefined || reach.notBy !== undefined, { message: 'a reach of every row is no limit: leave the action out, or say `while` or `notBy`' })
+  .refine((reach) => reach.reach !== 'all' || reach.while !== undefined || reach.notBy !== undefined || reach.host !== undefined, { message: 'a reach of every row is no limit: leave the action out, or say `while` or `notBy`' })
   .refine((reach) => reach.reach !== 'all' || reach.unowned === undefined, { message: 'every row includes the rows nobody owns' })
   .refine((reach) => reach.reach !== 'all' || reach.notThrough === undefined, { message: '`notThrough` takes a listing out of the person\'s own rows or their team\'s: every row is reached by no listing' })
-  .refine((reach) => reach.via === undefined || reach.notThrough === undefined, { message: 'a reach judged by the parent\'s person (`via`) counts no listing already: leave `notThrough` out' });
+  .refine((reach) => reach.via === undefined || reach.notThrough === undefined, { message: 'a reach judged by the parent\'s person (`via`) counts no listing already: leave `notThrough` out' })
+  .refine((reach) => reach.reach !== 'all' || reach.listedWhile === undefined, { message: '`listedWhile` narrows a listing of the person\'s own rows or their team\'s: every row is reached by no listing' })
+  .refine((reach) => reach.via === undefined || reach.listedWhile === undefined, { message: 'a reach judged by the parent\'s person (`via`) counts no listing already: leave `listedWhile` out' });
 export type RowReach = z.infer<typeof rowReachSchema>;
 
 /** The listings a reach's `notThrough` names, as a list, however it was written. */
 export function notThroughList(reach: { notThrough?: string | readonly string[] | undefined }): readonly string[] {
   const written = reach.notThrough;
   return written === undefined ? [] : typeof written === 'string' ? [written] : written;
+}
+
+/** The listings a reach's `listedWhile` narrows, as a list, however it was written. */
+export function listedWhileList(reach: { listedWhile?: ListedWhile | readonly ListedWhile[] | undefined }): readonly ListedWhile[] {
+  const written = reach.listedWhile;
+  return written === undefined ? [] : Array.isArray(written) ? written : [written as ListedWhile];
 }
 
 /** The actions a row limit narrows. A create makes a new row: it is held by the links and people it names. */
@@ -241,18 +294,55 @@ export type ListingWhile = z.infer<typeof listingWhileSchema>;
  *    and `while` a column of the listing it counts only while it holds one of
  *    some values, or while it is empty or not (`isNull`): a member row whose
  *    `ended_at` is set lists nobody;
+ *    `near` counts it around the day of a moment the listing holds (`{ "column":
+ *    "starts_at", "daysBefore": 1, "daysAfter": 0 }`: from the day before a
+ *    class to its last minute), on the business's own calendar, whatever the
+ *    time of the class.
+ *    In place of `user`, `via`: a link of the listing, and the people of the
+ *    row it points at are the people of this row while the listing counts —
+ *    a person is a teacher's while they hold a place in a class of the
+ *    teacher's (`class_members`, `via: "class_id"`). From Adminium 0.4.0-rc.19;
  *  - `via`: whoever belongs to the row this link points at (a quote's deal).
  *
  * A `column` way marked `identity` says the column is WHO THE ROW IS ABOUT, not
  * who looks after it: a leaver's leave days stay theirs, so a hand-over neither
  * counts nor moves it. It holds the person directly and is never set by a writer.
  */
+/** A listing counted only around the day of a moment it holds: from so many days before that day to so many after it. */
+const listingNearSchema = z.object({ column: refSchema, daysBefore: z.number().int().min(0).max(31), daysAfter: z.number().int().min(0).max(31) }).strict();
+
+/**
+ * `standIn`, on a way whose `column` links to a person's row (a class's teacher): who may put ANOTHER person there. A
+ * holder of one of `roles` who is listed at the row's `place` by one of the table's own listings (the front desk of the
+ * location), and only a person `among` lists at that place (somebody who teaches there). The person themself still
+ * neither gives the row away nor takes one: whoever reaches the row by being in that column is not listed at its place.
+ */
+const standInSchema = z
+  .object({
+    roles: z.array(z.string().regex(/^[a-z][a-z0-9-]*$/, 'a role key')).min(1).max(8),
+    place: refSchema,
+    among: z.object({ table: refSchema, link: refSchema, place: refSchema }).strict(),
+  })
+  .strict();
+export type StandIn = z.infer<typeof standInSchema>;
+
 export const belongsWaySchema = z.union([
-  z.object({ column: refSchema, person: refSchema.optional(), set: z.enum(STAFF_SET_RULES).optional(), identity: z.literal(true).optional() }).strict(),
+  z.object({ column: refSchema, person: refSchema.optional(), set: z.enum(STAFF_SET_RULES).optional(), identity: z.literal(true).optional(), standIn: standInSchema.optional() }).strict(),
   z
     .object({
       through: z
-        .object({ table: refSchema, link: refSchema, on: refSchema.optional(), user: refSchema, person: refSchema.optional(), from: refSchema.optional(), to: refSchema.optional(), while: listingWhileSchema.optional() })
+        .object({
+          table: refSchema,
+          link: refSchema,
+          on: refSchema.optional(),
+          user: refSchema.optional(),
+          person: refSchema.optional(),
+          via: refSchema.optional(),
+          from: refSchema.optional(),
+          to: refSchema.optional(),
+          near: listingNearSchema.optional(),
+          while: listingWhileSchema.optional(),
+        })
         .strict(),
     })
     .strict(),
@@ -302,9 +392,61 @@ export interface RoleShape {
 }
 
 /** The grants a role ends up with: its own and the ones of the role it clones. */
-function grantsOf(role: RoleShape, roles: readonly RoleShape[]): Set<string> {
+export function grantsOf(role: RoleShape, roles: readonly RoleShape[]): Set<string> {
   const from = role.cloneFrom === undefined ? undefined : roles.find((other) => other.key === role.cloneFrom);
   return new Set([...(from?.permissions ?? []), ...(role.permissions ?? [])]);
+}
+
+/**
+ * Whether a role may itself write a listing's column to a value that counts
+ * (`listedWhile`): by a change of a row of the listing table, or a new row.
+ * A limit that keeps the column out, or its values off every counted value,
+ * says no. `counted` null: any value counts (an "is empty" test).
+ */
+function writesListingColumn(role: RoleShape, roles: readonly RoleShape[], grants: ReadonlySet<string>, table: string, column: string, counted: readonly unknown[] | null): boolean {
+  const limit = role.limits?.[table] ?? (role.cloneFrom === undefined ? undefined : roles.find((other) => other.key === role.cloneFrom)?.limits?.[table]);
+  const reaches = (columns: readonly string[] | undefined, values: Readonly<Record<string, readonly unknown[]>> | undefined): boolean => {
+    if (columns !== undefined && !columns.includes(column)) return false;
+    const allowed = values?.[column];
+    return allowed === undefined || counted === null || counted.some((value) => allowed.includes(value));
+  };
+  return (grants.has(`table:@${table}:update`) && reaches(limit?.writable, limit?.writableValues)) || (grants.has(`table:@${table}:create`) && reaches(limit?.creatable, limit?.creatableValues));
+}
+
+/** A table's state machine, as far as {@link opensListing} reads it. */
+export interface ListingStates {
+  column: string;
+  moves: Readonly<Record<string, readonly (string | { to: string; roles?: readonly string[] | undefined })[]>>;
+}
+
+/**
+ * Whether a role may change a row of a listing that does not count into one
+ * that does (a cancelled booking set back to booked), and by which value. Says
+ * nothing of a role whose changes cannot do that: the column or its values are
+ * kept out, the update reaches only rows that count already, or the table's
+ * states list no such move, or not for this role.
+ */
+export function opensListing(role: RoleShape, roles: readonly RoleShape[], table: string, when: ListingWhile, states: ListingStates | undefined): string | null {
+  if (!grantsOf(role, roles).has(`table:@${table}:update`)) return null;
+  const limit = role.limits?.[table] ?? (role.cloneFrom === undefined ? undefined : roles.find((other) => other.key === role.cloneFrom)?.limits?.[table]);
+  if (limit?.writable !== undefined && !limit.writable.includes(when.column)) return null;
+  const values = limit?.writableValues?.[when.column];
+  if (!('in' in when)) return when.isNull ? (values === undefined ? 'empty' : null) : 'a value';
+  const counts = (value: unknown): boolean => (when.in as readonly unknown[]).includes(value);
+  const from = limit?.writableFrom?.[when.column];
+  if (from !== undefined && from.every(counts)) return null;
+  for (const to of when.in) {
+    if (values !== undefined && !(values as readonly unknown[]).includes(to)) continue;
+    if (states?.column !== when.column) return String(to);
+    const moved = Object.entries(states.moves).some(
+      ([state, moves]) =>
+        !counts(state) &&
+        (from === undefined || (from as readonly unknown[]).includes(state)) &&
+        moves.some((move) => (typeof move === 'string' ? move === to : move.to === to && (move.roles === undefined || move.roles.includes(role.key)))),
+    );
+    if (moved) return String(to);
+  }
+  return null;
 }
 
 /** Every `limits` problem across the app's roles. */
@@ -386,6 +528,7 @@ export function roleLimitIssues<C extends ColumnShape>(roles: readonly RoleShape
         reachList(written).forEach((reach, n) => {
           // Where one reach of several is written: its place in the list.
           const where = (...rest: string[]) => at('rows', action, ...(several ? [n] : []), ...rest);
+          if (reach.host !== undefined) out.push({ path: where('host'), message: 'a reach through the app\'s own rows ("host") is for a table of an add-on (roles[].tables)' });
           const key = JSON.stringify(reach);
           if (seen.has(key)) out.push({ path: where(), message: 'this reach is written twice' });
           seen.add(key);
@@ -427,6 +570,28 @@ export function roleLimitIssues<C extends ColumnShape>(roles: readonly RoleShape
             const issue = personPathIssue(index, ref, reach.notBy);
             if (issue !== null) out.push({ path: where('notBy'), message: `${issue}: \`notBy\` names the person who may not change the row` });
           }
+          if (reach.listedWhile !== undefined) {
+            // A listing counted only while its row holds a value: a table of a `through` way, with that column.
+            const listings = rowTables?.ways === undefined ? null : listingsOf(ref, index, rowTables.ways);
+            const named = listedWhileList(reach);
+            named.forEach((one, l) => {
+              const at = Array.isArray(reach.listedWhile) ? [...where('listedWhile'), l] : where('listedWhile');
+              if (named.findIndex((other) => other.table === one.table) !== l) out.push({ path: at, message: `"${one.table}" is named twice` });
+              else if (listings !== null && !listings.has(one.table)) {
+                out.push({ path: [...at, 'table'], message: `"${one.table}" is no listing "${ref}" is read through: name the table of a "through" way of "${ref}", or of a row it hangs off ("via")` });
+              } else {
+                const found = index.column(one.table, one.column);
+                if (found === undefined) out.push({ path: [...at, 'column'], message: `"${one.table}" has no column "${one.column}"` });
+                else if ('in' in one) {
+                  for (const value of one.in) if (!valueFits(found, value)) out.push({ path: [...at, 'in'], message: `${JSON.stringify(value)} is not a value of "${one.table}.${one.column}"` });
+                } else if (one.isNull && found.nullable !== true) out.push({ path: [...at, 'isNull'], message: `"${one.table}.${one.column}" is never empty` });
+                // A reach the role could widen by its own write is no limit: a teacher who may tick their own listing's "grades" grades every course they list on.
+                if (found !== undefined && writesListingColumn(role, roles, grants, one.table, one.column, 'in' in one ? one.in : null)) {
+                  out.push({ path: [...at, 'column'], message: `the role may write "${one.table}.${one.column}" itself, so it would widen its own reach: keep the column out of its "writable" and "creatable" on "${one.table}", or its values off the ones counted` });
+                }
+              }
+            });
+          }
           if (reach.notThrough !== undefined) {
             // A change the listed person may not make; they still read the row, by the listing, as before.
             if (action === 'read') out.push({ path: where('notThrough'), message: '`notThrough` holds a change (update or delete): a person listed on a row still reads it' });
@@ -450,7 +615,7 @@ export function roleLimitIssues<C extends ColumnShape>(roles: readonly RoleShape
         if (!grants.has(`table:@${ref}:${action}`)) continue;
         const written = limit?.rows?.[action];
         const reach = Array.isArray(written) ? (written.length === 1 ? written[0] : undefined) : written;
-        if (reach === undefined || reach.reach !== 'own' || reach.unowned !== undefined || reach.while !== undefined || reach.by !== undefined || reach.notBy !== undefined || reach.via !== undefined || reach.notThrough !== undefined) {
+        if (reach === undefined || reach.reach !== 'own' || reach.unowned !== undefined || reach.while !== undefined || reach.by !== undefined || reach.notBy !== undefined || reach.via !== undefined || reach.notThrough !== undefined || reach.listedWhile !== undefined) {
           out.push({ path: ['roles', r, 'limits', ref, 'rows', action], message: `"${ref}" is private: the role's ${action} reaches the person's own rows only ({ "reach": "own" })` });
         }
       }
@@ -465,22 +630,31 @@ export function roleLimitIssues<C extends ColumnShape>(roles: readonly RoleShape
 /**
  * The listings a table's rows are read through: the table of each of its
  * `through` ways, and of the rows it hangs off (`via`), as far up as a row is
- * followed ({@link BELONGS_VIA_MAX_STEPS} links).
+ * followed ({@link BELONGS_VIA_MAX_STEPS} links), and of the rows a listing's
+ * own link points at (`through.via`, once on a path).
  */
 export function listingsOf<C extends ColumnShape>(ref: string, index: TableIndex<C>, ways: (ref: string) => readonly BelongsWay[]): Set<string> {
   const out = new Set<string>();
-  const walk = (table: string, steps: number, seen: ReadonlySet<string>): void => {
+  const walk = (table: string, steps: number, seen: ReadonlySet<string>, listed: boolean): void => {
     for (const way of ways(table)) {
-      if ('through' in way) out.add(way.through.table);
-      else if ('via' in way && steps < BELONGS_VIA_MAX_STEPS) {
+      if ('through' in way) {
+        out.add(way.through.table);
+        // A listing's own link: the rows it points at are read through too, a hop that takes no step (once a path).
+        const via = way.through.via;
+        if (via === undefined || listed) continue;
+        const link = index.column(way.through.table, via);
+        const parent = link?.type === 'fk' ? link.references : undefined;
+        if (parent === undefined || seen.has(parent)) continue;
+        walk(parent, steps, new Set([...seen, table]), true);
+      } else if ('via' in way && steps < BELONGS_VIA_MAX_STEPS) {
         const link = index.column(table, way.via);
         const parent = link?.type === 'fk' ? link.references : undefined;
         if (parent === undefined || seen.has(parent)) continue;
-        walk(parent, steps + 1, new Set([...seen, table]));
+        walk(parent, steps + 1, new Set([...seen, table]), listed);
       }
     }
   };
-  walk(ref, 0, new Set([ref]));
+  walk(ref, 0, new Set([ref]), false);
   return out;
 }
 
@@ -514,7 +688,7 @@ export function rowTablesOf(tables: readonly BelongsTableShape[]): RowTables {
  * people belong to directly, and a private table that is reached any way but
  * by its own staff columns.
  */
-export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTableShape[], index: TableIndex<C>, isStaff: (table: string, column: string) => boolean): ReferenceIssue[] {
+export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTableShape[], index: TableIndex<C>, isStaff: (table: string, column: string) => boolean, roles: readonly RoleShape[] = []): ReferenceIssue[] {
   const out: ReferenceIssue[] = [];
   const byRef = new Map(tables.map((table) => [table.ref, table]));
   // A listing counts by the day: a time of day would make "today" a question of whose clock.
@@ -542,6 +716,25 @@ export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTab
     const found = index.column(table, via);
     return found?.type === 'fk' ? found.references : undefined;
   };
+  /**
+   * Followed until a table people belong to directly, within the steps a read can afford: a `via` takes a step, a
+   * listing's own link (`through.via`) none, but a path crosses one such link at most.
+   */
+  const reaches = (ref: string, steps: number, seen: ReadonlySet<string>, listed: boolean): 'ok' | 'none' | 'far' | 'loop' => {
+    const ways = byRef.get(ref)?.belongs;
+    if (ways === undefined) return 'none';
+    if (seen.has(ref)) return 'loop';
+    let worst: 'ok' | 'none' | 'far' | 'loop' = 'ok';
+    for (const other of ways) {
+      const hop = 'via' in other ? { next: parentOf(ref, other.via), steps: steps + 1, listed } : 'through' in other && other.through.via !== undefined ? { next: parentOf(other.through.table, other.through.via), steps, listed: true } : null;
+      if (hop === null) continue;
+      if ('via' in other ? steps >= BELONGS_VIA_MAX_STEPS : listed) return 'far';
+      if (hop.next === undefined) continue;
+      const answer = reaches(hop.next, hop.steps, new Set([...seen, ref]), hop.listed);
+      if (answer !== 'ok') worst = answer;
+    }
+    return worst;
+  };
   // A calendar's busy times, kept by Adminium for a booking rule: their rows are nobody's to read, so they name no one.
   const keptBusy = new Set(
     tables.flatMap((table) => ((table as { booking?: { busy?: readonly { table: string; engine?: unknown }[] } }).booking?.busy ?? []).filter((source) => source.engine !== undefined).map((source) => source.table)),
@@ -556,6 +749,7 @@ export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTab
         if (table.private === true && way.person !== undefined) out.push({ path: [...at, 'person'], message: 'a private table is reached by its own staff columns only' });
         if (way.identity === true && way.person !== undefined) out.push({ path: [...at, 'identity'], message: 'an identity column holds the person itself: not a link to a row that names them' });
         if (way.identity === true && way.set !== undefined) out.push({ path: [...at, 'identity'], message: 'an identity column says who the row is about, so no writer picks it: remove "set"' });
+        if (way.standIn !== undefined) out.push(...standInIssues(table, way, way.standIn, index, roles, [...at, 'standIn']));
         return;
       }
       if (table.private === true) {
@@ -578,13 +772,36 @@ export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTab
         if (link !== undefined && on !== undefined && through.on === undefined && !(link.type === 'fk' && link.references === table.ref)) {
           out.push({ path: [...at, 'through', 'link'], message: `"${through.table}.${through.link}" is not a link to "${table.ref}": name the column of "${table.ref}" it matches (on)` });
         }
-        person(through.table, through.user, through.person, [...at, 'through'], 'user');
+        // Whom the listing names: a staff member (`user`), or the people of the row its own link points at (`via`).
+        if ((through.user === undefined) === (through.via === undefined)) {
+          out.push({ path: [...at, 'through'], message: 'a listing names whom it lists: a staff column (user), or a link to a row whose people it lists (via), one of the two' });
+        } else if (through.user !== undefined) person(through.table, through.user, through.person, [...at, 'through'], 'user');
+        else {
+          if (through.person !== undefined) out.push({ path: [...at, 'through', 'person'], message: 'a listing that lists the people of a row it links to names no staff column of its own: remove "person"' });
+          const via = through.via!;
+          const target = parentOf(through.table, via);
+          if (index.column(through.table, via) === undefined) out.push({ path: [...at, 'through', 'via'], message: `"${through.table}" has no column "${via}"` });
+          else if (target === undefined || byRef.get(target) === undefined) out.push({ path: [...at, 'through', 'via'], message: `"${through.table}.${via}" is not a link to a table of this manifest` });
+          else if (byRef.get(target)?.belongs === undefined) out.push({ path: [...at, 'through', 'via'], message: `"${target}" does not say how people belong to its rows: give it "belongs"` });
+          else if (byRef.get(target)?.private === true) out.push({ path: [...at, 'through', 'via'], message: `"${target}" is private: no other table's rows are reached through it` });
+          else if (target === table.ref) out.push({ path: [...at, 'through', 'via'], message: `"${table.ref}" is reached through "${target}", which is itself` });
+          else {
+            const answer = reaches(target, 0, new Set([table.ref]), true);
+            if (answer === 'loop') out.push({ path: [...at, 'through', 'via'], message: `"${table.ref}" is reached through "${target}", which is reached through "${table.ref}"` });
+            else if (answer === 'far') out.push({ path: [...at, 'through', 'via'], message: `a row is reached through at most ${String(BELONGS_VIA_MAX_STEPS)} links, and one listing's` });
+          }
+        }
         for (const key of ['from', 'to'] as const) {
           const ref = through[key];
           if (ref === undefined) continue;
           const found = index.column(through.table, ref);
           if (found === undefined) out.push({ path: [...at, 'through', key], message: `"${through.table}" has no column "${ref}"` });
           else if (!DATES.includes(found.type)) out.push({ path: [...at, 'through', key], message: `"${through.table}.${ref}" is not a date` });
+        }
+        if (through.near !== undefined) {
+          const found = index.column(through.table, through.near.column);
+          if (found === undefined) out.push({ path: [...at, 'through', 'near', 'column'], message: `"${through.table}" has no column "${through.near.column}"` });
+          else if (found.type !== 'timestamptz') out.push({ path: [...at, 'through', 'near', 'column'], message: `"${through.table}.${through.near.column}" is not a moment (timestamptz): a listing between two days says "from" and "to"` });
         }
         // Counts only while a column of the listing holds some values, or is empty (or not).
         const when = through.while;
@@ -599,7 +816,7 @@ export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTab
             // A column that is never empty: the listing would count always, or never.
             out.push({ path: [...at, 'through', 'while', 'isNull'], message: `"${through.table}.${when.column}" is never empty, so the listing would count ${when.isNull ? 'never' : 'always'}: make it nullable, or name the values it counts for (in)` });
           }
-          if (when.column === through.user || when.column === through.link) out.push({ path: [...at, 'through', 'while', 'column'], message: 'the listing counts while one of its other columns holds a value: not the person, nor the link' });
+          if (when.column === through.user || when.column === through.link || when.column === through.via) out.push({ path: [...at, 'through', 'while', 'column'], message: 'the listing counts while one of its other columns holds a value: not the person, nor the link' });
         }
         return;
       }
@@ -612,28 +829,44 @@ export function belongsIssues<C extends ColumnShape>(tables: readonly BelongsTab
         out.push({ path: [...at, 'via'], message: `"${table.ref}.${way.via}" is not a link to a table of this manifest` });
         return;
       }
-      // Followed until a table people belong to directly, within the steps a read can afford.
-      const reaches = (ref: string, steps: number, seen: ReadonlySet<string>): 'ok' | 'none' | 'far' | 'loop' => {
-        const ways = byRef.get(ref)?.belongs;
-        if (ways === undefined) return 'none';
-        if (seen.has(ref)) return 'loop';
-        let worst: 'ok' | 'none' | 'far' | 'loop' = 'ok';
-        for (const other of ways) {
-          if (!('via' in other)) continue;
-          if (steps >= BELONGS_VIA_MAX_STEPS) return 'far';
-          const next = parentOf(ref, other.via);
-          if (next === undefined) continue;
-          const answer = reaches(next, steps + 1, new Set([...seen, ref]));
-          if (answer !== 'ok') worst = answer;
-        }
-        return worst;
-      };
-      const answer = reaches(parent, 1, new Set([table.ref]));
+      const answer = reaches(parent, 1, new Set([table.ref]), false);
       if (answer === 'none') out.push({ path: [...at, 'via'], message: `"${parent}" does not say how people belong to its rows: give it "belongs"` });
       else if (answer === 'loop') out.push({ path: [...at, 'via'], message: `"${table.ref}" is reached through "${parent}", which is reached through "${table.ref}"` });
       else if (answer === 'far') out.push({ path: [...at, 'via'], message: `a row is reached through at most ${String(BELONGS_VIA_MAX_STEPS)} links` });
       if (byRef.get(parent)?.private === true) out.push({ path: [...at, 'via'], message: `"${parent}" is private: no other table's rows are reached through it` });
     });
+  });
+  return out;
+}
+
+/** A listing that names its staff member itself and always counts: the only kind a stand-in's place is judged by. */
+const plainListing = (way: BelongsWay): { table: string; on: string } | null =>
+  'through' in way && way.through.on !== undefined && way.through.user !== undefined && [way.through.person, way.through.via, way.through.from, way.through.to, way.through.near, way.through.while].every((part) => part === undefined) ? { table: way.through.table, on: way.through.on } : null;
+
+/** Everything wrong with a way's `standIn`, as the manifest can see it. */
+function standInIssues<C extends ColumnShape>(table: BelongsTableShape, way: Extract<BelongsWay, { column: string }>, rule: StandIn, index: TableIndex<C>, roles: readonly RoleShape[], at: (string | number)[]): ReferenceIssue[] {
+  const out: ReferenceIssue[] = [];
+  const say = (path: (string | number)[], message: string) => void out.push({ path: [...at, ...path], message });
+  if (way.person === undefined) say([], `"${table.ref}.${way.column}" holds a staff member itself: a stand-in is put in a link to a person's row (person)`);
+  if (way.set === 'anyone') say([], '"set": "anyone" already lets everybody who may change the row put anybody there: remove one of the two');
+  const place = index.column(table.ref, rule.place);
+  if (place === undefined) say(['place'], `"${table.ref}" has no column "${rule.place}"`);
+  else if (!(table.belongs ?? []).some((other) => plainListing(other)?.on === rule.place)) say(['place'], `nobody is listed at "${table.ref}.${rule.place}": the table's "belongs" needs a listing on it that names its staff member (through with on and user, and nothing else)`);
+  const among = rule.among;
+  if (index.table(among.table) === undefined) say(['among', 'table'], `"${among.table}" is not a table of this manifest`);
+  else {
+    const same = (mine: ColumnShape | undefined, ref: string, key: 'link' | 'place') => {
+      const theirs = index.column(among.table, ref);
+      if (theirs === undefined) say(['among', key], `"${among.table}" has no column "${ref}"`);
+      else if (mine !== undefined && (mine.type !== theirs.type || (mine.type === 'fk' && mine.references !== theirs.references))) say(['among', key], `"${among.table}.${ref}" does not hold what "${table.ref}.${mine.ref}" holds`);
+    };
+    same(index.column(table.ref, way.column), among.link, 'link');
+    same(place, among.place, 'place');
+  }
+  rule.roles.forEach((key, r) => {
+    const role = roles.find((one) => one.key === key);
+    if (role === undefined) say(['roles', r], `"${key}" is not a role of this app`);
+    else if (![`table:@${table.ref}:update`, `table:@${table.ref}:create`].some((grant) => grantsOf(role, roles).has(grant))) say(['roles', r], `"${key}" may not change "${table.ref}", so it puts nobody there`);
   });
   return out;
 }
@@ -675,7 +908,14 @@ export type RoleAddOnTable = z.infer<typeof roleAddOnTableSchema>;
 export const roleAddOnTablesSchema = z.array(roleAddOnTableSchema).min(1).max(ROLE_ADD_ON_TABLES_MAX);
 
 /** Every problem of the roles' grants on add-on tables that the app's own manifest can see. */
-export function roleAddOnTableIssues(roles: readonly { key: string; tables?: readonly RoleAddOnTable[] | undefined }[], named: ReadonlySet<string>): ReferenceIssue[] {
+/** What the add-on grants' checks read of the app's own tables: whether people belong to their rows, and their links to add-ons. */
+export interface HostTableShape {
+  ref: string;
+  belongs: boolean;
+  columns: readonly { ref: string; addOnLink?: { addOn: string; table: string } | undefined }[];
+}
+
+export function roleAddOnTableIssues(roles: readonly { key: string; tables?: readonly RoleAddOnTable[] | undefined }[], named: ReadonlySet<string>, hosts: readonly HostTableShape[] = []): ReferenceIssue[] {
   const out: ReferenceIssue[] = [];
   roles.forEach((role, r) => {
     const seen = new Set<string>();
@@ -699,11 +939,26 @@ export function roleAddOnTableIssues(roles: readonly { key: string; tables?: rea
         if (written === undefined) continue;
         // Which rows a remove reaches narrows a grant that removes.
         if (!(grant.actions as readonly string[]).includes(action)) out.push({ path: at('limit', 'rows', action), message: `the grant has no "${action}", so there is nothing for its rows to limit` });
-        // An add-on's table does not say whose its rows are yet: its rows are limited by a value only.
         reachList(written).forEach((reach, n) => {
-          if (reach.reach !== 'all' || reach.unowned !== undefined) out.push({ path: at('limit', 'rows', action, ...(Array.isArray(written) ? [n] : []), 'reach'), message: 'an add-on\'s table does not say how people belong to its rows: limit it by a value ({ "reach": "all", "while": … })' });
-          // Its columns are the add-on's, which this manifest cannot see: no person of its rows is named.
-          if (reach.notBy !== undefined) out.push({ path: at('limit', 'rows', action, ...(Array.isArray(written) ? [n] : []), 'notBy'), message: 'an add-on\'s table is limited by a value only: "notBy" names a staff column of one of the app\'s own tables' });
+          const where = (...rest: (string | number)[]) => at('limit', 'rows', action, ...(Array.isArray(written) ? [n] : []), ...rest);
+          // Through the app's own rows (LA18): judged on those rows, which this manifest sees.
+          if (reach.host !== undefined) {
+            const host = hosts.find((table) => table.ref === reach.host!.table);
+            const link = host?.columns.find((column) => column.ref === reach.host!.column)?.addOnLink;
+            if (host === undefined) out.push({ path: where('host', 'table'), message: `"${reach.host.table}" is not a table of this app` });
+            else if (link === undefined) out.push({ path: where('host', 'column'), message: `"${reach.host.table}.${reach.host.column}" is not a link to a table of "${grant.addOn}" (rules.addOnLink)` });
+            else if (link.addOn !== grant.addOn || (reach.host.via === undefined && link.table !== grant.table)) {
+              out.push({ path: where('host', 'column'), message: `"${reach.host.table}.${reach.host.column}" links to "${link.table}" of "${link.addOn}": ${reach.host.via === undefined ? `a reach of "${grant.table}" goes through a link to it, or names the column of "${grant.table}" that links where it does (via)` : `"${grant.table}" is a table of "${grant.addOn}"`}` });
+            }
+            if (host !== undefined && reach.reach !== 'all' && !host.belongs) out.push({ path: where('reach'), message: `"${host.ref}" does not say how people belong to its rows: give the table "belongs"` });
+            return;
+          }
+          // Whose its rows are, the add-on says (`belongs`): judged against it when it is connected (`roleTableHold`).
+          // Its links and its listings are its own to change: no app's role is given rows by them.
+          for (const key of ['via', 'notThrough', 'listedWhile'] as const) {
+            if (reach[key] !== undefined) out.push({ path: where(key), message: `"${key}" names a link or a listing inside the add-on, which only the add-on's own roles are limited by: use "reach", "unowned", "while", "by" or "notBy", or reach the rows through the app's own ("host")` });
+          }
+          if (reach.notBy !== undefined && action === 'read') out.push({ path: where('notBy'), message: '`notBy` holds a change (update or delete): a person still reads the rows that name them' });
         });
       }
       for (const [values, columns] of [['writableValues', 'writable'], ['creatableValues', 'creatable']] as const) {
@@ -862,7 +1117,7 @@ export function storedTotalIssues(
         if (!readsParent || (shown !== undefined && !shown.includes(column.ref))) continue;
         out.push({
           path: ['requiredSchema', 'tables', t, 'columns', c, 'rules', 'rollup'],
-          message: `"${table.ref}.${column.ref}" is a stored total of "${rollup.from}", of which "${role.key}" reaches only some rows: a stored total is every row's. Work it out when it is read (a measure), or keep the column from that role (limits.${table.ref}.readable)`,
+          message: `"${table.ref}.${column.ref}" is a stored total of "${rollup.from}", of which "${role.key}" reaches only some rows: a stored total is every row's. Reach those rows through the row they are counted on (a way { "via": "${rollup.via}" } in "${rollup.from}".belongs), work it out when it is read (a measure), or keep the column from that role (limits.${table.ref}.readable)`,
         });
         return;
       }
@@ -872,7 +1127,7 @@ export function storedTotalIssues(
 }
 
 /** The blocks of a manifest that read rows for somebody other than the person signed in: a visitor, a rule, a mail, a printed page. */
-const BLOCKS_THAT_READ_FOR_OTHERS = ['publicAccess', 'documents', 'outbox', 'emailTemplates', 'automations'] as const;
+const BLOCKS_THAT_READ_FOR_OTHERS = ['publicAccess', 'documents', 'outbox', 'emailTemplates', 'automations', 'statusPages'] as const;
 
 /**
  * Every place one of those blocks names a private table. A private table's

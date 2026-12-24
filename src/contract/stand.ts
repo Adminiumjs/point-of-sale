@@ -55,8 +55,8 @@ export interface Stand {
   one(ref: string, id: unknown): Promise<Row>;
   rows(ref: string, query?: string): Promise<Row[]>;
   config(): Promise<{ addOns?: Record<string, unknown>; tables?: Record<string, string> } & Row>;
-  /** A second member of staff holding one of the till's roles, signed in. */
-  member(role: 'cashier' | 'manager', name: string): Promise<Caller>;
+  /** A second member of staff holding one of the till's roles, signed in; `also` names other roles they hold (`Offers manager`). */
+  member(role: 'cashier' | 'manager', name: string, also?: readonly string[]): Promise<Caller>;
   /** The same doors, spoken through another caller. */
   as(caller: Caller): Pick<Stand, 'insert' | 'post' | 'update' | 'patch' | 'dryCreate' | 'dryUpdate' | 'one' | 'rows'>;
   refreshIds(): Promise<void>;
@@ -180,16 +180,18 @@ async function standOn(server: Server, engine: Engine, options: Required<Pick<St
 
   const mine = doors(staff, connectionId, ids);
   let members = 0;
-  const member = async (role: 'cashier' | 'manager', name: string): Promise<Caller> => {
+  const member = async (role: 'cashier' | 'manager', name: string, also: readonly string[] = []): Promise<Caller> => {
     members += 1;
     const email = `${role}-${String(members)}-${engine}@till.example`;
     const password = `contract-${role}-${String(members)}-pass!`;
     const roles = ok(await staff.get<{ roles: { id: string; key?: string; name: string }[] }>('/api/v1/roles')).roles;
-    const wanted = role === 'cashier' ? 'POS cashier' : 'POS manager';
-    const found = roles.find((r) => r.name === wanted);
-    if (found === undefined) throw new Error(`no role "${wanted}": ${roles.map((r) => r.name).join(', ')}`);
-    // Invited with exactly one role; they set a password from the invitation and sign in.
-    const invited = ok(await staff.post<{ invite: { token: string } }>('/api/v1/users', { email, name, roleIds: [found.id] }), 201);
+    const roleIds = [role === 'cashier' ? 'POS cashier' : 'POS manager', ...also].map((wanted) => {
+      const found = roles.find((r) => r.name === wanted);
+      if (found === undefined) throw new Error(`no role "${wanted}": ${roles.map((r) => r.name).join(', ')}`);
+      return found.id;
+    });
+    // Invited with exactly these roles; they set a password from the invitation and sign in.
+    const invited = ok(await staff.post<{ invite: { token: string } }>('/api/v1/users', { email, name, roleIds }), 201);
     ok(await new Caller(server.base, { origin: server.base }).post('/api/v1/auth/password/reset', { token: invited.invite.token, newPassword: password }));
     const caller = new Caller(server.base, { origin: server.base });
     await caller.signIn(email, password);

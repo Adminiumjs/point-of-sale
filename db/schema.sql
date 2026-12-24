@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS pos_messages CASCADE;
 DROP TABLE IF EXISTS pos_settings CASCADE;
 DROP TABLE IF EXISTS pos_booking_rules CASCADE;
 DROP TABLE IF EXISTS pos_gift_card_ledger CASCADE;
+DROP TABLE IF EXISTS pos_points_asks CASCADE;
 DROP TABLE IF EXISTS pos_loyalty_ledger CASCADE;
 DROP TABLE IF EXISTS pos_refund_items CASCADE;
 DROP TABLE IF EXISTS pos_refunds CASCADE;
@@ -142,7 +143,11 @@ CREATE TABLE pos_customers (
   joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   points INTEGER NOT NULL DEFAULT 0,
   lifetime_points INTEGER NOT NULL DEFAULT 0,
-  visits INTEGER NOT NULL DEFAULT 0
+  visits INTEGER NOT NULL DEFAULT 0,
+  points_kept INTEGER,
+  ever_kept INTEGER,
+  kept_at TIMESTAMPTZ,
+  points_said INTEGER
 );
 
 CREATE TABLE pos_tickets (
@@ -186,7 +191,10 @@ CREATE TABLE pos_tickets (
   receipt_to VARCHAR(254),
   opened_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   sent_at TIMESTAMPTZ,
-  closed_at TIMESTAMPTZ
+  closed_at TIMESTAMPTZ,
+  points_member INTEGER,
+  points_due INTEGER,
+  points_total NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_rewards (
@@ -302,7 +310,8 @@ CREATE TABLE pos_refunds (
   payment_id UUID REFERENCES pos_payments (id),
   refund_ref VARCHAR(255),
   refund_state TEXT CHECK (refund_state IN ('asked', 'pending', 'done', 'not-sent')),
-  cash_part NUMERIC(12, 2)
+  cash_part NUMERIC(12, 2),
+  t_points INTEGER
 );
 
 CREATE TABLE pos_refund_items (
@@ -326,7 +335,32 @@ CREATE TABLE pos_loyalty_ledger (
   ticket_id INTEGER REFERENCES pos_tickets (id),
   note VARCHAR(200),
   staff_id INTEGER REFERENCES pos_staff (id),
-  at TIMESTAMPTZ NOT NULL DEFAULT now()
+  at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  taken_at TIMESTAMPTZ,
+  taken_member INTEGER,
+  taken_reason VARCHAR(200)
+);
+
+CREATE TABLE pos_points_asks (
+  id SERIAL PRIMARY KEY,
+  client_key VARCHAR(64) UNIQUE,
+  kind TEXT NOT NULL CHECK (kind IN ('bring', 'join', 'swap', 'undo')),
+  customer_id INTEGER REFERENCES pos_customers (id),
+  name VARCHAR(80),
+  email VARCHAR(254),
+  mobile VARCHAR(24),
+  old_number VARCHAR(40),
+  kept INTEGER,
+  ever INTEGER,
+  brought INTEGER,
+  member_id INTEGER,
+  reward_id INTEGER,
+  voucher_id INTEGER,
+  proof VARCHAR(254),
+  ticket_id INTEGER REFERENCES pos_tickets (id),
+  label VARCHAR(80),
+  by VARCHAR(120),
+  at TIMESTAMPTZ
 );
 
 CREATE TABLE pos_gift_card_ledger (
@@ -368,7 +402,8 @@ CREATE TABLE pos_settings (
   tagline VARCHAR(60),
   accent VARCHAR(7),
   accent_dark VARCHAR(7),
-  look TEXT CHECK (look IN ('cafe', 'editorial', 'corner'))
+  look TEXT CHECK (look IN ('cafe', 'editorial', 'corner')),
+  points_in_offers TIMESTAMPTZ
 );
 
 CREATE TABLE pos_messages (
@@ -421,6 +456,8 @@ CREATE INDEX idx_loyalty_ledger_customer_id ON pos_loyalty_ledger (customer_id);
 CREATE INDEX idx_loyalty_ledger_reward_id ON pos_loyalty_ledger (reward_id);
 CREATE INDEX idx_loyalty_ledger_ticket_id ON pos_loyalty_ledger (ticket_id);
 CREATE INDEX idx_loyalty_ledger_staff_id ON pos_loyalty_ledger (staff_id);
+CREATE INDEX idx_points_asks_customer_id ON pos_points_asks (customer_id);
+CREATE INDEX idx_points_asks_ticket_id ON pos_points_asks (ticket_id);
 CREATE INDEX idx_gift_card_ledger_card_id ON pos_gift_card_ledger (card_id);
 CREATE INDEX idx_gift_card_ledger_ticket_id ON pos_gift_card_ledger (ticket_id);
 CREATE INDEX idx_gift_card_ledger_staff_id ON pos_gift_card_ledger (staff_id);

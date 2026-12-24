@@ -95,11 +95,14 @@ describe('which features the attached add-ons switch on', () => {
     // Offers switches two features on at once; Inventory one.
     expect(featuresOf({ offers: addOn })).toEqual({ ...NO_FEATURES, offers: true, 'gift-cards': true });
     expect(featuresOf({ inventory: addOn })).toEqual({ ...NO_FEATURES, stock: true });
+    // Points need an Offers that keeps them: an older one, still attached, lists no such table.
+    expect(featuresOf({ offers: { ...addOn, tables: { codes: 'offers_codes' } } })).toMatchObject({ offers: true, points: false });
+    expect(featuresOf({ offers: { ...addOn, tables: { points_members: 'offers_points_members' } } })).toMatchObject({ offers: true, points: true });
   });
 
   it('starts a hosted till with everything off, and the demo with everything its own shop can answer', () => {
     expect(Object.values(NO_FEATURES).every((on) => !on)).toBe(true);
     // The demo's own shop answers codes, offers, gift cards and stock from memory; it has no Adminium to draw a label sheet with.
-    expect(DEMO_FEATURES).toEqual({ 'emailed-receipts': true, 'shelf-labels': false, stock: true, offers: true, 'gift-cards': true });
+    expect(DEMO_FEATURES).toEqual({ 'emailed-receipts': true, 'shelf-labels': false, stock: true, offers: true, 'gift-cards': true, points: false });
   });
 });
