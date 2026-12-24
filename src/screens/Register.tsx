@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon';
 import { MenuThumb } from '../components/MenuThumb';
 import { css } from '../components/css';
 import { TicketPane } from '../components/TicketPane';
+import { PointsMoveBanner } from '../components/PointsMoveBanner';
 import { CardMoveBanner } from '../components/CardMoveBanner';
 import { CardPrints } from '../components/CardPrints';
 
@@ -66,6 +67,7 @@ export function Register() {
       {/* LEFT: menu */}
       <div style={css('flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg);')}>
         <CardMoveBanner />
+        <PointsMoveBanner />
         {/* A card sold a moment ago and not printed yet — still here after a reload. */}
         <CardPrints compact />
         {/* Quick add favourites */}

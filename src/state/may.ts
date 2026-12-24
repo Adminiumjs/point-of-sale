@@ -44,3 +44,10 @@ export const isManager = (access: StaffAccess | null): boolean => access !== nul
  */
 export const mayRunCardMove = (access: StaffAccess | null, names: Names = {}): boolean =>
   access === null || isManager(access) || may(access, 'offers:settings', 'update', names);
+
+/**
+ * Who sees the way to moving the till's points into Offers: the till's
+ * managers, and whoever may change Offers' settings. A manager who may not
+ * change those is told by the move itself to ask the owner (`ask-owner`).
+ */
+export const mayRunPointsMove = mayRunCardMove;

@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { usePos } from '../state/store';
+import { pointsState, seesPointsMove, usePos } from '../state/store';
 import { useI18n, useT, type MessageKey } from '../i18n';
 import { Icon } from '../components/Icon';
 import { AuxHeader } from '../components/AuxHeader';
 import { css } from '../components/css';
+import { PointsMoveBanner } from '../components/PointsMoveBanner';
 import { TillTextsBox } from '../components/TillTextsBox';
 import { initialsOf, nextTier, pointsLeft, tierOf, type Tier } from '../state/points';
 import type { Member, PointsEntry } from '../data/types';
+import { LoyaltyPoints } from './LoyaltyPoints';
+import { PointsMove } from './PointsMove';
 
 const MONO = "font-family:'JetBrains Mono',monospace;";
 
@@ -28,6 +31,13 @@ const tierBg = (tier: Tier) => (tier === 'gold' ? 'var(--warn-soft)' : tier === 
  *   - an empty state when nobody is chosen, and while a search runs.
  */
 export function Loyalty() {
+  const state = usePos(pointsState);
+  const moving = usePos((s) => s.pointsMove.open);
+  if (moving && (state === 2 || state === 3)) return <PointsMove />;
+  return state >= 3 ? <LoyaltyPoints /> : <OwnLoyalty />;
+}
+
+function OwnLoyalty() {
   const s = usePos();
   const t = useT();
   const { number, date } = useI18n();
@@ -51,15 +61,22 @@ export function Loyalty() {
   return (
     <div style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);')}>
       <AuxHeader title={t('loyalty.title')} sub={t('loyalty.sub')} onBack={() => usePos.setState({ view: 'register' })} backLabel={t('nav.register')}>
+        {pointsState(s) === 2 && seesPointsMove(s) && (
+          <button className="pos-press" onClick={() => s.openPointsMove(true)} aria-label={t('points.banner')} style={css('margin-inline-start:auto;height:48px;padding:0 18px;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px;flex-shrink:0;')}>
+            <Icon name="arrow-left-right" size={17} />
+            <span className="aux-back-label">{t('points.inOffers')}</span>
+          </button>
+        )}
         <button
           className="pos-press"
           onClick={() => s.setEnrollOpen(true)}
-          style={css('margin-inline-start:auto;height:48px;padding:0 18px;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px;flex-shrink:0;')}
+          style={css((pointsState(s) === 2 && seesPointsMove(s) ? '' : 'margin-inline-start:auto;') + 'height:48px;padding:0 18px;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px;flex-shrink:0;')}
         >
           <Icon name="user-plus" size={17} />
           <span className="aux-back-label">{t('loyalty.enroll')}</span>
         </button>
       </AuxHeader>
+      <PointsMoveBanner />
 
       <div className="pos-scroll" style={css('flex:1;min-height:0;overflow-y:auto;padding:22px 24px;')}>
         <div style={css('display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;max-width:1040px;margin:0 auto;')}>

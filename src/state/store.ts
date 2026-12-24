@@ -37,6 +37,10 @@ import {
   type Slip,
   type TillPayCtx,
 } from './tillPay';
+import { voucherTyped, type FoundGuest, type GuestPoints, type MemberEntry, type Programme } from './memberPoints';
+import { isPointsRefusal, NO_SWAP, pointsState, pointsTill, ticketBrings } from './pointsTill';
+import { lookAtPoints, pointsList, readAfter, runPointsMove, settlePoints as settleOldPoints, takeOver, turnBack, type LateRow, type PointsAfter, type PointsLook, type PointsMoveOutcome } from './pointsMove';
+import { pointsMoveDoorOf } from './pointsMoveDoor';
 import { cardsToMove, runCardMove, type MoveOutcome } from './move';
 import { moveDoorOf } from './moveDoor';
 import { cardRefusal, codeRefusal, discountRefusal, refundRefusal, unavailableWords } from './refusals';
@@ -49,7 +53,7 @@ import { pointsFor, pointsLeft } from './points';
 import { matches as matchesMember } from '../data/loyalty';
 import { demoCards, giftCards, normaliseCode } from '../data/giftCards';
 import { cardPrints, dropCardPrint, keepCardPrint, markCardsPaid, type CardPrint } from './cardPrints';
-import { mayIssueCards, mayRunCardMove } from './may';
+import { mayIssueCards, mayRunCardMove, mayRunPointsMove } from './may';
 import { printOnly } from '../components/print';
 import { SESSION_STAFF_ID } from '../data/sessionOperator';
 import type { OutboxState } from './outbox';
@@ -342,6 +346,45 @@ export interface PosState {
   loyaltyBusy: boolean;
   enrollOpen: boolean;
 
+  // points kept by Offers
+  /** When the owner moved the points into Offers (`settings.points_in_offers`); null while the till keeps its own. */
+  pointsMoved: string | null;
+  /** Offers' rules, levels and rewards, as last read. */
+  programme: Programme | null;
+  /** What the till knows of each guest's points, by guest. */
+  guestPoints: Record<string, GuestPoints>;
+  /** A yes, or a reward, is on its way to Offers. */
+  pointsBusy: boolean;
+  /** The tickets whose guest was asked and said not now. */
+  notNow: string[];
+  /** The sheet that swaps points for a reward. */
+  swap: { open: boolean; first: string | null; busy: boolean; words: string | null; wrong: boolean };
+  /** The sheet that finds a member for the ticket. */
+  findOpen: boolean;
+  foundQuery: string;
+  /** Who the search found; null when there was no answer. */
+  found: FoundGuest[] | null;
+  foundBusy: boolean;
+  /** Who the Loyalty screen shows. */
+  picked: FoundGuest | null;
+  pickedPoints: GuestPoints | null;
+  pickedActivity: { entries: MemberEntry[]; ends: { points: number; on: string } | null } | null;
+  /** Moving the till's own points into Offers. */
+  pointsMove: {
+    open: boolean;
+    later: boolean;
+    look: PointsLook | null;
+    busy: boolean;
+    done: number;
+    of: number;
+    outcome: PointsMoveOutcome | null;
+    /** No answer part-way: nothing has switched over, and pressing again goes on. */
+    broke: boolean;
+    after: PointsAfter | null;
+    /** The switch was turned back a moment ago. */
+    back: boolean;
+  };
+
   // gift cards (wave 2)
   /** Every card the till has looked at this session, by id: what it last knew of it. */
   cards: Record<string, GiftCard>;
@@ -570,6 +613,26 @@ export interface PosState {
   /** Spend the chosen member's points on a reward: its item joins the ticket, free. */
   redeemReward: (rewardId: string) => void;
   setEnrollOpen: (open: boolean) => void;
+  // points kept by Offers
+  followGuest: () => Promise<void>;
+  sayYes: (customerId: string) => Promise<boolean>;
+  notNowPoints: () => void;
+  openSwap: (open: boolean, rewardId?: string) => void;
+  swapReward: (rewardId: string, proof: string) => Promise<boolean>;
+  undoReward: (codeId: string) => Promise<void>;
+  useReward: (voucherId: string) => Promise<void>;
+  setFindOpen: (open: boolean) => void;
+  findGuests: (query: string) => void;
+  takeGuest: (guest: FoundGuest) => Promise<void>;
+  enrollGuest: (who: { name: string; mobile: string; email: string; textsOk: boolean }) => Promise<boolean>;
+  pickGuest: (guest: FoundGuest | null) => void;
+  openPointsMove: (open: boolean) => void;
+  laterPointsMove: () => void;
+  lookPoints: () => Promise<void>;
+  movePoints: () => Promise<void>;
+  turnBackPoints: () => Promise<void>;
+  takeOverRow: (row: LateRow) => Promise<void>;
+  pointsGuests: () => Promise<{ number: string; name: string; mobile: string; email: string; points: number; ever: number }[] | null>;
   /** A new member; `textsOk`: they said yes to texts at the counter, recorded by Adminium in the box's words. */
   enroll: (person: { name: string; mobile: string; email: string; textsOk?: boolean }) => Promise<boolean>;
 
@@ -723,6 +786,9 @@ export const nameOf = (raw: unknown): string => {
  * A ticket's reductions as lines: Offers keeps several rows for one offer (a
  * row per line it touched), so they are folded by name and kind.
  */
+/** Whether a reduction is this code's reward: shown once, as the reward it is. */
+export const isRewardLine = (line: AppliedLine, code: TicketCode): boolean => code.reward !== undefined && line.kind === 'voucher' && (line.name === code.reward.name || line.name.endsWith(`· ${code.reward.name}`));
+
 export function foldApplied(rows: readonly { name?: unknown; kind?: unknown; amount?: unknown }[]): AppliedLine[] {
   const out: (AppliedLine & { cents: number })[] = [];
   for (const row of rows) {
@@ -821,6 +887,8 @@ export const seesGuestLook = (s: Pick<PosState, 'connected' | 'access' | 'guestL
 
 /** Whether the banner that brings the till's cards into Offers is this person's to see. */
 export const seesCardMove = (s: Pick<PosState, 'access' | 'addOnTables'>): boolean => mayRunCardMove(s.access, s.addOnTables);
+/** Whether the way to the points move is this person's to see. */
+export const seesPointsMove = (s: Pick<PosState, 'access' | 'addOnTables'>): boolean => mayRunPointsMove(s.access, s.addOnTables);
 /** Whether "Sell a new card" is this person's: making a card is a grant of its own in Offers. */
 export const sellsNewCards = (s: Pick<PosState, 'access' | 'addOnTables'>): boolean => mayIssueCards(s.access, s.addOnTables);
 
@@ -973,6 +1041,17 @@ export const usePos = create<PosState>()((set, get) => {
       });
     }
   };
+  /** The item as it is usually had: every required choice at its first free option. */
+  const usualChoice = (itemId: string): Selection => {
+    const selection: Selection = {};
+    for (const group of groupsOf(itemId)) {
+      if (group.kind !== 'radio' || group.min < 1) continue;
+      const open = group.options.filter((o) => o.available);
+      const pick = open.find((o) => o.delta === 0) ?? open[0];
+      if (pick !== undefined) selection[group.id] = [pick.id];
+    }
+    return selection;
+  };
   // ---- saving (the outbox) ----
   /** Who rang it up: a staff row's key, or nobody for a session with no staff row. */
   const staffKey = () => {
@@ -1035,6 +1114,38 @@ export const usePos = create<PosState>()((set, get) => {
       .then((rows) => set((st) => (st.ticket.rid === rid ? { ticket: { ...st.ticket, partPaid: rows.length > 0 } } : {})))
       .catch(() => undefined);
   };
+  /** Vouchers read once: a reward's name and last four do not change. */
+  const heldVouchers = new Map<string, SinkRow>();
+  /** The codes on a ticket; one that is a reward says which, since what was typed is only its number. */
+  const rewardCodes = async (d: Desk, rows: SinkRow[], applied: AppliedLine[]): Promise<TicketCode[]> => {
+    const codes: TicketCode[] = [];
+    for (const row of rows) {
+      const code: TicketCode = { id: String(row['id']), typed: String(row['typed'] ?? '') };
+      const voucherId = voucherTyped(code.typed);
+      if (voucherId !== null) {
+        const known = heldVouchers.get(voucherId) ?? (await d.one('offers:vouchers', voucherId).catch(() => null));
+        if (known !== null) heldVouchers.set(voucherId, known);
+        const name = String(known?.['public_name'] ?? '');
+        const memberId = known?.['points_member_id'];
+        const reward = get().programme?.rewards.find((one) => one.id === String(known?.['points_reward_id'] ?? ''));
+        code.reward = {
+          voucherId,
+          name: name === '' ? t('ticket.reward') : name,
+          last4: String(known?.['code_last4'] ?? ''),
+          amount: 0,
+          ...(blank(memberId) ? {} : { memberId: String(memberId) }),
+          ...(reward?.worth === 'thing' && reward.sourceRow !== null && reward.source === 'pos:menu_items' ? { itemId: reward.sourceRow } : {}),
+        };
+      }
+      codes.push(code);
+    }
+    // What each took off: Offers' line for it carries its name. Two of one name share theirs.
+    for (const line of applied) {
+      const mine = codes.filter((code) => isRewardLine(line, code));
+      for (const code of mine) code.reward!.amount = round2(line.amount / mine.length);
+    }
+    return codes;
+  };
   const refreshTicket = async (rid?: string): Promise<void> => {
     const d = desk();
     const target = rid ?? get().ticket.rid;
@@ -1061,7 +1172,8 @@ export const usePos = create<PosState>()((set, get) => {
         set({ figureless: true });
         return;
       }
-      applyFigures(target, row, foldApplied(appliedRows), offers ? codeRows.map((code) => ({ id: String(code['id']), typed: String(code['typed'] ?? '') })) : undefined);
+      const applied = foldApplied(appliedRows);
+      applyFigures(target, row, applied, offers ? await rewardCodes(d, codeRows, applied) : undefined);
     } catch {
       /* No answer: the estimate stays on screen, labelled as one. */
     }
@@ -1095,6 +1207,30 @@ export const usePos = create<PosState>()((set, get) => {
     }));
     // A pickup order taken before its number came back is called by the real one.
     if (get().pickups.some((p) => p.rid === rid)) void saveTicket(rid, { pickup_code: String(n) });
+  };
+  /** The rewards on a ticket that was merged into the one on the register, put on it again. */
+  const bringRewards = (from: string | undefined, customerId: string) => {
+    const d = desk();
+    const id = from === undefined ? undefined : outbox().resolve(from);
+    if (d === null || id === undefined) return;
+    void (async () => {
+      const codes = await d.rows('ticket_codes', { and: [{ column: 'ticket_id', op: 'eq', value: dbKey(id) }, { column: 'removed_at', op: 'is_null' }] }, 50);
+      const rewards = codes.filter((code) => voucherTyped(String(code['typed'] ?? '')) !== null);
+      if (rewards.length === 0) return;
+      if (get().ticket.customerId === undefined) {
+        const member = get().members[customerId] ?? (await loyalty().member(customerId));
+        if (member === null) return;
+        set((st) => ({ members: { ...st.members, [customerId]: member } }));
+        get().attachMember(customerId);
+      }
+      const saved = await savedTicket();
+      if (saved === null) return;
+      for (const code of rewards) {
+        await d.patch('ticket_codes', String(code['id']), { removed_at: new Date().toISOString() });
+        await d.create('ticket_codes', { ticket_id: dbKey(saved.id), typed: String(code['typed']) });
+      }
+      await refreshTicket(saved.rid);
+    })().catch(() => get().followGuest());
   };
   /** A table taken or freed, on the floor the screens draw. */
   const occupy = (label: string | null, taken: boolean) => {
@@ -1275,7 +1411,13 @@ export const usePos = create<PosState>()((set, get) => {
     const memberId = s.ticket.customerId;
     if (memberId === undefined) return undefined;
     const member = s.members[memberId];
-    const earned = pointsFor(netSub(s));
+    /*
+     * Once the points are Offers', Adminium gives them itself, to the member
+     * the ticket names. What is written here is the visit, with no points —
+     * and a reward bought with old points, which stays bought.
+     */
+    const inOffers = pointsState(s) >= 3;
+    const earned = inOffers ? 0 : pointsFor(netSub(s));
     const bought = goodsOf(s.ticket.items).filter((x) => x.rewardId === undefined).map(lineName);
     const at = Date.now();
     const entries: PointsEntry[] = [];
@@ -1318,7 +1460,35 @@ export const usePos = create<PosState>()((set, get) => {
         pointsLog: { ...st.pointsLog, [memberId]: [...entries, ...(st.pointsLog[memberId] ?? [])] },
       };
     });
+    if (inOffers) {
+      const theirs = s.guestPoints[memberId]?.member;
+      // Said on the receipt for a member only: a guest who was not asked, or said not now, earned nothing.
+      if (s.ticket.pointsMember === undefined || theirs == null || pointsState(s) !== 3) return undefined;
+      const got = ticketBrings(s);
+      return { name: member?.name ?? theirs.name, earned: got, balance: theirs.balance + got };
+    }
     return { name: member?.name ?? '', earned, balance: member === undefined ? null : member.points + earned - spent };
+  };
+
+  /**
+   * Whether a sale's points are the till's own to take back. One that earned
+   * in Offers is Adminium's; one from before the points moved is still the
+   * till's (the row waits for the owner to take it over); one whose guest was
+   * no member earned nothing anywhere.
+   */
+  const earnedTheOldWay = async (s: PosState, sale: PastSale): Promise<boolean> => {
+    if (sale.pointsMember !== undefined) return false;
+    if (s.pointsMoved === null) return true;
+    const before = sale.closedAt < Date.parse(s.pointsMoved);
+    const d = desk();
+    const id = sale.rid === undefined ? undefined : outbox().resolve(sale.rid);
+    if (d === null || id === undefined) return before;
+    try {
+      const rows = await d.rows('loyalty_ledger', { and: [{ column: 'ticket_id', op: 'eq', value: dbKey(id) }, { column: 'kind', op: 'eq', value: 'earn' }] }, 20);
+      return rows.some((row) => num(row['points']) > 0);
+    } catch {
+      return before;
+    }
   };
 
   /**
@@ -1427,7 +1597,23 @@ export const usePos = create<PosState>()((set, get) => {
      */
     let closed: SinkRow | null = null;
     if (rid !== undefined) {
-      closed = await outbox().update(rid, 'tickets', rid, { status: 'paid', closed_at: new Date().toISOString(), tip }, { onRefused: (error) => notClosed(rid, error, splits) });
+      const paid = { status: 'paid', closed_at: new Date().toISOString(), tip };
+      let without = false;
+      closed = await outbox().update(rid, 'tickets', rid, paid, {
+        onRefused: (error) => {
+          // Points never hold up a sale: refused over them, the ticket is paid without its member.
+          if (get().ticket.pointsMember !== undefined && isPointsRefusal(error)) without = true;
+          else notClosed(rid, error, splits);
+        },
+      });
+      if (closed === null && without) {
+        set((st) => {
+          const { pointsMember: _gone, ...rest } = st.ticket;
+          return st.ticket.rid === rid ? { ticket: rest } : {};
+        });
+        await outbox().update(rid, 'tickets', rid, { points_member: null }, { onRefused: () => undefined });
+        closed = await outbox().update(rid, 'tickets', rid, paid, { onRefused: (error) => notClosed(rid, error, splits) });
+      }
       if (closed === null) return;
       // The sale's figures are the ones Adminium closed it with.
       applyFigures(rid, closed, lastApplied.get(rid) ?? []);
@@ -1522,6 +1708,7 @@ export const usePos = create<PosState>()((set, get) => {
       total: round2(sale.total - sale.tip),
       refunded: 0,
       ...(s.ticket.customerId === undefined ? {} : { customerId: s.ticket.customerId }),
+      ...(s.ticket.pointsMember === undefined ? {} : { pointsMember: s.ticket.pointsMember }),
       // A card of the till's own paid: a refund can go back onto it by its code.
       ...(splits.find((x) => x.method === 'gift_card' && x.cardLeft === undefined)?.reference === undefined
         ? {}
@@ -1704,6 +1891,25 @@ export const usePos = create<PosState>()((set, get) => {
     });
   };
 
+  const points = pointsTill({
+    get,
+    set,
+    savedTicket,
+    ensureTicket,
+    refreshTicket,
+    addUsual: (itemId) => {
+      const selection = usualChoice(itemId);
+      addLine(itemId, { selection });
+      return keyOf(itemId, selection, undefined, undefined, undefined);
+    },
+    takeOne: (lineKey) => {
+      if (get().ticket.items.some((x) => x.key === lineKey)) get().dec(lineKey);
+    },
+    offline,
+    staff: () => curStaffOf(get()).name,
+  });
+  const inMove = (patch: Partial<PosState['pointsMove']>) => set((st) => ({ pointsMove: { ...st.pointsMove, ...patch } }));
+
   return {
     theme: initialTheme(),
     themeFromHost: false,
@@ -1840,6 +2046,20 @@ export const usePos = create<PosState>()((set, get) => {
     loyaltyActivity: [],
     loyaltyBusy: false,
     enrollOpen: false,
+    pointsMoved: null,
+    programme: null,
+    guestPoints: {},
+    pointsBusy: false,
+    notNow: [],
+    swap: { ...NO_SWAP },
+    findOpen: false,
+    foundQuery: '',
+    found: [],
+    foundBusy: false,
+    picked: null,
+    pickedPoints: null,
+    pickedActivity: null,
+    pointsMove: { open: false, later: false, look: null, busy: false, done: 0, of: 0, outcome: null, broke: false, after: null, back: false },
 
     pickups: source.pickups(),
     pickupSheetOpen: false,
@@ -1948,6 +2168,8 @@ export const usePos = create<PosState>()((set, get) => {
     setDensity: (d) => set({ menuDensity: d }),
     toggleCoursing: () => set((s) => ({ coursing: !s.coursing })),
     emptyTicket: () => {
+      // Rewards on it go back to their guest first.
+      if ((get().ticket.codes ?? []).some((code) => code.reward !== undefined)) void points.undoAllRewards();
       get().ticket.items.filter((x) => !x.sent).forEach(removeLine);
       forgetPrints(get().ticket.items);
       setItems([]);
@@ -2247,6 +2469,8 @@ export const usePos = create<PosState>()((set, get) => {
        */
       // On the record: the held ticket's lines move over, and it is closed as merged.
       const into = ensureTicket();
+      // Its guest's rewards come with its items: they need that guest on the ticket they go to.
+      if (pointsState(s) === 3 && h.customerId !== undefined && (s.ticket.customerId === undefined || s.ticket.customerId === h.customerId)) bringRewards(h.rid, h.customerId);
       for (const x of h.items) {
         if (x.rid !== undefined) void outbox().update(h.rid ?? into, 'ticket_items', x.rid, { ticket_id: into }, { onRefused: refused });
       }
@@ -3256,7 +3480,7 @@ export const usePos = create<PosState>()((set, get) => {
       // Money given back takes back the points it earned (never the visit).
       const memberId = sale.customerId;
       const back = pointsFor(money$.sub);
-      if (memberId !== undefined && saleRid !== undefined && back > 0) {
+      if (memberId !== undefined && saleRid !== undefined && back > 0 && (await earnedTheOldWay(s, sale))) {
         const id = deviceKey();
         void outbox().insert(
           saleRid,
@@ -3536,6 +3760,7 @@ export const usePos = create<PosState>()((set, get) => {
       // Another member's rewards do not stay on a ticket they are no longer on.
       const items = was === undefined ? s.ticket.items : s.ticket.items.filter((x) => x.rewardId === undefined);
       if (was !== undefined) s.ticket.items.filter((x) => x.rewardId !== undefined).forEach(removeLine);
+      if (was !== undefined && (s.ticket.codes ?? []).some((code) => code.reward !== undefined)) void points.undoAllRewards();
       set({ ticket: { ...s.ticket, customerId: id, items } });
       void saveTicket(ensureTicket(), { customer_id: dbKey(id) });
       get().showToast(t('loyalty.toastAttached', { name: member.name }), 'success');
@@ -3549,6 +3774,11 @@ export const usePos = create<PosState>()((set, get) => {
       const s = get();
       if (s.ticket.customerId === undefined) return;
       s.ticket.items.filter((x) => x.rewardId !== undefined).forEach(removeLine);
+      if ((s.ticket.codes ?? []).some((code) => code.reward !== undefined)) {
+        // The points go back to the guest while the ticket still names them; then they leave it.
+        void points.undoAllRewards().then(() => ((get().ticket.codes ?? []).some((code) => code.reward !== undefined) ? undefined : get().detachMember()));
+        return;
+      }
       const { customerId: _gone, ...rest } = s.ticket;
       set({ ticket: { ...rest, items: s.ticket.items.filter((x) => x.rewardId === undefined) } });
       void saveTicket(s.ticket.rid, { customer_id: null });
@@ -3572,15 +3802,7 @@ export const usePos = create<PosState>()((set, get) => {
         get().showToast(t('loyalty.toastNotEnough', { name: reward.name }), 'error');
         return;
       }
-      // The item as it is usually had: every required choice at its first free option.
-      const selection: Selection = {};
-      for (const group of groupsOf(item.id)) {
-        if (group.kind !== 'radio' || group.min < 1) continue;
-        const open = group.options.filter((o) => o.available);
-        const pick = open.find((o) => o.delta === 0) ?? open[0];
-        if (pick !== undefined) selection[group.id] = [pick.id];
-      }
-      addLine(item.id, { selection, rewardId });
+      addLine(item.id, { selection: usualChoice(item.id), rewardId });
       get().showToast(t('loyalty.toastRedeemed', { name: reward.name }), 'success');
     },
     setEnrollOpen: (open) => set({ enrollOpen: open }),
@@ -3649,6 +3871,105 @@ export const usePos = create<PosState>()((set, get) => {
       if (yes) void get().recordTextAnswer({ kind: 'customer', id }, { state: 'yes', how: 'in-person' });
       get().showToast(t('loyalty.toastEnrolled', { name: cleanName }), 'success');
       return true;
+    },
+    // ---- points kept by Offers ----
+    followGuest: points.followGuest,
+    sayYes: points.sayYes,
+    notNowPoints: points.notNow,
+    openSwap: points.openSwap,
+    swapReward: points.swapReward,
+    undoReward: points.undoReward,
+    useReward: points.useReward,
+    setFindOpen: (open) => set({ findOpen: open, found: [], foundQuery: '', foundBusy: false }),
+    findGuests: points.findGuests,
+    takeGuest: points.takeGuest,
+    enrollGuest: points.enrollGuest,
+    pickGuest: points.pickGuest,
+    openPointsMove: (open) => {
+      inMove({ open, outcome: null, broke: false, back: false });
+      if (open) set({ view: 'loyalty' });
+      if (open) void get().lookPoints();
+    },
+    laterPointsMove: () => inMove({ later: true }),
+    /** The figures of the move's page: before it, what would come over; after it, who still waits. */
+    lookPoints: async () => {
+      const d = desk();
+      if (d === null) return;
+      const door = pointsMoveDoorOf(d);
+      try {
+        if (pointsState(get()) === 2) inMove({ look: await lookAtPoints(door) });
+        else if (pointsState(get()) === 3) {
+          // What came in the old way since goes to what waits first, so the figures are the guests'.
+          await settleOldPoints(door).catch(() => undefined);
+          inMove({ after: await readAfter(door) });
+        }
+      } catch {
+        /* The page says what it knows; opening it again reads again. */
+      }
+    },
+    movePoints: async () => {
+      const d = desk();
+      if (d === null || get().pointsMove.busy) return;
+      inMove({ busy: true, broke: false, back: false, outcome: null, done: 0, of: 0 });
+      try {
+        const door = pointsMoveDoorOf(d);
+        const outcome = await runPointsMove(door, {
+          words: { levels: { silver: t('points.level.silver'), gold: t('points.level.gold'), platinum: t('points.level.platinum') }, terms: t('points.termsText') },
+          onProgress: (done, of) => inMove({ done, of }),
+        });
+        inMove({ busy: false, outcome });
+        if (outcome.state !== 'done') return;
+        const [row] = await d.rows('settings', undefined, 1);
+        set({ pointsMoved: String(row?.['points_in_offers'] ?? new Date().toISOString()), programme: null, guestPoints: {} });
+        inMove({ after: await readAfter(door).catch(() => null) });
+      } catch {
+        // No answer part-way: nothing has switched over, and pressing again goes on from here.
+        inMove({ busy: false, broke: true });
+        const [row] = await d.rows('settings', undefined, 1).catch(() => [] as SinkRow[]);
+        // The answer that got lost may have been the switch's own.
+        if (row !== undefined && !blank(row['points_in_offers'])) {
+          set({ pointsMoved: String(row['points_in_offers']) });
+          inMove({ broke: false });
+          void get().lookPoints();
+        }
+      }
+    },
+    turnBackPoints: async () => {
+      const d = desk();
+      if (d === null || get().pointsMove.busy) return;
+      inMove({ busy: true });
+      try {
+        const door = pointsMoveDoorOf(d);
+        if ((await turnBack(door)) === 'back') {
+          set({ pointsMoved: null, guestPoints: {} });
+          inMove({ busy: false, back: true, outcome: null, after: null, look: await lookAtPoints(door).catch(() => null) });
+        } else {
+          inMove({ busy: false, outcome: null, after: await readAfter(door) });
+          get().showToast(t('points.tooLate'), 'error');
+        }
+      } catch {
+        inMove({ busy: false });
+        get().showToast(t('toast.notSaved'), 'error');
+      }
+    },
+    takeOverRow: async (row) => {
+      const d = desk();
+      if (d === null || get().pointsMove.busy) return;
+      inMove({ busy: true });
+      try {
+        const door = pointsMoveDoorOf(d);
+        const ended = await takeOver(door, row, `${t(row.why === 'refund' ? 'points.whyRefund' : 'points.whyOffline')}${row.ticket === null ? '' : ` · ${row.ticket}`}`);
+        if (ended !== 'taken') get().showToast(t(ended === 'below-zero' ? 'points.belowZero' : ended === 'not-a-member' ? 'points.notMember' : 'toast.notSaved'), 'error');
+        inMove({ busy: false, after: await readAfter(door) });
+      } catch {
+        inMove({ busy: false });
+        get().showToast(t('toast.notSaved'), 'error');
+      }
+    },
+    pointsGuests: async () => {
+      const d = desk();
+      if (d === null) return null;
+      return pointsList(pointsMoveDoorOf(d)).catch(() => null);
     },
     // ---- gift cards (wave 2) ----
     openGiftCards: () => {
@@ -4189,6 +4510,19 @@ watchOutbox((sync) => {
   followTicket();
 });
 
+/*
+ * WHO THE TICKET'S GUEST IS TO OFFERS is asked whenever the ticket on the
+ * register names another guest — chosen, resumed, taken for pickup, or there
+ * since before the points moved — and when a connection is back.
+ */
+usePos.subscribe((st, was) => {
+  if (pointsState(st) !== 3) return;
+  const back = isOffline(was) && !isOffline(st);
+  const same = pointsState(was) === 3 && st.connected === was.connected && st.ticket.customerId === was.ticket.customerId && st.ticket.rid === was.ticket.rid && !back;
+  if (same || !st.connected || (st.ticket.customerId === undefined && st.ticket.pointsMember === undefined)) return;
+  void st.followGuest();
+});
+
 // Another ticket came to the register: its own queue is the one to follow, and its figures are read.
 let followed: string | undefined;
 usePos.subscribe((st, was) => {
@@ -4226,7 +4560,7 @@ usePos.subscribe((st, was) => {
   else if (!st.ticketBusy && st.ticket.server === undefined && was.ticket.server !== undefined && !was.ticketBusy) void st.refreshTicket(followed);
 });
 
-export { curStaffOf };
+export { curStaffOf, pointsState, ticketBrings };
 /*
  * The seed re-export that used to stand here — `SHIFT`, `STAFF`, `TABLES`
  * forwarded straight out of `data/demo.ts` — is gone. Nothing imported it any

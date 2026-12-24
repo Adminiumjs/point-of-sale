@@ -298,6 +298,8 @@ export interface Snapshot {
   taxRate: number | null;
   /** The till's gift cards have been brought into Offers & gift cards (`settings.cards_moved`). */
   cardsMoved: boolean;
+  /** When the guests' points were moved into Offers & gift cards (`settings.points_in_offers`); null while the till keeps its own. */
+  pointsMoved: string | null;
   /** How the guests' pages look (`settings`: the line under the name, the accent pair, the look), with the row's key. */
   guestLook: GuestLook | null;
   /**
@@ -761,6 +763,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
       venue: { address: settings?.address ?? null, phone: settings?.phone ?? null, footer: settings?.receipt_footer ?? null },
       taxRate: settings === undefined ? null : num(settings.tax_rate_bp) / 10_000,
       cardsMoved: settings !== undefined && yes((settings as unknown as { cards_moved?: boolean | number | null }).cards_moved ?? false),
+      pointsMoved: (settings as unknown as { points_in_offers?: string | null } | undefined)?.points_in_offers ?? null,
       guestLook: settings === undefined ? null : guestLookOf(settings as unknown as Record<string, unknown>),
       ownCards,
       tipPresets: tipPresets.length === 0 ? null : tipPresets.map((p) => p / 100),

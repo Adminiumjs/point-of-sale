@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { isOffline, kindWord, partPaidBefore, showsEstimate, usePos } from '../state/store';
+import { isOffline, isRewardLine, kindWord, partPaidBefore, pointsState, showsEstimate, usePos } from '../state/store';
 import type { LineItem } from '../data/types';
 import { discountAmt, itemById, lineName, lineTotal, modLabel, money, payDue, regTotal, subtotal, tableName, tax, taxLabel } from '../state/calc';
 import { useI18n, useT, type MessageKey } from '../i18n';
@@ -7,6 +7,7 @@ import { pointsLeft } from '../state/points';
 import { Icon } from './Icon';
 import { TotalLabel, WhyOff } from './Figures';
 import { css } from './css';
+import { MemberStrip, RewardLine } from './MemberStrip';
 
 const MONO = "font-family:'JetBrains Mono',monospace;";
 /** The × on a reduction: a 44 px target around a small mark. */
@@ -27,6 +28,10 @@ export function TicketPane() {
   const member = s.ticket.customerId === undefined ? undefined : s.members[s.ticket.customerId];
   const pickup = s.ticket.rid === undefined ? undefined : s.pickups.find((p) => p.rid === s.ticket.rid);
   const items = s.ticket.items;
+  // Once the points live in Offers, the strip is Offers' and a reward is a line of its own.
+  const points = pointsState(s) >= 3;
+  const codes = (s.ticket.codes ?? []).filter((one) => one.reward === undefined);
+  const rewarded = (s.ticket.codes ?? []).filter((one) => one.reward !== undefined);
   const empty = items.length === 0;
   const canAct = !empty;
   const hasDisc = !!s.discount;
@@ -168,7 +173,8 @@ export function TicketPane() {
         </button>
       )}
       {/* The ticket's loyalty member (wave 2): who earns from it, and what they can still spend. */}
-      {s.ticket.customerId !== undefined && (
+      {points && <MemberStrip />}
+      {!points && s.ticket.customerId !== undefined && (
         <div style={css('flex-shrink:0;display:flex;align-items:center;gap:9px;margin:10px 12px 0;padding:8px 8px 8px 12px;border-radius:13px;background:var(--accent-soft);color:var(--accent);')}>
           <Icon name="award" size={17} />
           <button className="pos-press" onClick={s.openLoyalty} style={css('flex:1;min-width:0;border:none;background:transparent;color:inherit;font-family:inherit;font-size:13.5px;font-weight:800;text-align:start;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;')}>
@@ -275,7 +281,10 @@ export function TicketPane() {
         {/* With Offers, what came off the ticket is Adminium's own lines — a code, an offer, the staff discount — under the items. */}
         {offers && ((server?.applied.length ?? 0) > 0 || (s.ticket.codes ?? []).length > 0) && (
           <div ref={reductions} data-reductions="" style={css('margin-top:6px;padding:8px 10px 2px;border-top:1px dashed var(--border-strong);')}>
-            {(server?.applied ?? []).map((line, i) => (
+            {rewarded.map((one) => (
+              <RewardLine key={one.id} code={one} />
+            ))}
+            {(server?.applied ?? []).filter((line) => !rewarded.some((one) => isRewardLine(line, one))).map((line, i) => (
               <div key={line.kind + line.name + String(i)} style={css('display:flex;align-items:center;gap:10px;padding:6px 0;color:var(--pos);')}>
                 <span style={css('flex:1;min-width:0;')}>
                   <span style={css('display:block;font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;')}>{line.name}</span>
@@ -292,7 +301,7 @@ export function TicketPane() {
                 )}
               </div>
             ))}
-            {(s.ticket.codes ?? []).map((one) => (
+            {codes.map((one) => (
               <div key={one.id} style={css('display:flex;align-items:center;gap:10px;padding:2px 0;color:var(--fg-muted);')}>
                 <span style={css('flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + MONO)}>{t('code.typed', { code: one.typed })}</span>
                 <button className="pos-press" onClick={() => void s.removeCode(one.id)} title={t('offers.removeLine', { name: one.typed })} aria-label={t('offers.removeLine', { name: one.typed })} style={css(removeBtn)}>

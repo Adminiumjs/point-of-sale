@@ -542,3 +542,13 @@ a:hover {
 .pos-guests {
   container: guests / inline-size;
 }
+
+/* The swap sheet: the rewards beside the digits, one under the other on a phone. */
+.swap-grid {
+  grid-template-columns: 1fr;
+}
+@media (min-width: 660px) {
+  .swap-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

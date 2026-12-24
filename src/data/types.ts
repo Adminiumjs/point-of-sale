@@ -133,6 +133,8 @@ export interface ServerFigures {
 export interface TicketCode {
   id: string;
   typed: string;
+  /** A reward its guest swapped points for: what the line says, since what was typed is only the voucher's number. */
+  reward?: { voucherId: string; name: string; last4: string; amount: number; memberId?: string; itemId?: string };
 }
 /**
  * A gift card looked up for this ticket and kept for Payment. Its code lives
@@ -152,6 +154,8 @@ export interface Ticket {
   reservationId?: string;
   /** The loyalty member the ticket is for (wave 2): they earn its points. */
   customerId?: string;
+  /** That guest as a member in Offers, once the points are kept there: Adminium gives them the points when it is paid. */
+  pointsMember?: string;
   /** Taken for pickup (wave 2): how it came in. The order itself lives in `pickups`. */
   pickup?: PickupChannel;
   table: string | null;
@@ -367,6 +371,8 @@ export interface PastSale {
   refunded: number;
   /** The loyalty member it was for: a refund takes back the points it earned. */
   customerId?: string;
+  /** It earned in Offers: Adminium takes the points back with the refund, and the till writes nothing. */
+  pointsMember?: string;
   /** The gift card that paid for it, by code: a refund can go back onto it. */
   giftCardCode?: string;
   /** How it was paid, payment by payment: a refund goes back to one of them. */

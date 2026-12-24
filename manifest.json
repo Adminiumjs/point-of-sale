@@ -10137,7 +10137,10 @@
               "uses_left",
               "uses_total",
               "status",
-              "expires_on"
+              "expires_on",
+              "id",
+              "points_member_id",
+              "points_reward_id"
             ]
           }
         },
@@ -10764,7 +10767,10 @@
               "uses_left",
               "uses_total",
               "status",
-              "expires_on"
+              "expires_on",
+              "id",
+              "points_member_id",
+              "points_reward_id"
             ]
           }
         },

@@ -137,6 +137,10 @@ function applyNow(frame: LiveFrame, id: string, deps: ApplyDeps): void {
     case 'menu_items':
       applyMenuItem(frame, id, deps);
       return;
+    case 'settings':
+      // The owner moved the points into Offers, or turned it back: from this moment this till follows.
+      if (frame.row !== undefined && frame.row !== null && 'points_in_offers' in frame.row) usePos.setState({ pointsMoved: text(frame.row['points_in_offers']) });
+      return;
     default:
       return;
   }
@@ -382,5 +386,6 @@ export function resync(snap: Snapshot): void {
     reservations: snap.reservations,
     pickups: snap.pickups,
     unavail: snap.menu.filter((m) => m.available === false).map((m) => m.id),
+    pointsMoved: snap.pointsMoved,
   });
 }

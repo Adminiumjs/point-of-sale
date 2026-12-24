@@ -59,6 +59,7 @@ interface WireTicket {
   total: Num;
   closed_at: string | null;
   customer_id: Key | null;
+  points_member?: Key | null;
 }
 interface WireLine {
   id: Key;
@@ -183,6 +184,7 @@ export function portHistory(
         total,
         refunded: round2(refunds.filter((r) => key(r.ticket_id) === key(ticket.id)).reduce((sum, r) => sum + n(r.amount), 0)),
         ...(ticket.customer_id === null || ticket.customer_id === undefined ? {} : { customerId: key(ticket.customer_id) }),
+        ...(ticket.points_member === null || ticket.points_member === undefined ? {} : { pointsMember: key(ticket.points_member) }),
         ...(giftCodeOf(paid) === undefined ? {} : { giftCardCode: giftCodeOf(paid)! }),
         // Payment by payment: a refund goes back to the one it names.
         ...(paidWith.length === 0 ? {} : { payments: paidWith }),

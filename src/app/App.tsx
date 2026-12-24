@@ -1,11 +1,14 @@
 import { Suspense, lazy, useEffect, type ComponentType } from 'react';
-import { usePos } from '../state/store';
+import { pointsState, usePos } from '../state/store';
 import { useI18n } from '../i18n';
 import { setAmbient } from '../i18n/ambient';
 import { DEMO } from '../surface';
 import type { View } from '../data/types';
 import { TopBar } from '../components/TopBar';
 import { Toast } from '../components/Toast';
+import { Catch } from './Catch';
+import { EnrollGuest, FindMember } from '../components/FindMember';
+import { SwapSheet } from '../components/SwapSheet';
 import { ModifierSheet } from '../components/ModifierSheet';
 import { HeldTray } from '../components/HeldTray';
 import { VoidModal } from '../components/VoidModal';
@@ -102,6 +105,7 @@ export function App() {
   const theme = usePos((s) => s.theme);
   const themeFromHost = usePos((s) => s.themeFromHost);
   const pickupSheet = usePos((s) => s.pickupSheetOpen);
+  const offersPoints = usePos((s) => pointsState(s) === 3);
 
   /*
    * Publish the live locale to the module-level bridge before anything below
@@ -148,9 +152,14 @@ export function App() {
     <div className="pos-app">
       <div className="pos-terminal">
         {showTopbar && <TopBar />}
-        <Screen />
+        <Catch key={view}>
+          <Screen />
+        </Catch>
 
         {/* Overlays scope to the terminal. */}
+        <SwapSheet />
+        <FindMember />
+        {offersPoints && <EnrollGuest />}
         <ModifierSheet />
         <HeldTray />
         <VoidModal />

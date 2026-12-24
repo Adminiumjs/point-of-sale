@@ -30,7 +30,7 @@ export interface LiveFrame {
 }
 
 /** The tables the till keeps live. */
-export const LIVE_TABLES = ['tickets', 'ticket_items', 'ticket_item_modifiers', 'reservations', 'menu_items'] as const;
+export const LIVE_TABLES = ['tickets', 'ticket_items', 'ticket_item_modifiers', 'reservations', 'menu_items', 'settings'] as const;
 
 /** Adminium's per-stream cap. */
 const MAX_CHANNELS = 64;
