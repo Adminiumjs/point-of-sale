@@ -320,6 +320,11 @@ export async function turnBack(door: PointsMoveDoor): Promise<'back' | 'too-late
   const settings = (await door.rows('settings'))[0];
   if (settings === undefined) return 'too-late';
   await door.patch('settings', settings['id'], { points_in_offers: null });
+  // A guest who said yes in that very moment has their points in Offers: the switch stands.
+  if ((await door.rows('points_asks')).length > 0) {
+    await door.patch('settings', settings['id'], { points_in_offers: settings['points_in_offers'] });
+    return 'too-late';
+  }
   // With no member there either, the points it switched on give nothing: they go off again, rewards and levels kept.
   const offers = (await door.rows('offers:settings'))[0];
   if (offers?.['points_state'] === 'on' && (await door.rows('offers:points_members')).length === 0) await door.patch('offers:settings', offers['id'], { points_state: 'off' }).catch(() => undefined);
