@@ -694,13 +694,12 @@
   "points.readOut": "Das vorlesen",
   "points.readMoney": "„Sie bekommen {p} für je {amount}. Dafür speichern wir Ihren Namen und Ihre Nummer, und Sie können jederzeit gehen.“",
   "points.readOrder": "„Sie bekommen {p} je Besuch. Dafür speichern wir Ihren Namen und Ihre Nummer, und Sie können jederzeit gehen.“",
-  "points.noEmailMeans": "Ohne E-Mail gibt es keine Kontoseite, keine Mail vor dem Ende von Punkten und keinen Mitgliederpreis.",
+  "points.noEmailMeans": "Ohne E-Mail werden Punkte gesammelt, lassen sich aber nicht einlösen. Es gibt keine Kontoseite, keine Mail vor dem Ende von Punkten und keinen Mitgliederpreis.",
   "points.findHint": "Name, Nummer, Handy oder E-Mail",
   "points.nobody": "Noch niemand mit diesem Namen.",
   "points.noAnswer": "Keine Antwort. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
   "points.offlineStrip": "Zum Einlösen braucht es eine Verbindung. Dieser Bon sammelt trotzdem.",
   "points.offlineAsk": "Keine Verbindung. Wir fragen beim nächsten Besuch.",
-  "points.mobileOnly": "Keine E-Mail, also keine Kontoseite und keine Mails.",
   "points.below": "{p} noch offen aus einer Erstattung. Dieser Bon gleicht sie zuerst aus.",
   "points.hasReward": "Hat eine Prämie: {name}, bis {date}",
   "points.hasRewardOpen": "Hat eine Prämie: {name}",
@@ -797,5 +796,6 @@
   "points.takeOverName": "{p} übernehmen, {name}",
   "points.csvNumber": "Nummer",
   "points.csvEver": "Insgesamt gesammelt",
-  "points.csvFile": "punkte-aus-der-kasse"
+  "points.csvFile": "punkte-aus-der-kasse",
+  "points.addEmail": "E-Mail angeben, um Punkte später einzulösen"
 }

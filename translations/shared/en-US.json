@@ -1,4 +1,5 @@
 {
+  "points.mobileOnly": "No email: points are collected, but cannot be swapped. No account page and no mails.",
   "ticket.reward": "Reward",
   "points.count": "{n} point|{n} points",
   "points.notMember": "Not a member",

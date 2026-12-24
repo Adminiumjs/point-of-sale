@@ -694,13 +694,12 @@
   "points.readOut": "À lire à voix haute",
   "points.readMoney": "« Vous recevez {p} par tranche de {amount}. Pour cela, nous gardons votre nom et votre numéro, et vous pouvez partir à tout moment. »",
   "points.readOrder": "« Vous recevez {p} à chaque visite. Pour cela, nous gardons votre nom et votre numéro, et vous pouvez partir à tout moment. »",
-  "points.noEmailMeans": "Sans e-mail : pas de page de compte, pas de message avant la fin des points et pas de prix membre.",
+  "points.noEmailMeans": "Sans e-mail, les points s’accumulent mais ne s’échangent pas. Pas de page de compte, pas de message avant la fin des points, pas de prix membre.",
   "points.findHint": "Nom, numéro, mobile ou e-mail",
   "points.nobody": "Personne à ce nom pour l’instant.",
   "points.noAnswer": "Pas de réponse. Vérifiez la connexion et réessayez.",
   "points.offlineStrip": "L’échange demande une connexion. Ce ticket rapporte quand même des points.",
   "points.offlineAsk": "Pas de connexion. Nous demanderons à la prochaine visite.",
-  "points.mobileOnly": "Pas d’e-mail, donc ni page de compte ni messages.",
   "points.below": "{p} encore à rattraper après un remboursement. Ce ticket les comble d’abord.",
   "points.hasReward": "A une récompense : {name}, jusqu’au {date}",
   "points.hasRewardOpen": "A une récompense : {name}",
@@ -797,5 +796,6 @@
   "points.takeOverName": "Reprendre {p}, {name}",
   "points.csvNumber": "Numéro",
   "points.csvEver": "Gagnés au total",
-  "points.csvFile": "points-de-la-caisse"
+  "points.csvFile": "points-de-la-caisse",
+  "points.addEmail": "Ajouter un e-mail, pour échanger des points plus tard"
 }

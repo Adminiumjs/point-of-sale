@@ -101,7 +101,10 @@ function Person({ guest }: { guest: FoundGuest }) {
           {member?.level != null && <span style={css('font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:20px;flex-shrink:0;background:var(--accent-soft);color:var(--accent);')}>{member.level}</span>}
         </div>
         {points === null || points === undefined ? (
-          <p role="status" style={css('margin:18px 0 0;font-size:14px;color:var(--fg-muted);')}>{off ? t('points.noAnswer') : t('loyalty.searching')}</p>
+          <div role="status" style={css('margin:18px 0 0;font-size:14px;color:var(--fg-muted);display:flex;align-items:center;gap:12px;flex-wrap:wrap;')}>
+            {off || s.pickedUnread ? t('points.noAnswer') : t('loyalty.searching')}
+            {(off || s.pickedUnread) && <button className="pos-press" onClick={() => s.pickGuest(guest)} style={css(plainKey)}>{t('catch.again')}</button>}
+          </div>
         ) : member === null ? (
           <p style={css('margin:18px 0 0;font-size:15px;')}>{points.is === 'old' ? <Bold k="points.fromBefore" params={{ p: pts(points.before) }} /> : t('points.notMember')}</p>
         ) : (
@@ -146,11 +149,12 @@ function Person({ guest }: { guest: FoundGuest }) {
         <section style={css(card)}>
           <h3 style={css('font-size:15px;font-weight:800;margin:0 0 14px;')}>{t('loyalty.rewards')}</h3>
           {rewards.length === 0 && <div style={css('font-size:14px;color:var(--fg-muted);')}>{t('loyalty.noRewards')}</div>}
+          {member.email === null && <p style={css('margin:0 0 14px;font-size:14px;line-height:1.5;')}>{t('points.mobileOnly')}</p>}
           <div style={css('display:grid;gap:10px;')}>
             {rewards.map((reward) => {
               const enough = member.balance >= reward.points;
               // Points are swapped onto a ticket: a guest who is on none is put on one first.
-              const can = enough && onTicket && !off;
+              const can = enough && onTicket && !off && member.email !== null;
               return (
                 <div key={reward.id} style={css('display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--border);')}>
                   <Icon name={reward.worth === 'amount' ? 'banknote' : 'gift'} size={21} color="var(--accent)" />

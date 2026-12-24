@@ -332,6 +332,25 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         expect((await as.rows('customers')).filter((row) => String(row['name']).startsWith('Nadia'))).toHaveLength(1);
       }, 120_000);
 
+      it('a member with no email collects, and is told before a point is spent that nothing can be swapped', async () => {
+        await ring(till, ['Beans', 'Beans'], 'Nadia Halim');
+        const vouchers = (await as.rows('offers_vouchers')).length;
+        const cheap = till.s().programme!.rewards.find((one) => one.name === 'Free croissant')!;
+        expect(await till.s().swapReward(cheap.id, '155')).toBe(false);
+        expect(till.s().swap.words).toMatch(/cannot be swapped/);
+        till.s().openSwap(false);
+        expect(await as.rows('offers_vouchers')).toHaveLength(vouchers);
+        expect(n((await memberOf('Nadia Halim'))!['balance'])).toBe(60);
+        till.s().emptyTicket();
+        // An old guest gives an address with the yes: their points come, and can be swapped from then on.
+        await ring(till, ['Latte'], 'Omar Nassar');
+        expect(await till.s().sayYes(guest['Omar Nassar']!, 'not an address')).toBe(false);
+        expect(await till.s().sayYes(guest['Omar Nassar']!, 'omar@example.com')).toBe(true);
+        expect((await as.one('customers', guest['Omar Nassar']))['email']).toBe('omar@example.com');
+        expect((await memberOf('Omar Nassar'))!['email']).toBe('omar@example.com');
+        till.s().emptyTicket();
+      }, 120_000);
+
       // ── two tills, an old one, and one that was offline ────────────────────
 
       it('two tills ask the same guest at once: their points come along once', async () => {
@@ -352,7 +371,8 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
 
       it('a refund on a ticket from before the move is the till’s own to write, and the owner’s to take over', async () => {
         const manager = await openTill(who.manager);
-        const first = manager.s().sales.find((sale) => sale.lines.some((line) => line.qty === 2) && sale.customerId === guest['Theo Lindqvist'])!;
+        const old = (await as.rows('tickets')).filter((row) => String(row['customer_id']) === guest['Theo Lindqvist']).sort((a, b) => n(a['id']) - n(b['id']))[0]!;
+        const first = (await manager.past.find(String(old['number'])))[0]!;
         manager.s().openRefund();
         manager.s().pickRefundSale(first);
         await vi.waitFor(() => expect(manager.s().refundQuote).not.toBeNull(), 10_000);

@@ -694,13 +694,12 @@
   "points.readOut": "Læs dette op",
   "points.readMoney": "“Du får {p} for hver {amount}. Vi gemmer dit navn og nummer til det, og du kan melde dig ud når som helst.”",
   "points.readOrder": "“Du får {p} for hvert besøg. Vi gemmer dit navn og nummer til det, og du kan melde dig ud når som helst.”",
-  "points.noEmailMeans": "Uden e-mail er der ingen kontoside, ingen mail før point udløber og ingen medlemspris.",
+  "points.noEmailMeans": "Uden e-mail samles der point, men de kan ikke byttes. Der er ingen kontoside, ingen mail før point udløber og ingen medlemspris.",
   "points.findHint": "Navn, nummer, mobil eller e-mail",
   "points.nobody": "Ingen med det navn endnu.",
   "points.noAnswer": "Intet svar. Tjek forbindelsen, og prøv igen.",
   "points.offlineStrip": "Det kræver forbindelse at bytte. Bonen giver stadig point.",
   "points.offlineAsk": "Ingen forbindelse. Vi spørger ved næste besøg.",
-  "points.mobileOnly": "Ingen e-mail, så ingen kontoside og ingen mails.",
   "points.below": "{p} mangler efter en refundering. Denne bon dækker dem først.",
   "points.hasReward": "Har en belønning: {name}, til {date}",
   "points.hasRewardOpen": "Har en belønning: {name}",
@@ -797,5 +796,6 @@
   "points.takeOverName": "Overtag {p}, {name}",
   "points.csvNumber": "Nummer",
   "points.csvEver": "Optjent i alt",
-  "points.csvFile": "point-fra-kassen"
+  "points.csvFile": "point-fra-kassen",
+  "points.addEmail": "Tilføj en e-mail for at kunne bytte point senere"
 }

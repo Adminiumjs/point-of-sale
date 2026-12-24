@@ -12,8 +12,10 @@ export const offKey = 'background:var(--surface-3);color:var(--fg-muted);cursor:
 /** "1,083 points", and how a day is written. */
 export function usePointsWords() {
   const t = useT();
-  const { number, date } = useI18n();
+  const { number, date, locale } = useI18n();
   return {
+    /** What stands between two things named side by side. */
+    comma: locale.startsWith('ar') ? '، ' : locale.startsWith('zh') ? '、' : ', ',
     pts: (n: number) => t('points.count', { n: number(n) }, n),
     guests: (n: number) => t('points.guests', { n: number(n) }, n),
     number,

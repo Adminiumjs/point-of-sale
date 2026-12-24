@@ -22,6 +22,7 @@ export function csvCell(value: string | number): string {
 export function PointsMove() {
   const s = usePos();
   const t = useT();
+  const { number } = usePointsWords();
   const after = pointsState(s) === 3;
   const [settings, setSettings] = useState(false);
   const move = s.pointsMove;
@@ -35,7 +36,7 @@ export function PointsMove() {
             <ol style={css('display:flex;flex-wrap:wrap;gap:10px 22px;margin:0;padding:0;list-style:none;')}>
               {(['points.step.look', 'points.step.settings', 'points.step.move'] as const).map((word, i) => (
                 <li key={word} aria-current={i === step ? 'step' : undefined} style={css('display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:700;color:var(--' + (i <= step ? 'fg' : 'fg-muted') + ');')}>
-                  <span aria-hidden="true" style={css('width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;' + (i <= step ? 'background:var(--accent);color:var(--accent-fg);' : 'background:var(--surface-3);color:var(--fg-muted);'))}>{i < step ? <Icon name="check" size={15} /> : i + 1}</span>
+                  <span aria-hidden="true" style={css('width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;' + (i <= step ? 'background:var(--accent);color:var(--accent-fg);' : 'background:var(--surface-3);color:var(--fg-muted);'))}>{i < step ? <Icon name="check" size={15} /> : number(i + 1)}</span>
                   {t(word)}
                 </li>
               ))}
@@ -71,6 +72,18 @@ function Note({ tone, icon, title, sub, children, alert }: { tone: 'pos' | 'warn
   );
 }
 
+/** The figures on their way; or no answer came, and they are asked for again when pressed. */
+function Reading() {
+  const s = usePos();
+  const t = useT();
+  if (!isOffline(s) && !s.pointsMove.unread) return <p role="status" style={css('font-size:14.5px;color:var(--fg-muted);')}>{t('loyalty.searching')}</p>;
+  return (
+    <Note tone="warn" icon="wifi-off" title={t('points.noAnswer')}>
+      <button data-read-again="" className="pos-press" onClick={() => void s.lookPoints()} style={css(plainKey)}>{t('catch.again')}</button>
+    </Note>
+  );
+}
+
 function Look({ onNext }: { onNext: () => void }) {
   const s = usePos();
   const t = useT();
@@ -78,13 +91,7 @@ function Look({ onNext }: { onNext: () => void }) {
   const look = s.pointsMove.look;
   const [saving, setSaving] = useState(false);
   if (look === null) {
-    return isOffline(s) ? (
-      <Note tone="warn" icon="wifi-off" title={t('points.noAnswer')}>
-        <button className="pos-press" onClick={() => void s.lookPoints()} style={css(plainKey)}>{t('catch.again')}</button>
-      </Note>
-    ) : (
-      <p role="status" style={css('font-size:14.5px;color:var(--fg-muted);')}>{t('loyalty.searching')}</p>
-    );
+    return <Reading />;
   }
   const download = async () => {
     setSaving(true);
@@ -149,7 +156,7 @@ function Look({ onNext }: { onNext: () => void }) {
 function Settings({ onBack }: { onBack: () => void }) {
   const s = usePos();
   const t = useT();
-  const { pts, number } = usePointsWords();
+  const { pts, number, comma } = usePointsWords();
   const { look, outcome } = s.pointsMove;
   const off = isOffline(s);
   const chip = (words: string, tone: 'warn' | 'accent') => <span style={css(`display:inline-block;margin-inline-start:8px;padding:3px 10px;border-radius:20px;font-size:12.5px;font-weight:700;background:var(--${tone}-soft);color:var(--${tone});`)}>{words}</span>;
@@ -161,10 +168,10 @@ function Settings({ onBack }: { onBack: () => void }) {
           { left: t('points.ruleEach', { p: pts(1), amount: money(1) }), right: t('points.same') },
           { left: TIERS.map((step) => t(('points.level.' + step.tier) as MessageKey)).join(', '), right: t('points.sameLevels', { a, b, c }) },
         ]),
-    ...(look?.rewards ?? []).map((reward) => ({ left: `${reward.name}, ${pts(reward.points)}`, right: reward.gone ? <>{t('points.comesOff')}{chip(t('points.gone'), 'warn')}</> : t('points.freeThing') })),
+    ...(look?.rewards ?? []).map((reward) => ({ left: `${reward.name}${comma}${pts(reward.points)}`, right: reward.gone ? <>{t('points.comesOff')}{chip(t('points.gone'), 'warn')}</> : t('points.freeThing') })),
     ...(look?.running === true ? [] : [{ left: t('points.neverEnded'), right: <>{t('points.endAfter', { n: number(BEFORE_MONTHS) }, BEFORE_MONTHS)}{chip(t('points.new'), 'accent')}</> }]),
   ];
-  const said = outcome === null || outcome.state === 'done' ? null : outcome.state === 'blocked' ? t('points.blocked', { tickets: outcome.tickets.map((one) => `#${one}`).join(', ') }) : t(outcome.state === 'ask-owner' ? 'points.askOwner' : outcome.state === 'ending' ? 'points.ending' : outcome.state === 'busy' ? 'points.busy' : 'points.refused');
+  const said = outcome === null || outcome.state === 'done' ? null : outcome.state === 'blocked' ? t('points.blocked', { tickets: outcome.tickets.map((one) => `#${one}`).join(comma) }) : t(outcome.state === 'ask-owner' ? 'points.askOwner' : outcome.state === 'ending' ? 'points.ending' : outcome.state === 'busy' ? 'points.busy' : 'points.refused');
   const cell = 'padding:14px 18px;text-align:start;font-size:14.5px;vertical-align:top;border-top:1px solid var(--border);';
   return (
     <>
@@ -240,7 +247,7 @@ function After() {
   const [list, setList] = useState(false);
   const { after, outcome, busy } = s.pointsMove;
   if (after === null) {
-    return isOffline(s) ? <Note tone="warn" icon="wifi-off" title={t('points.noAnswer')} /> : <p role="status" style={css('font-size:14.5px;color:var(--fg-muted);')}>{t('loyalty.searching')}</p>;
+    return <Reading />;
   }
   const both = (g: number, p: number) => t('points.guestsPoints', { g: guests(g), p: pts(p) });
   const cell = 'padding:13px 18px;text-align:start;font-size:14.5px;border-top:1px solid var(--border);';

@@ -1,4 +1,5 @@
 {
+  "points.mobileOnly": "Bez e-mailu: body se sbírají, ale nelze je vyměnit. Žádná stránka účtu ani zprávy.",
   "ticket.reward": "Odměna",
   "points.count": "{n} bod|{n} body|{n} bodu|{n} bodů",
   "points.notMember": "Není členem",

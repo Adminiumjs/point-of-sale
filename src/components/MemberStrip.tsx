@@ -6,7 +6,7 @@
  * "not now". Its two answers look alike, so nobody taps yes for the guest by
  * its colour.
  */
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { money } from '../state/calc';
 import { isOffline, pointsState, ticketBrings, usePos } from '../state/store';
 import { useT } from '../i18n';
@@ -21,8 +21,11 @@ export function MemberStrip() {
   const t = useT();
   const { pts, day } = usePointsWords();
   const state = pointsState(s);
+  // The email a guest gives with their yes; null until the cashier presses for the field.
+  const [address, setAddress] = useState<string | null>(null);
   const customerId = s.ticket.customerId;
   const row = customerId === undefined ? undefined : s.members[customerId];
+  useEffect(() => setAddress(null), [customerId]);
   if (state === 4) {
     // Moved, and Offers is switched off: the guest stays on the ticket, and nothing is said of points nobody can give.
     if (customerId === undefined) return null;
@@ -69,6 +72,7 @@ export function MemberStrip() {
   if (guest.is === 'old') {
     const later = s.notNow.includes(`${s.ticket.rid ?? ''}:${customerId}`);
     const ask = !later && s.programme?.on === true;
+    const blankEmail = row !== undefined && (row.email ?? '').trim() === '';
     return (
       <div data-member="old" style={css(strip(ask ? 'accent' : 'plain'))}>
         <Who name={name} sub={<Bold k="points.fromBefore" params={{ p: pts(guest.before) }} />} icon="award" />
@@ -80,11 +84,20 @@ export function MemberStrip() {
               {t('points.keep')}
               <Terms terms={terms} />
             </div>
+            {blankEmail &&
+              (address === null ? (
+                <button data-add-email="" className="pos-press" onClick={() => setAddress('')} style={css(plainKey + 'height:44px;justify-content:flex-start;')}>
+                  <Icon name="at-sign" size={17} />
+                  {t('points.addEmail')}
+                </button>
+              ) : (
+                <input id="yes-email" type="email" dir="auto" autoFocus autoComplete="off" value={address} onChange={(e) => setAddress(e.target.value)} aria-label={t('loyalty.email')} placeholder={t('loyalty.email')} style={css('width:100%;height:48px;padding:0 14px;border-radius:13px;border:1.5px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:15px;font-weight:600;font-family:inherit;box-sizing:border-box;')} />
+              ))}
             <div style={css('display:flex;gap:9px;')}>
               <button className="pos-press" disabled={s.pointsBusy} onClick={s.notNowPoints} style={css(plainKey + 'height:54px;flex:1;')}>
                 {t('points.notNow')}
               </button>
-              <button data-said-yes="" className="pos-press" disabled={s.pointsBusy} onClick={() => void s.sayYes(customerId)} style={css(plainKey + 'height:54px;flex:1;')}>
+              <button data-said-yes="" className="pos-press" disabled={s.pointsBusy} onClick={() => void s.sayYes(customerId, blankEmail ? (address ?? '') : '')} style={css(plainKey + 'height:54px;flex:1;')}>
                 <Icon name="check" size={18} />
                 {t('points.saidYes')}
               </button>
@@ -112,7 +125,7 @@ export function MemberStrip() {
           </>
         }
         act={
-          off || member.balance <= 0 || s.programme === null || !s.programme.rewards.length ? undefined : (
+          off || member.email === null || member.balance <= 0 || s.programme === null || !s.programme.rewards.length ? undefined : (
             <button data-swap="" className="pos-press" disabled={s.pointsBusy} onClick={() => s.openSwap(true)} style={css(mainKey)}>
               <Icon name="gift" size={18} />
               {t('points.swap')}
@@ -133,7 +146,7 @@ export function MemberStrip() {
           </div>
         )
       )}
-      {!off && waiting !== undefined && (
+      {!off && member.email !== null && waiting !== undefined && (
         <div style={css('display:flex;align-items:center;gap:9px;')}>
           <span style={css('flex:1;min-width:0;')}>{waiting.until === null ? <Bold k="points.hasRewardOpen" params={{ name: waiting.name }} /> : <Bold k="points.hasReward" params={{ name: waiting.name, date: day(waiting.until, { day: 'numeric', month: 'long' }) }} />}</span>
           <button className="pos-press" disabled={s.pointsBusy || s.ticket.items.length === 0} onClick={() => void s.useReward(waiting.voucherId)} style={css(plainKey + 'height:44px;' + (s.ticket.items.length === 0 ? 'opacity:.55;cursor:not-allowed;' : ''))}>

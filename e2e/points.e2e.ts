@@ -68,8 +68,22 @@ async function signedIn(browser: Browser, who: Who, look: Pick<Look, 'viewport' 
   return context;
 }
 
-async function openTill(context: BrowserContext): Promise<Page> {
+/** Adminium answers a person 300 times a minute; this file is three people opening the till over and over. */
+const asked: Record<Who, number[]> = { cashier: [], manager: [], owner: [] };
+async function breathe(who: Who): Promise<void> {
+  const recent = () => asked[who].filter((at) => Date.now() - at < 62_000);
+  while (recent().length > 150) await new Promise((resolve) => setTimeout(resolve, 1_000));
+}
+
+async function openTill(context: BrowserContext, who: Who): Promise<Page> {
+  await breathe(who);
   const page = await context.newPage();
+  page.on('request', (request) => {
+    if (request.url().includes('/api/')) asked[who].push(Date.now());
+  });
+  page.on('response', async (response) => {
+    if (response.status() >= 400 && response.url().includes('/api/')) console.log(`${who}: ${response.request().method()} ${response.url().split('/').slice(-2).join('/')} → ${String(response.status())} ${(await response.text().catch(() => '')).slice(0, 300)}`);
+  });
   await page.goto(stand.base + TILL);
   await expect(page.locator('.ticket-aside')).toBeVisible({ timeout: 45_000 });
   return page;
@@ -149,14 +163,14 @@ test.describe('guests’ points, from the till into Offers', () => {
   test('before the move a cashier is shown nothing of it, and a manager is told to ask the owner', async ({ browser }) => {
     test.setTimeout(240_000);
     const cashier = await signedIn(browser, 'cashier', LOOKS[0]!);
-    const till = await openTill(cashier);
+    const till = await openTill(cashier, 'cashier');
     await expect(tile(till, 'Latte')).toBeVisible();
     await till.waitForTimeout(3_000);
     await expect(till.locator('[data-points-banner]')).toHaveCount(0);
     await cashier.close();
 
     const manager = await signedIn(browser, 'manager', LOOKS[0]!);
-    const page = await openTill(manager);
+    const page = await openTill(manager, 'manager');
     await page.locator('[data-points-banner] button').last().click();
     await page.locator('[data-move-next]').click();
     await page.locator('[data-move-go]').click();
@@ -167,10 +181,11 @@ test.describe('guests’ points, from the till into Offers', () => {
   });
 
   test('the owner looks, in every look, and moves the points with one button', async ({ browser }) => {
-    test.setTimeout(600_000);
-    for (const look of LOOKS) {
+    test.setTimeout(1_200_000);
+    const ORDER = [...LOOKS].reverse();
+    for (const look of ORDER) {
       const context = await signedIn(browser, 'owner', look);
-      const page = await openTill(context);
+      const page = await openTill(context, 'owner');
       await expect(page.locator('html')).toHaveAttribute('lang', look.locale);
       const banner = page.locator('[data-points-banner]');
       await expect(banner).toBeVisible({ timeout: 30_000 });
@@ -182,7 +197,8 @@ test.describe('guests’ points, from the till into Offers', () => {
       await page.locator('[data-move-next]').click();
       await expect(page.locator('[data-move-go]')).toBeVisible();
       await state(page, look.id, 'move-settings');
-      if (look === LOOKS.at(-1)) {
+      // Pressed last, by an owner reading English: the levels get their names from whoever presses.
+      if (look === ORDER.at(-1)) {
         await page.locator('[data-move-go]').click();
         await expect(page.locator('[data-turn-back]')).toBeVisible({ timeout: 60_000 });
       }
@@ -196,7 +212,7 @@ test.describe('guests’ points, from the till into Offers', () => {
     await context.close();
     for (const look of LOOKS) {
       const again = await signedIn(browser, 'owner', look);
-      const page = await openTill(again);
+      const page = await openTill(again, 'owner');
       await go(page, 'loyalty');
       await page.locator('[data-open-move]').click();
       await expect(page.locator('[data-turn-back]')).toBeVisible({ timeout: 30_000 });
@@ -210,7 +226,7 @@ test.describe('guests’ points, from the till into Offers', () => {
       test.setTimeout(300_000);
       const [name, points, digits] = look.guest;
       const context = await signedIn(browser, look.who, look);
-      const page = await openTill(context);
+      const page = await openTill(context, look.who);
       await tile(page, 'Latte').click();
       await tile(page, 'Croissant').click();
       await settled(page);
@@ -224,6 +240,12 @@ test.describe('guests’ points, from the till into Offers', () => {
       await settled(page);
       await expect(page.locator('[data-pay]')).toBeEnabled();
       await state(page, look.id, 'till-question');
+      // One with no email in the till gives it with the yes, or nothing could be swapped.
+      if (points >= 180 && (await page.locator('[data-add-email]').count()) > 0) {
+        await page.locator('[data-add-email]').click();
+        await page.locator('#yes-email').fill(`${look.id}@example.com`);
+        await state(page, look.id, 'till-question-email');
+      }
       await page.locator('[data-said-yes]').click();
       await expect(strip(page, 'member')).toBeVisible({ timeout: 30_000 });
       await settled(page);
@@ -276,7 +298,7 @@ test.describe('guests’ points, from the till into Offers', () => {
     test.setTimeout(240_000);
     const look = LOOKS[0]!;
     const context = await signedIn(browser, 'cashier', look);
-    const page = await openTill(context);
+    const page = await openTill(context, 'cashier');
     await tile(page, 'Bag of beans').click();
     await strip(page, 'none').locator('button').click();
     await page.getByRole('dialog').locator('input').first().fill('Dana');

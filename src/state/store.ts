@@ -368,6 +368,8 @@ export interface PosState {
   /** Who the Loyalty screen shows. */
   picked: FoundGuest | null;
   pickedPoints: GuestPoints | null;
+  /** Their points were asked for and no answer came. */
+  pickedUnread: boolean;
   pickedActivity: { entries: MemberEntry[]; ends: { points: number; on: string } | null } | null;
   /** Moving the till's own points into Offers. */
   pointsMove: {
@@ -383,6 +385,8 @@ export interface PosState {
     after: PointsAfter | null;
     /** The switch was turned back a moment ago. */
     back: boolean;
+    /** The figures were asked for and no answer came. */
+    unread: boolean;
   };
 
   // gift cards (wave 2)
@@ -615,7 +619,7 @@ export interface PosState {
   setEnrollOpen: (open: boolean) => void;
   // points kept by Offers
   followGuest: () => Promise<void>;
-  sayYes: (customerId: string) => Promise<boolean>;
+  sayYes: (customerId: string, address?: string) => Promise<boolean>;
   notNowPoints: () => void;
   openSwap: (open: boolean, rewardId?: string) => void;
   swapReward: (rewardId: string, proof: string) => Promise<boolean>;
@@ -2075,7 +2079,8 @@ export const usePos = create<PosState>()((set, get) => {
     picked: null,
     pickedPoints: null,
     pickedActivity: null,
-    pointsMove: { open: false, later: false, look: null, busy: false, done: 0, of: 0, outcome: null, broke: false, after: null, back: false },
+    pickedUnread: false,
+    pointsMove: { open: false, later: false, look: null, busy: false, done: 0, of: 0, outcome: null, broke: false, after: null, back: false, unread: false },
 
     pickups: source.pickups(),
     pickupSheetOpen: false,
@@ -3916,6 +3921,7 @@ export const usePos = create<PosState>()((set, get) => {
       const d = desk();
       if (d === null) return;
       const door = pointsMoveDoorOf(d);
+      inMove({ unread: false });
       try {
         if (pointsState(get()) === 2) inMove({ look: await lookAtPoints(door) });
         else if (pointsState(get()) === 3) {
@@ -3924,7 +3930,8 @@ export const usePos = create<PosState>()((set, get) => {
           inMove({ after: await readAfter(door) });
         }
       } catch {
-        /* The page says what it knows; opening it again reads again. */
+        // The page keeps what it knows; with nothing yet it says so, and asks again when pressed.
+        inMove({ unread: true });
       }
     },
     movePoints: async () => {

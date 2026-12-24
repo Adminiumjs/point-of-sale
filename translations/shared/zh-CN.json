@@ -1,4 +1,5 @@
 {
+  "points.mobileOnly": "没有电子邮箱：可以累积积分，但不能兑换。没有账户页面和邮件。",
   "ticket.reward": "奖励",
   "points.count": "{n} 积分",
   "points.notMember": "非会员",

@@ -694,13 +694,12 @@
   "points.readOut": "Read this out",
   "points.readMoney": "“You get {p} for each {amount}. We keep your name and number for it, and you can leave at any time.”",
   "points.readOrder": "“You get {p} for each visit. We keep your name and number for it, and you can leave at any time.”",
-  "points.noEmailMeans": "Without an email there is no account page, no mail before points end and no member price.",
+  "points.noEmailMeans": "Without an email points are collected but cannot be swapped. There is no account page, no mail before points end and no member price.",
   "points.findHint": "Name, number, mobile or email",
   "points.nobody": "Nobody with that name yet.",
   "points.noAnswer": "No answer. Check the connection and try again.",
   "points.offlineStrip": "Swapping needs a connection. This ticket still earns.",
   "points.offlineAsk": "No connection. We ask at the next visit.",
-  "points.mobileOnly": "No email, so no account page and no mails.",
   "points.below": "{p} still open from a refund. This ticket fills them first.",
   "points.hasReward": "Has a reward: {name}, until {date}",
   "points.hasRewardOpen": "Has a reward: {name}",
@@ -797,5 +796,6 @@
   "points.takeOverName": "Take over {p}, {name}",
   "points.csvNumber": "Number",
   "points.csvEver": "Ever earned",
-  "points.csvFile": "points-from-the-till"
+  "points.csvFile": "points-from-the-till",
+  "points.addEmail": "Add an email, to swap points later"
 }

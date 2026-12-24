@@ -1,4 +1,5 @@
 {
+  "points.mobileOnly": "Pas d’e-mail : les points s’accumulent, mais ne s’échangent pas. Ni page de compte ni messages.",
   "ticket.reward": "Récompense",
   "points.count": "{n} point|{n} points|{n} points",
   "points.notMember": "Pas membre",

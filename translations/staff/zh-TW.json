@@ -694,13 +694,12 @@
   "points.readOut": "請唸給顧客聽",
   "points.readMoney": "「每消費 {amount} 可得 {p}。我們會為此保存您的姓名和電話，您可隨時退出。」",
   "points.readOrder": "「每次光臨可得 {p}。我們會為此保存您的姓名和電話，您可隨時退出。」",
-  "points.noEmailMeans": "沒有電子郵件就沒有帳戶頁面、點數到期提醒和會員價。",
+  "points.noEmailMeans": "沒有電子郵件時可以累積點數，但不能兌換；也沒有帳戶頁面、點數到期提醒和會員價。",
   "points.findHint": "姓名、會員編號、手機或電子郵件",
   "points.nobody": "還沒有找到此人。",
   "points.noAnswer": "沒有回應。請檢查網路後重試。",
   "points.offlineStrip": "兌換需要連線。本單仍會累積點數。",
   "points.offlineAsk": "沒有連線，下次光臨時再詢問。",
-  "points.mobileOnly": "沒有電子郵件，因此沒有帳戶頁面和郵件。",
   "points.below": "因退款尚欠 {p}，本單會先補上。",
   "points.hasReward": "有一項獎勵：{name}，{date}前有效",
   "points.hasRewardOpen": "有一項獎勵：{name}",
@@ -797,5 +796,6 @@
   "points.takeOverName": "接收{name}的 {p}",
   "points.csvNumber": "編號",
   "points.csvEver": "累計獲得",
-  "points.csvFile": "收銀台點數"
+  "points.csvFile": "收銀台點數",
+  "points.addEmail": "新增電子郵件，以便日後兌換點數"
 }

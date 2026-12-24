@@ -276,8 +276,8 @@ export function pointsTill(ctx: PointsTillCtx) {
     undoReward,
     undoAllRewards: undoAll,
 
-    /** They said yes. */
-    sayYes: async (customerId: string): Promise<boolean> => {
+    /** They said yes; `address`: the email they gave with it, for a guest who had none here. */
+    sayYes: async (customerId: string, address = ''): Promise<boolean> => {
       const d = door();
       const id = outbox().resolve(customerId);
       if (get().pointsBusy) return false;
@@ -285,11 +285,21 @@ export function pointsTill(ctx: PointsTillCtx) {
         get().showToast(t('points.offlineJoin'), 'error');
         return false;
       }
+      if (address.trim() !== '' && !/^\S+@\S+\.\S+$/.test(address.trim())) {
+        get().showToast(t('points.badNumber'), 'error');
+        return false;
+      }
       set({ pointsBusy: true });
+      let given = false;
       try {
         const rules = get().programme ?? (await programme(d));
         const { guest, row } = await readGuest(d, id, rules, get().pointsMoved ?? new Date().toISOString());
         if (guest.member === null) {
+          if (address.trim() !== '' && emailKey(row.email) === null) {
+            await d.patch('customers', id, { email: address.trim() });
+            given = true;
+            row.email = address.trim();
+          }
           const what = `yes:${String(id)}`;
           // Past the three years, or never any: a plain yes brings nothing, and nothing is left behind for later.
           await saveAsk(d, await joinValues(row, guest.said || guest.before === 0, ctx.staff(), keyFor(what)));
@@ -304,7 +314,11 @@ export function pointsTill(ctx: PointsTillCtx) {
       } catch (raw) {
         const error = asSinkError(raw);
         // Refused is answered: the next press is a new one. No answer at all is asked again under the same key.
-        if (error.kind !== 'offline') keys.delete(`yes:${String(id)}`);
+        if (error.kind !== 'offline') {
+          keys.delete(`yes:${String(id)}`);
+          // An address that was refused is not left on the guest: it may be somebody else's.
+          if (given) await d.patch('customers', id, { email: null }).catch(() => undefined);
+        }
         get().showToast(joinRefusal(error), 'error');
         return false;
       } finally {
@@ -335,6 +349,8 @@ export function pointsTill(ctx: PointsTillCtx) {
         return false;
       };
       if (ctx.offline()) return say(t('points.offlineSwap'));
+      // A reward is held by its member's address, and only by that address does it reach a ticket: without one the points would go for nothing.
+      if (member.email === null) return say(t('points.mobileOnly'));
       // What the reward needs, before a point is spent on it.
       const units = unitsOf(s.ticket.items);
       const hurdle = rewardHurdle(reward, units);
@@ -437,12 +453,11 @@ export function pointsTill(ctx: PointsTillCtx) {
         let row: SinkRow | null;
         if (known !== undefined) {
           row = { id: known.customerId };
-          if (email !== null && emailKey(known.email) === null) await d.patch('customers', known.customerId!, { email: who.email.trim() }).catch(() => undefined);
         } else row = (await d.create('customers', { name: who.name.trim(), mobile: who.mobile.trim(), email: email === null ? null : who.email.trim() })).data;
         const id = String(row['id']);
         await get().takeGuest({ customerId: id, memberId: null, name: known?.name ?? who.name.trim(), mobile: known?.mobile ?? (who.mobile.trim() === '' ? null : who.mobile.trim()), email: known?.email ?? (email === null ? null : who.email.trim()) });
         if (who.textsOk) void get().recordTextAnswer({ kind: 'customer', id }, { state: 'yes', how: 'in-person' });
-        return await get().sayYes(id);
+        return await get().sayYes(id, who.email);
       } catch (raw) {
         get().showToast(joinRefusal(asSinkError(raw)), 'error');
         return false;
@@ -452,7 +467,7 @@ export function pointsTill(ctx: PointsTillCtx) {
     /** The Loyalty screen's chosen person: their points, and what happened to them. */
     pickGuest: (guest: FoundGuest | null) => {
       const seq = ++pickSeq;
-      set({ picked: guest, pickedPoints: null, pickedActivity: null });
+      set({ picked: guest, pickedPoints: null, pickedActivity: null, pickedUnread: false });
       const d = door();
       if (guest === null || d === null) return;
       void (async () => {
@@ -472,7 +487,9 @@ export function pointsTill(ctx: PointsTillCtx) {
         }
         const activity: { entries: MemberEntry[]; ends: { points: number; on: string } | null } = points.member === null ? { entries: [], ends: null } : await memberActivity(d, points.member.id);
         if (seq === pickSeq) set({ pickedPoints: points, pickedActivity: activity });
-      })().catch(() => undefined);
+      })().catch(() => {
+        if (seq === pickSeq) set({ pickedUnread: true });
+      });
     },
   };
 }

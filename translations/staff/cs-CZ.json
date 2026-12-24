@@ -694,13 +694,12 @@
   "points.readOut": "Přečtěte nahlas",
   "points.readMoney": "„Za každých {amount} dostanete {p}. Kvůli tomu si uložíme vaše jméno a číslo a odejít můžete kdykoli.“",
   "points.readOrder": "„Za každou návštěvu dostanete {p}. Kvůli tomu si uložíme vaše jméno a číslo a odejít můžete kdykoli.“",
-  "points.noEmailMeans": "Bez e-mailu není stránka účtu, zpráva před koncem bodů ani členská cena.",
+  "points.noEmailMeans": "Bez e-mailu se body sbírají, ale nelze je vyměnit. Není stránka účtu, zpráva před koncem bodů ani členská cena.",
   "points.findHint": "Jméno, číslo, mobil nebo e-mail",
   "points.nobody": "Zatím nikdo takový.",
   "points.noAnswer": "Žádná odpověď. Zkontrolujte připojení a zkuste to znovu.",
   "points.offlineStrip": "Výměna potřebuje připojení. Tento účet body přinese i tak.",
   "points.offlineAsk": "Bez připojení. Zeptáme se při příští návštěvě.",
-  "points.mobileOnly": "Bez e-mailu, takže bez stránky účtu a zpráv.",
   "points.below": "{p} zbývá dorovnat po vrácení peněz. Tento účet je dorovná nejdřív.",
   "points.hasReward": "Má odměnu: {name}, do {date}",
   "points.hasRewardOpen": "Má odměnu: {name}",
@@ -797,5 +796,6 @@
   "points.takeOverName": "Převzít {p}, {name}",
   "points.csvNumber": "Číslo",
   "points.csvEver": "Získáno celkem",
-  "points.csvFile": "body-z-pokladny"
+  "points.csvFile": "body-z-pokladny",
+  "points.addEmail": "Přidat e-mail, aby šlo body později vyměnit"
 }

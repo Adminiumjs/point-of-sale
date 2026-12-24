@@ -65,7 +65,8 @@ export async function openTill(caller: Caller) {
   setTenantCurrency(snap.currency);
   setDataSource(snapshotSource(snap, operator, config.user?.email ?? null));
   const optionNames = new Map(snap.groups.flatMap((g) => g.options.map((o) => [o.id, o.name] as const)));
-  setHistory(portHistory(transport.port, { timeZone: snap.timezone, optionName: (id) => optionNames.get(id) ?? null, tableLabel: (id) => snap.tables.find((x) => x.id === id)?.label ?? null }));
+  const past = portHistory(transport.port, { timeZone: snap.timezone, optionName: (id) => optionNames.get(id) ?? null, tableLabel: (id) => snap.tables.find((x) => x.id === id)?.label ?? null });
+  setHistory(past);
   const book = portLoyalty(transport.port);
   setLoyalty(book);
   const [{ usePos, pointsState }, { featuresOf }, rewards] = await Promise.all([import('../state/store'), import('../features'), book.rewards().catch(() => [])]);
@@ -105,6 +106,8 @@ export async function openTill(caller: Caller) {
     /** The database's own key for one of the till's. */
     key: (rid: string) => outbox().resolve(rid),
     saved: () => outbox().idle(),
+    /** An earlier sale, as Refunds finds it. */
+    past,
     /** Pay what is on the register in cash. */
     pay: async () => {
       await calm('the ticket’s figures');

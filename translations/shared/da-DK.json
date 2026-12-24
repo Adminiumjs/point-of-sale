@@ -1,4 +1,5 @@
 {
+  "points.mobileOnly": "Ingen e-mail: der samles point, men de kan ikke byttes. Ingen kontoside og ingen mails.",
   "ticket.reward": "Belønning",
   "points.count": "{n} point|{n} point",
   "points.notMember": "Ikke medlem",
