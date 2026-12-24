@@ -73,7 +73,8 @@ export async function openTill(caller: Caller) {
   const tables = { ...WRITE_TABLES, ...(config.tables ?? {}) };
   setSink(sessionSink(transport, tables));
   setDesk(sessionDesk(transport, { ...tables, ...addOnTables(config.addOns) }));
-  usePos.setState({ connected: true });
+  // A till that opens takes up a ticket left on the register; each of these begins a new one.
+  usePos.setState({ connected: true, ticket: { number: 0, table: null, seats: 1, openedAt: Date.now(), items: [] } });
 
   const s = () => usePos.getState();
   /** Every toast the till showed, oldest first: they leave the screen, and a failing step wants to know. */

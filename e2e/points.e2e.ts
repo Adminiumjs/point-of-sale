@@ -157,7 +157,7 @@ test.describe('guests’ points, from the till into Offers', () => {
 
     const manager = await signedIn(browser, 'manager', LOOKS[0]!);
     const page = await openTill(manager);
-    await page.locator('[data-points-banner] button').first().click();
+    await page.locator('[data-points-banner] button').last().click();
     await page.locator('[data-move-next]').click();
     await page.locator('[data-move-go]').click();
     await expect(page.locator('[data-move-note]').first()).toBeVisible({ timeout: 30_000 });
@@ -175,7 +175,7 @@ test.describe('guests’ points, from the till into Offers', () => {
       const banner = page.locator('[data-points-banner]');
       await expect(banner).toBeVisible({ timeout: 30_000 });
       await state(page, look.id, 'move-banner');
-      await banner.locator('button').first().click();
+      await banner.locator('button').last().click();
       await expect(page.locator('[data-move-next]')).toBeVisible({ timeout: 30_000 });
       if (look.locale === 'en-US') for (const figure of [stand.guests, stand.withPoints, stand.points]) await expect(page.locator('main, body').first()).toContainText(figure.toLocaleString('en-US'));
       await state(page, look.id, 'move-look');

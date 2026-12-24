@@ -22,7 +22,7 @@ The demo also shows what the till does with **Offers & gift cards** and **Invent
 - **Customer display** — the guest's view of their order: the items, the money, the tip (the same buttons as Payment, custom amount on a keypad — and Payment keeps the guest's choice), then a signature and how they want their receipt. The choice is kept on the ticket and shown on the receipt screen; an address the guest typed there fills in the receipt screen's Email form. Email is offered only while the till can send one; Text only when the guest agreed to texts for the number on file (see [Texts](#texts-from-adminium-0377)).
 - **Pickup** — mark a ticket for pickup (at the till or by phone, with the name and number to call), and work the queue in three lanes: Start, Mark ready, Hand off; Notify texts the guest that it is ready, through Adminium, and the card says what came of it (see [Texts](#texts-from-adminium-0377)). A paid order waits until it is collected.
 - **Gift cards** — look a card up by its code (or scan it), put money on it through the ticket — untaxed, and credited once the ticket is paid — pay a ticket from it, issue a new one, and see its history. A refund of a sale paid by gift card can go back onto the card.
-- **Loyalty & rewards** — find a member by phone, member number or name (or scan their code), enroll someone new, put them on the ticket, and spend their points on a reward that joins the ticket free. Points are earned when the ticket is paid — one per whole unit spent on goods — and a tier follows every point ever earned (Silver, Gold from 1,000, Platinum from 2,500).
+- **Loyalty & rewards** — find a member by phone, member number or name (or scan their code), enroll someone new, put them on the ticket, and spend their points on a reward that joins the ticket free. Points are earned when the ticket is paid — one per whole unit spent on goods — and a tier follows every point ever earned (Silver, Gold from 1,000, Platinum from 2,500). With the Offers add-on the shop can keep its guests' points there instead (see [Guests' points in Offers](#guests-points-in-offers)).
 
 Money math is exact: tax is **8.25%**, tip presets are **0 / 10 / 15 / 20%**, and split rounding matches the design to the cent.
 
@@ -204,6 +204,41 @@ café must say and look like the café:
 - **A closed page.** When the owner switches the guests' address off in Adminium, the pages say that online bookings
   are closed and give the venue's phone; the legal pages stay open.
 - The guest's language is kept per install (`pos-locale:<slug>` on a later install's address).
+
+### Guests' points in Offers
+
+A shop with the **Offers** add-on (1.0.58 or later) can keep its guests' points there, one programme for every app that
+gives them. Without Offers, and until somebody presses the button, the till's own points work as they always did.
+
+- **The move.** The Loyalty screen shows managers the way: what there is, the settings it will start with, and one
+  button. It needs somebody who may set up Offers as well as run the till: a **POS manager** who is also **Offers
+  manager**, or a Super Admin. Every guest's points are written down and compared before anything switches; if it is
+  interrupted, open the page again and it goes on. Until the first guest has said yes it can be turned back. It waits
+  for open tickets that have a reward on them.
+- **Nobody becomes a member without saying yes.** An old guest's points wait for three years. At the till the cashier
+  sees the question, reads it out, and one press brings the points; a sale without an answer is an ordinary sale.
+- **Swapping points** asks for the last three digits of the guest's mobile (or their email address): a number said
+  aloud is not enough to spend. The reward goes onto the ticket, and comes back if it is taken off or the ticket is emptied.
+- **Points never hold a sale up.** Without a connection the ticket is paid as ever and its points are given when it is
+  saved; a member who cannot be given points is left off, and the ticket closes. Swapping needs a connection.
+- **A refund** takes back the points of the money given back. An empty ticket gives none.
+- **A till that was offline during the move**, or still shows the old screens, gives points the old way: they are added
+  to what waits for that guest, once. If that guest has already said yes, a manager sees them on the Loyalty screen and
+  adds them with one press.
+- **If Offers is disconnected later**, tickets are paid as before and no points are shown or given. Connect it again and
+  everybody has the points they had. To take Offers away, remove it from the app: while it is only switched off,
+  Adminium refuses ticket lines that a price rule could change.
+
+### Updating to 0.3.9
+
+0.3.9 needs Adminium **0.4.15** or later (0.3.8 needed 0.3.99): **update Adminium first, then the app**. It updates an
+install on 0.3.8 in place and keeps every row, every guest's points and every open ticket. Nothing about points changes
+until somebody presses the button described above.
+
+- **Guests' points can move into Offers.** New: the table `points_asks` and columns on `customers`, `tickets`,
+  `refunds`, `loyalty_ledger` and `settings`, all empty. With Offers connected the update asks to let the till's roles
+  read its members and rewards.
+- With an Offers older than 1.0.58 nothing changes; update Offers to be offered the move.
 
 ### Updating to 0.3.8
 

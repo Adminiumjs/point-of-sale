@@ -26,10 +26,13 @@ on:
   workflow_dispatch:
 
 env:
-  ADD_ONS_REF: v1.0.37
+  # The first release whose Offers keeps guests' points (Offers 1.0.58).
+  ADD_ONS_REF: v1.0.58
+  # The add-ons as they were before Offers kept points: a shop that updates the till first still has these.
+  OLD_ADD_ONS_REF: v1.0.57
   # The Adminium this release needs (the manifest's floor: the step below holds the two equal), and the one the
   # release the update is proved from (0.3.0) was installed under.
-  ADMINIUM_REF: v0.3.99
+  ADMINIUM_REF: v0.4.15
   FROM_ADMINIUM_REF: v0.3.20
   FROM_TARBALL_URL: https://downloads.adminium.dev/apps/pos/pos-0.3.0.tgz
   # The last release as it shipped: the two-install proof keeps one café on it and updates the other to this build.
@@ -60,8 +63,11 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 30
 
     steps:
+      # With the tags: the update from the last version whose points were the till's own is read from its tag.
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node 22
         uses: actions/setup-node@v4
@@ -99,6 +105,13 @@ jobs:
           ref: ${{ env.ADD_ONS_REF }}
           path: .add-ons
 
+      - name: Check out the add-ons from before points
+        uses: actions/checkout@v4
+        with:
+          repository: Adminiumjs/add-ons
+          ref: ${{ env.OLD_ADD_ONS_REF }}
+          path: .add-ons-old
+
       # The e2e boot script serves the built server and the built dashboard, on
       # the engine it is asked for — the same composition `adminium start` runs.
       - name: Build Adminium (the server, the dashboard, the e2e boot)
@@ -130,20 +143,22 @@ jobs:
 
       - name: Build the add-ons
         run: |
-          cd .add-ons
-          npm ci
-          npm run build
+          for checkout in .add-ons .add-ons-old; do
+            (cd "$checkout" && npm ci && npm run build)
+          done
 
       - name: Move both checkouts out of the workspace
         run: |
           mv "$GITHUB_WORKSPACE/.adminium-product" "$RUNNER_TEMP/adminium-product"
           mv "$GITHUB_WORKSPACE/.adminium-from" "$RUNNER_TEMP/adminium-from"
           mv "$GITHUB_WORKSPACE/.add-ons" "$RUNNER_TEMP/add-ons"
+          mv "$GITHUB_WORKSPACE/.add-ons-old" "$RUNNER_TEMP/add-ons-old"
 
       - name: The contract, on three engines
         env:
           ADMINIUM_REPO: ${{ runner.temp }}/adminium-product
           ADD_ONS_REPO: ${{ runner.temp }}/add-ons
+          CONTRACT_OLD_ADD_ONS_REPO: ${{ runner.temp }}/add-ons-old
           ADMINIUM_REQUIRE_CONTRACT: "1"
           CONTRACT_FROM_ADMINIUM: ${{ runner.temp }}/adminium-from
           CONTRACT_FROM_TARBALL: ${{ runner.temp }}/pos-from.tgz

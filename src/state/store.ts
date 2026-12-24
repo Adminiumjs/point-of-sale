@@ -1208,27 +1208,35 @@ export const usePos = create<PosState>()((set, get) => {
     // A pickup order taken before its number came back is called by the real one.
     if (get().pickups.some((p) => p.rid === rid)) void saveTicket(rid, { pickup_code: String(n) });
   };
-  /** The rewards on a ticket that was merged into the one on the register, put on it again. */
-  const bringRewards = (from: string | undefined, customerId: string) => {
+  /**
+   * The codes on a held ticket whose lines are about to move: each asks for
+   * goods on its ticket, so with one still on it a line could not leave. They
+   * come off first; its guest's rewards are handed back, to be put on again.
+   */
+  const takeCodesOff = async (from: string): Promise<string[]> => {
     const d = desk();
-    const id = from === undefined ? undefined : outbox().resolve(from);
-    if (d === null || id === undefined) return;
-    void (async () => {
-      const codes = await d.rows('ticket_codes', { and: [{ column: 'ticket_id', op: 'eq', value: dbKey(id) }, { column: 'removed_at', op: 'is_null' }] }, 50);
-      const rewards = codes.filter((code) => voucherTyped(String(code['typed'] ?? '')) !== null);
-      if (rewards.length === 0) return;
-      if (get().ticket.customerId === undefined) {
-        const member = get().members[customerId] ?? (await loyalty().member(customerId));
-        if (member === null) return;
-        set((st) => ({ members: { ...st.members, [customerId]: member } }));
-        get().attachMember(customerId);
-      }
-      const saved = await savedTicket();
-      if (saved === null) return;
-      // The ticket they were on is closed as merged, so nothing of it counts any more: they are only put on this one.
-      for (const code of rewards) await d.create('ticket_codes', { ticket_id: dbKey(saved.id), typed: String(code['typed']) });
-      await refreshTicket(saved.rid);
-    })().catch(() => get().followGuest());
+    if (d === null || offline()) return [];
+    await outbox().idle(from);
+    const id = outbox().resolve(from);
+    if (id === undefined) return [];
+    const codes = await d.rows('ticket_codes', { and: [{ column: 'ticket_id', op: 'eq', value: dbKey(id) }, { column: 'removed_at', op: 'is_null' }] }, 50);
+    for (const code of codes) await d.patch('ticket_codes', String(code['id']), { removed_at: new Date().toISOString() });
+    return codes.map((code) => String(code['typed'] ?? '')).filter((typed) => voucherTyped(typed) !== null);
+  };
+  /** The rewards of a ticket that was merged into the one on the register, put on it: they need their guest on it too. */
+  const bringRewards = async (rewards: string[], from: string, customerId: string) => {
+    if (get().ticket.customerId === undefined) {
+      const member = get().members[customerId] ?? (await loyalty().member(customerId));
+      if (member === null) return;
+      set((st) => ({ members: { ...st.members, [customerId]: member } }));
+      get().attachMember(customerId);
+    }
+    // Once the goods they are for have moved.
+    await outbox().idle(from);
+    const saved = await savedTicket();
+    if (saved === null || get().ticket.customerId !== customerId) return;
+    for (const typed of rewards) await saved.d.create('ticket_codes', { ticket_id: dbKey(saved.id), typed });
+    await refreshTicket(saved.rid);
   };
   /** A table taken or freed, on the floor the screens draw. */
   const occupy = (label: string | null, taken: boolean) => {
@@ -2477,12 +2485,16 @@ export const usePos = create<PosState>()((set, get) => {
        */
       // On the record: the held ticket's lines move over, and it is closed as merged.
       const into = ensureTicket();
-      // Its guest's rewards come with its items: they need that guest on the ticket they go to.
-      if (pointsState(s) === 3 && h.customerId !== undefined && (s.ticket.customerId === undefined || s.ticket.customerId === h.customerId)) bringRewards(h.rid, h.customerId);
-      for (const x of h.items) {
-        if (x.rid !== undefined) void outbox().update(h.rid ?? into, 'ticket_items', x.rid, { ticket_id: into }, { onRefused: refused });
-      }
-      void saveTicket(h.rid, { status: 'void', merged_into_id: into, held: false });
+      const move = (rewards: string[]) => {
+        for (const x of h.items) {
+          if (x.rid !== undefined) void outbox().update(h.rid ?? into, 'ticket_items', x.rid, { ticket_id: into }, { onRefused: refused });
+        }
+        void saveTicket(h.rid, { status: 'void', merged_into_id: into, held: false });
+        // Not put on (it is no longer good, or the connection went): it stays its guest's, and is offered again.
+        if (rewards.length > 0 && h.rid !== undefined && h.customerId !== undefined) void bringRewards(rewards, h.rid, h.customerId).catch(() => get().followGuest());
+      };
+      if (s.features.offers && s.connected && h.rid !== undefined) void takeCodesOff(h.rid).catch(() => []).then(move);
+      else move([]);
       const items = s.ticket.items.map((x) => ({ ...x }));
       h.items.forEach((x) => {
         const i = items.findIndex((y) => y.key === x.key);
