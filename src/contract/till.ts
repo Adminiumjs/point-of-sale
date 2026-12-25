@@ -48,7 +48,10 @@ export async function openTill(caller: Caller) {
   const refusals: string[] = [];
   const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (!line.up) throw new TypeError('fetch failed');
-    const reply = await through(input, init);
+    const reply = await through(input, init).catch((error: unknown) => {
+      refusals.push(`${init?.method ?? 'GET'} ${String(input).replace(/^.*\/data\/[^/]*\//, '')} never answered: ${String(error)} (${String((error as { cause?: unknown }).cause)})`);
+      throw error;
+    });
     if (reply.status >= 400) refusals.push(`${init?.method ?? 'GET'} ${String(input).replace(/^.*\/data\/[^/]*\//, '')} ${String(init?.body ?? '').slice(0, 200)} → ${String(reply.status)} ${(await reply.clone().text()).slice(0, 400)}`);
     return reply;
   }) as typeof fetch;

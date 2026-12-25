@@ -318,7 +318,7 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
       it('enrols somebody new with a mobile alone, who earns from this ticket', async () => {
         till = await openTill(who.cashier);
         await ring(till, ['Beans']);
-        expect(await till.s().enrollGuest({ name: 'Nadia Halim', mobile: '(415) 555-0155', email: '', textsOk: false }), String(till.s().toast?.msg)).toBe(true);
+        expect(await till.s().enrollGuest({ name: 'Nadia Halim', mobile: '(415) 555-0155', email: '', textsOk: false }), `${String(till.s().toast?.msg)}\n${till.refusals.slice(-3).join('\n')}`).toBe(true);
         await till.calm();
         guest['Nadia Halim'] = till.s().ticket.customerId!;
         await till.pay();
