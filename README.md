@@ -178,7 +178,7 @@ A reader needs the internet: a till that is offline, or a reader that stops answ
 
 **Close shift** splits card takings into **Card reader** and **Standalone terminal** once a reader took any; a pay link counts with QR and wallets.
 
-Taking cards through Adminium came with Adminium **0.3.62**: that release lets a till's screens-only cashier use the reader and the pay link, and gives a payment Adminium writes into the till's `payments` its key on SQLite and MySQL (an earlier Adminium wrote a reader's payment there without one). 0.3.3 as a whole needs **0.3.78** (see [Updating to 0.3.3](#updating-to-033)); 0.3.4 needs **0.3.91** (see [Updating to 0.3.4](#updating-to-034)); 0.3.5 needs **0.3.93** (see [Updating to 0.3.5](#updating-to-035)); 0.3.6 needs **0.3.99** (see [Updating to 0.3.6](#updating-to-036)), and so does 0.3.7 (see [Updating to 0.3.7](#updating-to-037)).
+Taking cards through Adminium came with Adminium **0.3.62**: that release lets a till's screens-only cashier use the reader and the pay link, and gives a payment Adminium writes into the till's `payments` its key on SQLite and MySQL (an earlier Adminium wrote a reader's payment there without one). 0.3.3 as a whole needs **0.3.78** (see [Updating to 0.3.3](#updating-to-033)); 0.3.4 needs **0.3.91** (see [Updating to 0.3.4](#updating-to-034)); 0.3.5 needs **0.3.93** (see [Updating to 0.3.5](#updating-to-035)); 0.3.6 needs **0.3.99** (see [Updating to 0.3.6](#updating-to-036)), and so do 0.3.7 (see [Updating to 0.3.7](#updating-to-037)) and 0.3.8 (see [Updating to 0.3.8](#updating-to-038)).
 
 What 0.3.3 adds to the tables (every column new and empty; no row changes): on `payments`, `payment_ref` (unique: Adminium's reference), `provider`, `paid_with`, `approval_code`, `payment_last4` (a payment card's, never the gift card's `card_last4`), `refunded_elsewhere`, and the method `online`; on `refunds`, `refund_ref`, `refund_state` and the method `online`. Only Adminium writes a payment's reference and the refund stamps, and a payment Adminium took is changed only by a refund. The update gives the **POS manager** role the right to refund the till's online payments: allow it at the update.
 
@@ -204,6 +204,20 @@ café must say and look like the café:
 - **A closed page.** When the owner switches the guests' address off in Adminium, the pages say that online bookings
   are closed and give the venue's phone; the legal pages stay open.
 - The guest's language is kept per install (`pos-locale:<slug>` on a later install's address).
+
+### Updating to 0.3.8
+
+0.3.8 needs Adminium **0.3.99** or later, as 0.3.7 did. It updates an install on 0.3.7 in place, changes no table and
+keeps every row. **Reload each till after the update**: a till that is still open runs the version before.
+
+- **An item a cashier takes off a ticket is off it everywhere.** From 0.3.0 to 0.3.7 an item taken off before it was
+  sent left the cashier's screen, with "Couldn’t save that change.", and stayed on the saved ticket: the total to pay
+  still held it, the kitchen saw it once the ticket was sent, and Inventory took it off the shelf at the sale. A
+  manager's till was not affected. The item is now kept on the ticket as voided: it counts in no total, on no receipt,
+  in no kitchen and on no shelf.
+- **Tickets from before.** An open ticket shows such an item again: take it off once more. A paid ticket is not
+  changed: its total is what the guest paid. To give the money back, reload the till, open **Refund**, find the sale
+  and refund that item alone; where stock is counted, choose whether it goes back on the shelf.
 
 ### Updating to 0.3.7
 
