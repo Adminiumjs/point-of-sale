@@ -71,16 +71,32 @@ describe('what the till saves', () => {
     expect(sink.calls[1]!.children).toBeUndefined();
   });
 
-  it('changes a quantity on the line’s row, and deletes an unsent line it takes off', async () => {
+  it('changes a quantity on the line’s row, and strikes an unsent line it takes off: a cashier deletes nothing', async () => {
     s().tapTile('croissant');
     s().tapTile('croissant');
     const key = s().ticket.items[0]!.key;
     s().dec(key);
     s().dec(key);
     await settled();
-    expect(calls()).toEqual(['insert tickets', 'insert ticket_items', 'update ticket_items', 'update ticket_items', 'remove ticket_items']);
+    expect(calls()).toEqual(['insert tickets', 'insert ticket_items', 'update ticket_items', 'update ticket_items', 'update ticket_items']);
     expect(sink.calls.map((c) => c.values?.['qty'])).toEqual([undefined, 1, 2, 1, undefined]);
-    expect(sink.rows.get('ticket_items')).toEqual([]);
+    expect(sink.calls.at(-1)!.values).toEqual({ voided_at: expect.any(String), voided_by: expect.anything() });
+    expect(sink.rows.get('ticket_items')).toHaveLength(1);
+  });
+
+  it('strikes one line of several, and every line of a ticket that is emptied; none is deleted', async () => {
+    s().tapTile('croissant');
+    s().tapTile('banana');
+    const key = s().ticket.items.find((x) => x.id === 'banana')!.key;
+    s().removeKey(key);
+    await settled();
+    expect(s().ticket.items.map((x) => x.id)).toEqual(['croissant']);
+    const struck = () => sink.rows.get('ticket_items')!.map((row) => typeof row['voided_at'] === 'string');
+    expect(struck()).toEqual([false, true]);
+    s().emptyTicket();
+    await settled();
+    expect(struck()).toEqual([true, true]);
+    expect(calls()).not.toContain('remove ticket_items');
   });
 
   it('sends: the lines are stamped, and the ticket goes to the kitchen', async () => {

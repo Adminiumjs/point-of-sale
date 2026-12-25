@@ -681,6 +681,50 @@ test.describe('the staff screens on a built Adminium', () => {
     expect(tally.failures.join('\n\n')).toBe('');
   });
 
+  test('a cashier takes an item off before it is sent: the guest is not asked to pay for it, and it leaves no shelf', async () => {
+    test.setTimeout(240_000);
+    await roomFor('cashier', 90);
+    const context = contexts.cashier!;
+    const page = await openTill(context);
+    await tile(page, 'Flat White').click();
+    await tile(page, 'Stoneware mug').click();
+    let row = await figuresAreTheServers(page, context);
+    expect(usd(row['due'])).toBe('$20.57');
+
+    answers.length = 0;
+    await aside(page).getByRole('button', { name: 'Remove item' }).nth(1).click();
+    await expect(aside(page).getByText('Stoneware mug')).toHaveCount(0);
+    await expect(payButton(page)).toContainText('$5.41', { timeout: 20_000 });
+    row = await figuresAreTheServers(page, context);
+    expect([usd(row['subtotal']), usd(row['tax']), usd(row['due'])]).toEqual(['$5.00', '$0.41', '$5.41']);
+    expect(answers, 'nothing is refused').toEqual([]);
+    const number = String(row['number']);
+
+    // It is gone for good: the till reads the ticket again without it, and so does another till.
+    await page.reload();
+    await expect(payButton(page)).toContainText('$5.41', { timeout: 30_000 });
+    await expect(aside(page).getByText('Stoneware mug')).toHaveCount(0);
+
+    await payButton(page).click();
+    await payCash(page);
+    const paper = page.locator('.receipt-paper');
+    await expect(paper).toContainText('Flat White');
+    await expect(paper).not.toContainText('Stoneware mug');
+    await expect(paper).toContainText('$5.41');
+    await page.locator('[data-new-order]').click();
+    await expect(tile(page, 'Stoneware mug').locator('[data-stock="low"]')).toHaveText(`Only ${String(stand.mugsLeft)} left`, { timeout: 20_000 });
+
+    // Read again from the server, the sale holds the one item.
+    await page.reload();
+    await expect(aside(page)).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.locator('[data-nav="refund"]').click();
+    await page.locator(`[data-refund-sale="${number}"]`).click();
+    await expect(page.getByRole('checkbox')).toHaveCount(1);
+    await expect(page.locator('[data-refund-issue]')).toContainText('$5.41');
+    await page.close();
+  });
+
   /*
    * THE FOUR LOOKS over the states this release adds — light, dark, Arabic
    * (right to left) and a phone — each under axe. Reached by structure, not

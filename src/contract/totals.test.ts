@@ -97,6 +97,23 @@ describe.skipIf(why !== null)(`a ticket's cents on a built Adminium${why === nul
         expect(estimated(GOODS.slice(0, 2), null)).toEqual({ subtotal: 4600, discount: 0, net: 4600, tax: 380, total: 4980 });
       }, 60_000);
 
+      it('a cashier takes an item off before it is sent: it is struck, and nobody is asked to pay for it; deleting it is not theirs', async () => {
+        const caller = await s.member('cashier', 'Sam Okafor');
+        const cashier = s.as(caller);
+        const ticket = await cashier.insert('tickets', { guests: 1, status: 'open', staff_id: person['id'] });
+        const kept = await cashier.insert('ticket_items', { ticket_id: ticket['id'], name: 'Flat White', qty: 1, unit_price: 5, seat: 1 });
+        const off = await cashier.insert('ticket_items', { ticket_id: ticket['id'], name: 'Breakfast Bowl', qty: 1, unit_price: 12, seat: 1 });
+        expect(cents((await cashier.one('tickets', ticket['id']))['due'])).toBe(1840);
+        expect((await caller.send('DELETE', `${s.data('ticket_items')}/${String(off['id'])}?confirm=true`)).status).toBe(403);
+        // What the till sends for a line taken off (`removeLine` in state/store.ts).
+        await cashier.update('ticket_items', off['id'], { voided_at: new Date().toISOString(), voided_by: person['id'] });
+        const now = await cashier.one('tickets', ticket['id']);
+        expect([cents(now['subtotal']), cents(now['tax']), cents(now['total']), cents(now['due'])]).toEqual([500, 41, 541, 541]);
+        await cashier.insert('payments', { id: randomUUID(), ticket_id: ticket['id'], method: 'cash', amount: 5.41 });
+        expect((await cashier.update('tickets', ticket['id'], { status: 'paid', closed_at: new Date().toISOString(), tip: 0 }))['status']).toBe('paid');
+        expect((await cashier.rows('ticket_items')).filter((row) => String(row['ticket_id']) === String(ticket['id']) && row['voided_at'] === null).map((row) => row['id'])).toEqual([kept['id']]);
+      }, 120_000);
+
       it('a $50.00 card load is taxed and reduced on nothing: $108.02; with 10 % off, $102.22; with a comp, the load only', async () => {
         const lines = [...GOODS, { name: 'Gift card', unit: 50, qty: 1, load: true }];
         await check(lines, null, { subtotal: 10360, discount: 0, net: 5360, tax: 442, total: 10802 });

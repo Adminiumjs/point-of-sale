@@ -138,7 +138,7 @@ describe('a member on the ticket', () => {
     await settled();
     expect(s().ticket.items.map((x) => x.id)).toEqual(['croissant']);
     expect(s().ticket.customerId).toBeUndefined();
-    expect(sink.calls.some((c) => c.op === 'remove' && c.ref === 'ticket_items')).toBe(true);
+    expect(sink.calls.some((c) => c.op === 'update' && c.ref === 'ticket_items' && c.values?.['voided_at'] !== undefined)).toBe(true);
     expect(sink.calls.filter((c) => c.ref === 'tickets' && c.op === 'update').at(-1)?.values).toEqual({ customer_id: null });
   });
 });

@@ -1184,9 +1184,10 @@ export const usePos = create<PosState>()((set, get) => {
     if (li.rid === undefined) return;
     void outbox().update(ensureTicket(), 'ticket_items', li.rid, { qty: li.qty }, { onRefused: refused });
   };
+  /** A line taken off is struck, sent or not: a cashier may change a ticket's lines and delete none. */
   const removeLine = (li: LineItem) => {
     if (li.rid === undefined) return;
-    void outbox().remove(ensureTicket(), 'ticket_items', li.rid, { onRefused: refused });
+    void outbox().update(ensureTicket(), 'ticket_items', li.rid, { voided_at: new Date().toISOString(), voided_by: staffKey() }, { onRefused: refused });
   };
   const saveTicket = (rid: string | undefined, patch: SinkRow) => {
     if (rid === undefined) return Promise.resolve(null);
@@ -2210,12 +2211,7 @@ export const usePos = create<PosState>()((set, get) => {
         get().showToast(t('toast.itemVoided'));
         return;
       }
-      // A sent line is voided on the record, never deleted: the kitchen made it.
-      if (li !== undefined && li.sent && li.rid !== undefined) {
-        void outbox().update(ensureTicket(), 'ticket_items', li.rid, { voided_at: new Date().toISOString(), voided_by: staffKey() }, { onRefused: refused });
-      } else if (li !== undefined) {
-        removeLine(li);
-      }
+      if (li !== undefined) removeLine(li);
       if (li !== undefined) forgetPrints([li]);
       setItems(s.ticket.items.filter((x) => x.key !== k));
       set({ voidOpen: false, voidKey: null, voidOne: false, voidText: '' });
