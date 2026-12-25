@@ -219,6 +219,8 @@ gives them. Without Offers, and until somebody presses the button, the till's ow
   sees the question, reads it out, and one press brings the points; a sale without an answer is an ordinary sale.
 - **Swapping points** asks for the last three digits of the guest's mobile (or their email address): a number said
   aloud is not enough to spend. The reward goes onto the ticket, and comes back if it is taken off or the ticket is emptied.
+  A reward is held by its member's email: a member known by a mobile alone collects points and cannot swap them, so
+  the till asks for an email with the yes.
 - **Points never hold a sale up.** Without a connection the ticket is paid as ever and its points are given when it is
   saved; a member who cannot be given points is left off, and the ticket closes. Swapping needs a connection.
 - **A refund** takes back the points of the money given back. An empty ticket gives none.
