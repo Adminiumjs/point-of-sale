@@ -81,9 +81,6 @@ async function openTill(context: BrowserContext, who: Who): Promise<Page> {
   page.on('request', (request) => {
     if (request.url().includes('/api/')) asked[who].push(Date.now());
   });
-  page.on('response', async (response) => {
-    if (response.status() >= 400 && response.url().includes('/api/')) console.log(`${who}: ${response.request().method()} ${response.url().split('/').slice(-2).join('/')} → ${String(response.status())} ${(await response.text().catch(() => '')).slice(0, 300)}`);
-  });
   await page.goto(stand.base + TILL);
   await expect(page.locator('.ticket-aside')).toBeVisible({ timeout: 45_000 });
   return page;
