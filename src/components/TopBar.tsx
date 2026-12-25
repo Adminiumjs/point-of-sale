@@ -63,7 +63,7 @@ export function TopBar() {
         <div style={css('width:42px;height:42px;border-radius:13px;background:var(--accent);color:var(--accent-fg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;letter-spacing:-.03em;box-shadow:0 3px 10px color-mix(in srgb, var(--accent) 40%, transparent);flex-shrink:0;')}>
           {source.brand().charAt(0)}
         </div>
-        <div style={css('text-align:start;min-width:0;')}>
+        <div style={css('text-align:start;min-width:0;overflow:hidden;')}>
           <div style={css('font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap;')}>{title}</div>
           <div style={css('font-size:12.5px;color:var(--fg-muted);margin-top:2px;font-weight:500;white-space:nowrap;')}>{sub}</div>
         </div>
@@ -72,7 +72,7 @@ export function TopBar() {
       {s.view === 'register' && (
         <div
           className="topbar-search"
-          style={css('flex:1;max-width:440px;display:flex;align-items:center;gap:10px;height:50px;padding:0 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;')}
+          style={css('flex:1;min-width:96px;max-width:440px;display:flex;align-items:center;gap:10px;height:50px;padding:0 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;')}
         >
           <Icon name="search" size={19} color="var(--fg-subtle)" />
           <input
@@ -92,7 +92,7 @@ export function TopBar() {
           <div role="status" style={css('display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:700;')}>
             <Icon name="cloud-off" size={16} />
             <span>{t('topbar.workingOffline')}</span>
-            {s.sync.pending > 0 && <span style={css('font-weight:600;opacity:.85;')}>· {t('topbar.unsaved', undefined, s.sync.pending)}</span>}
+            {s.sync.pending > 0 && <span style={css('font-weight:600;')}>· {t('topbar.unsaved', undefined, s.sync.pending)}</span>}
           </div>
         )}
         {/* Today's bookings still to come, as the comp's button counts them. */}

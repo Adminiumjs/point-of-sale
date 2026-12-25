@@ -686,7 +686,7 @@
   "points.useDigits": "استخدم الأرقام بدلًا من ذلك",
   "points.swapN": "استبدال {p}",
   "points.notEnoughYet": "النقاط غير كافية بعد",
-  "points.has": "لديه {a}، وتكلفتها {b}",
+  "points.has": "الرصيد {a}، والتكلفة {b}",
   "points.enrollGuest": "تسجيل ضيف",
   "points.enroll": "تسجيل",
   "points.orThis": "أو هذا",

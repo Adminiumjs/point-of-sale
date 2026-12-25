@@ -289,6 +289,7 @@ test.describe('guests’ points, from the till into Offers', () => {
       await page.locator('input').first().fill(name);
       await page.locator('[data-found]').first().click();
       await expect(page.locator('[data-person]')).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('[data-person] [role="status"]')).toHaveCount(0, { timeout: 20_000 });
       await state(page, look.id, 'loyalty');
       await context.close();
     });
@@ -306,6 +307,8 @@ test.describe('guests’ points, from the till into Offers', () => {
     await expect(strip(page, 'member')).toBeVisible({ timeout: 20_000 });
     await settled(page);
     await context.setOffline(true);
+    // The till notices with the first thing it cannot save.
+    await tile(page, 'Flat White').click();
     await expect(strip(page, 'member')).toContainText('Swapping needs a connection', { timeout: 60_000 });
     await expect(page.locator('[data-swap]')).toHaveCount(0);
     await state(page, look.id, 'till-offline');

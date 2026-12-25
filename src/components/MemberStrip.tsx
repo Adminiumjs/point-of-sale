@@ -166,7 +166,7 @@ function Who({ name, sub, icon = 'user', act }: { name: string; sub?: ReactNode;
     <div style={css('display:flex;align-items:center;gap:10px;')}>
       <Icon name={icon} size={21} color="var(--accent)" />
       <button className="pos-press" onClick={s.openLoyalty} style={css('flex:1;min-width:0;min-height:44px;border:none;background:transparent;color:inherit;font-family:inherit;text-align:start;cursor:pointer;padding:0;')}>
-        <span dir="auto" style={css('display:block;font-size:15px;font-weight:800;line-height:1.3;color:var(--accent);overflow-wrap:anywhere;')}>{name}</span>
+        <span style={css('display:block;font-size:15px;font-weight:800;line-height:1.3;color:var(--accent);overflow-wrap:anywhere;')}><bdi>{name}</bdi></span>
         {sub !== undefined && <span style={css('display:block;font-size:14px;font-weight:600;')}>{sub}</span>}
       </button>
       {act}

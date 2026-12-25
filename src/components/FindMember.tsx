@@ -66,8 +66,8 @@ export function FoundList({ chosen, onPick }: { chosen?: FoundGuest | null; onPi
           <button key={`${guest.customerId ?? ''}:${guest.memberId ?? ''}`} data-found="" className="pos-press" aria-pressed={chosen === undefined ? undefined : on} onClick={() => onPick(guest)} style={css('display:flex;align-items:center;gap:11px;min-height:64px;padding:11px 13px;border-radius:15px;text-align:start;font-family:inherit;color:var(--fg);cursor:pointer;border:1.5px solid ' + (on ? 'var(--accent)' : 'var(--border)') + ';background:' + (on ? 'var(--accent-soft)' : 'var(--surface)') + ';')}>
             <span aria-hidden="true" style={css('width:40px;height:40px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;background:' + (on ? 'var(--accent)' : 'var(--surface-3)') + ';color:' + (on ? 'var(--accent-fg)' : 'var(--fg-muted)') + ';')}>{initialsOf(guest.name)}</span>
             <span style={css('flex:1;min-width:0;')}>
-              <span dir="auto" style={css('display:block;font-size:15px;font-weight:700;')}>{guest.name}</span>
-              <span dir="ltr" style={css('display:block;font-size:12.5px;color:var(--fg-muted);text-align:start;overflow:hidden;text-overflow:ellipsis;' + MONO)}>{guest.mobile ?? guest.email ?? ''}</span>
+              <span style={css('display:block;font-size:15px;font-weight:700;')}><bdi>{guest.name}</bdi></span>
+              <span style={css('display:block;font-size:12.5px;color:var(--fg-muted);text-align:start;overflow:hidden;text-overflow:ellipsis;' + MONO)}><bdi dir="ltr">{guest.mobile ?? guest.email ?? ''}</bdi></span>
             </span>
           </button>
         );

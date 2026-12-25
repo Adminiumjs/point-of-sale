@@ -288,8 +288,8 @@ function After() {
           <ul style={css('margin:0;padding:0;list-style:none;')}>
             {after.waiting.map((one) => (
               <li key={one.id} style={css(cell + 'display:flex;gap:12px;')}>
-                <span dir="auto" style={css('flex:1;min-width:0;font-weight:700;text-align:start;')}>{one.name}</span>
-                <span dir="ltr" style={css('color:var(--fg-muted);' + MONO)}>{one.mobile ?? ''}</span>
+                <span style={css('flex:1;min-width:0;font-weight:700;text-align:start;')}><bdi>{one.name}</bdi></span>
+                <span style={css('color:var(--fg-muted);' + MONO)}><bdi dir="ltr">{one.mobile ?? ''}</bdi></span>
                 <b>{pts(one.points)}</b>
               </li>
             ))}
@@ -317,7 +317,7 @@ function After() {
                   <tr key={row.id}>
                     <td style={css(cell)}>
                       {date(new Date(row.at), { day: 'numeric', month: 'short' })}
-                      <div dir="ltr" style={css('text-align:start;font-size:13px;color:var(--fg-muted);' + MONO)}>{date(new Date(row.at), { hour: '2-digit', minute: '2-digit' })}</div>
+                      <div style={css('text-align:start;font-size:13px;color:var(--fg-muted);' + MONO)}><bdi dir="ltr">{date(new Date(row.at), { hour: '2-digit', minute: '2-digit' })}</bdi></div>
                     </td>
                     <td style={css(cell)}>
                       <b dir="auto">{row.name}</b>

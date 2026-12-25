@@ -95,8 +95,8 @@ function Person({ guest }: { guest: FoundGuest }) {
         <div style={css('display:flex;align-items:center;gap:14px;')}>
           <div aria-hidden="true" style={css('width:54px;height:54px;border-radius:15px;background:var(--accent);color:var(--accent-fg);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;flex-shrink:0;')}>{initialsOf(guest.name)}</div>
           <div style={css('flex:1;min-width:0;')}>
-            <h2 dir="auto" style={css('font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0;text-align:start;')}>{guest.name}</h2>
-            <div dir="ltr" style={css('font-size:13px;color:var(--fg-muted);text-align:start;overflow-wrap:anywhere;' + MONO)}>{[guest.mobile ?? guest.email, member === null ? null : `#${String(10000 + Number(member.id))}`].filter(Boolean).join(' · ')}</div>
+            <h2 style={css('font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0;text-align:start;')}><bdi>{guest.name}</bdi></h2>
+            <div style={css('font-size:13px;color:var(--fg-muted);text-align:start;overflow-wrap:anywhere;' + MONO)}><bdi dir="ltr">{[guest.mobile ?? guest.email, member === null ? null : `#${String(10000 + Number(member.id))}`].filter(Boolean).join(' · ')}</bdi></div>
           </div>
           {member?.level != null && <span style={css('font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:20px;flex-shrink:0;background:var(--accent-soft);color:var(--accent);')}>{member.level}</span>}
         </div>

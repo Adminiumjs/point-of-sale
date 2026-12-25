@@ -165,6 +165,7 @@ export function Register() {
                 <button
                   key={m.id}
                   className="pos-tile"
+                  aria-disabled={sold || undefined}
                   onClick={() => s.tapTile(m.id)}
                   style={css('display:flex;flex-direction:column;text-align:start;padding:0;border:1px solid var(--border);border-radius:' + rad + ';background:var(--surface);cursor:' + (sold ? 'default' : 'pointer') + ';overflow:hidden;box-shadow:var(--shadow);opacity:' + (sold ? '.6' : '1') + ';')}
                 >
