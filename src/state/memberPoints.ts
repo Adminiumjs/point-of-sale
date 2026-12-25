@@ -376,7 +376,10 @@ export async function searchGuests(door: PointsDoor, typed: string): Promise<Fou
   // A number is kept as it was typed, so only its last four digits are sure to stand side by side; the rest is checked here.
   const tail = digits.slice(-4);
   const guestsWhere = digits === '' ? { or: [like('name', query), like('email', query)] } : { or: [eq('member_no', digits), like('mobile', tail)] };
-  const membersWhere = digits === '' ? { or: [like('name', query), like('email', query)] } : { or: [...(Number(digits) > 10000 ? [eq('id', Number(digits) - 10000)] : []), like('mobile', tail)] };
+  // A whole mobile number is no member's: past what a key can be, PostgreSQL refuses the question itself.
+  const asId = Number(digits) - 10000;
+  const cardId = asId > 0 && asId <= 2147483647 ? asId : null;
+  const membersWhere = digits === '' ? { or: [like('name', query), like('email', query)] } : { or: [...(cardId === null ? [] : [eq('id', cardId)]), like('mobile', tail)] };
   const [guests, members] = await Promise.all([door.rows('customers', guestsWhere as ListCondition, 200), door.rows('offers:points_members', { and: [eq('state', 'active'), membersWhere] } as ListCondition, 200)]);
   const out: FoundGuest[] = [];
   for (const row of guests) {

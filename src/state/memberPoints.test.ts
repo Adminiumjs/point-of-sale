@@ -101,6 +101,19 @@ describe('who a guest is', () => {
     expect(await searchGuests(door(tables), 'd')).toEqual([]);
     expect(await searchGuests(door(tables), '41')).toEqual([]);
   });
+  it('a whole mobile number is never asked for as a member’s number: no key is that large', async () => {
+    const asked: string[] = [];
+    const through = door({ customers: [], 'offers:points_members': members });
+    const listening = { ...through, rows: (async (...of: Parameters<PointsDoor['rows']>) => {
+      asked.push(JSON.stringify(of[1] ?? null));
+      return through.rows(...of);
+    }) as PointsDoor['rows'] };
+    await searchGuests(listening, '(415) 555-0155');
+    expect(asked.join()).not.toContain('"id"');
+    asked.length = 0;
+    await searchGuests(listening, '10042');
+    expect(asked.join()).toContain('{"column":"id","op":"eq","value":42}');
+  });
 });
 
 describe('an ask is saved once', () => {
