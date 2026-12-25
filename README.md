@@ -216,8 +216,10 @@ keeps every row. **Reload each till after the update**: a till that is still ope
   manager's till was not affected. The item is now kept on the ticket as voided: it counts in no total, on no receipt,
   in no kitchen and on no shelf.
 - **Tickets from before.** An open ticket shows such an item again: take it off once more. A paid ticket is not
-  changed: its total is what the guest paid. To give the money back, reload the till, open **Refund**, find the sale
-  and refund that item alone; where stock is counted, choose whether it goes back on the shelf.
+  changed: its total is what the guest paid. The app keeps no list of such sales. The receipt printed at the till
+  shows one: its items add up to less than its **Subtotal** (unless the till was reloaded before the guest paid: then
+  the item is on the receipt too). To give the money back, reload the till, open **Refund**, find the sale and refund
+  that item alone; where stock is counted, choose whether it goes back on the shelf.
 
 ### Updating to 0.3.7
 
