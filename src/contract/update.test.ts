@@ -365,6 +365,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
         it('keeps what each ticket charged, to the cent, after every one is read again', async () => {
           const was = beforeHttp['tickets']!;
           expect(was.filter((t) => String(t['number']).startsWith('S-'))).toHaveLength(36);
+          const unread = await raw();
           for (const old of was) {
             // Read one by one, as a till reprinting a receipt reads it.
             const now = await d.one('tickets', old['id']);
@@ -372,7 +373,10 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
           }
           // And reading wrote nothing.
           const after = await raw();
-          expect(after[`${PREFIX}tickets`]!.rows).toEqual(before[`${PREFIX}tickets`]!.rows);
+          expect(after[`${PREFIX}tickets`]!.rows).toEqual(unread[`${PREFIX}tickets`]!.rows);
+          // Nor is a column that was there another than before the update (the new ones are read above).
+          const old = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([column]) => !NEW_COLUMNS['tickets']!.includes(column)));
+          expect(after[`${PREFIX}tickets`]!.rows.map(old)).toEqual(before[`${PREFIX}tickets`]!.rows);
         }, 180_000);
 
         // ── the app next ──────────────────────────────────────────────────────
