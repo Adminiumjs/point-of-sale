@@ -281,7 +281,10 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
           const ids = await readIds(staff, connectionId);
           const d = doors(staff, connectionId, ids);
           // A morning's work under 0.3.2: a card sale, a cash sale and a refund of it.
-          await d.insert('settings', { venue_name: 'Daybreak Coffee', tax_rate_bp: 825 });
+          // The sample may have brought the one row of settings with it (as Adminium 0.4.15 loads it).
+          const [own] = await d.rows('settings');
+          if (own === undefined) await d.insert('settings', { venue_name: 'Daybreak Coffee', tax_rate_bp: 825 });
+          else await d.update('settings', own['id'], { venue_name: 'Daybreak Coffee', tax_rate_bp: 825 });
           const sale = await d.insert('tickets', { guests: 1, status: 'open' });
           await d.insert('ticket_items', { ticket_id: sale['id'], name: 'Flat White', qty: 2, unit_price: 4.5, seat: 1 });
           await d.insert('payments', { id: randomUUID(), ticket_id: sale['id'], method: 'card', amount: 9.74, tip: 1 });
@@ -302,11 +305,13 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
             // Texts, in the same release: the booking's own box, and on the outbox the booking a text is about and Adminium's code.
             reservations: ['texts_ok'],
             messages: ['reservation_id', 'text_reason'],
+            // The venue's line under its name, its accent and its look (0.3.4).
+            settings: ['accent', 'accent_dark', 'look', 'tagline'],
           });
           // The manager gains the refund right: the operator allows it, as the install review asks.
           const refused = await staff.post('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true });
           expect([refused.status, refused.details['reason']]).toEqual([422, 'ROLE_GRANTS_ADDED']);
-          const updated = await staff.post<{ to: string }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleGrants: true });
+          const updated = await staff.post<{ to: string }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, publicWider: true });
           expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
           expect(updated.body.to).toBe(app.version);
 
