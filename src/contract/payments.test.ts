@@ -313,7 +313,10 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
             tickets: ['points_due', 'points_member', 'points_total'],
           });
           // The manager gains the refund right: the operator allows it, as the install review asks.
-          const refused = await staff.post('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true });
+          // What the till may read of Offers is asked first (Offers is not here: it is told of it all the same).
+          const wider = await staff.post('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true });
+          expect([wider.status, wider.details['reason']]).toEqual([422, 'ROLE_TABLES_WIDER']);
+          const refused = await staff.post('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleTables: true });
           expect([refused.status, refused.details['reason']]).toEqual([422, 'ROLE_GRANTS_ADDED']);
           const updated = await staff.post<{ to: string }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, roleTables: true, publicWider: true });
           expect(updated.status, JSON.stringify(updated.body).slice(0, 1500)).toBe(200);
