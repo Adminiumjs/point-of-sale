@@ -394,7 +394,7 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         await till.saved();
         const id = till.key(till.s().ticket.rid!)!;
         const was = n((await memberOf('Dana Whitfield'))!['balance']);
-        // What 0.3.7 sends: the payment, the close, and its own earn row.
+        // What 0.3.8 sends: the payment, the close, and its own earn row.
         const old = s.as(who.cashier);
         const ticket = await old.one('tickets', id);
         await old.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: n(ticket['total']) });

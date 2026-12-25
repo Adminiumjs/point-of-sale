@@ -105,7 +105,9 @@ describe.skipIf(why !== null)(`texts on a built Adminium${why === null ? '' : ` 
       it('a member known only by their mobile is found by it, to be erased', async () => {
         const mobile = '+44 7911 123473';
         await s.insert('customers', { name: 'Ida Lund', mobile });
-        const preview = ok(await s.staff.post<{ data: { goes: { kind: string; table?: string; count: number }[] } }>('/api/v1/privacy/phone/erase/preview', { phone: mobile })).data;
+        // From Adminium 0.4.17 one route takes the mobile or the email; before it, the mobile had its own.
+        const asked = await s.staff.post<{ data: { goes: { kind: string; table?: string; count: number }[] } }>('/api/v1/privacy/erase/preview', { phone: mobile });
+        const preview = ok(asked.status === 200 ? asked : await s.staff.post<{ data: { goes: { kind: string; table?: string; count: number }[] } }>('/api/v1/privacy/phone/erase/preview', { phone: mobile })).data;
         const members = preview.goes.filter((item) => item.kind === 'people' && (item.table ?? '').endsWith('customers'));
         expect(members.map((item) => item.count)).toEqual([1]);
       }, 60_000);

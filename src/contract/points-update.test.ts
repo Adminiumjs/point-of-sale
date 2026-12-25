@@ -1,7 +1,7 @@
 /**
  * THE UPDATE OF A SHOP WHOSE GUESTS HAVE POINTS, ON EVERY ENGINE.
  *
- * The last version whose points were only the till's own (0.3.7, from its tag)
+ * The last version whose points were only the till's own (0.3.8, from its tag)
  * with guests, points, rewards, a reward on an open ticket, a paid and a
  * refunded one; then this build in its place. Three shops:
  *
@@ -23,14 +23,14 @@ import { addOnBundle, appBundle, ENGINES, missing, OLD_ADD_ONS_REPO, oldAddOnsHe
 import { standUp, upload, type Row, type Stand } from './stand';
 import { openTill, type Till } from './till';
 
-const FROM = '0.3.7';
+const FROM = '0.3.8';
 const why = missing() ?? (taggedBundle(FROM) === null ? `the tag v${FROM} is not in this clone` : null);
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
 const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 46;
 const TO = versionAfter(FROM);
 const n = (value: unknown) => Number(value ?? 0);
 
-/** What this build adds to the tables of 0.3.7. */
+/** What this build adds to the tables of 0.3.8. */
 const NEW_TABLES = ['points_asks'];
 const NEW_COLUMNS: Record<string, string[]> = {
   customers: ['ever_kept', 'kept_at', 'points_kept', 'points_said'],
