@@ -136,7 +136,7 @@ describe.skipIf(why !== null)(`the contract with a built Adminium${why === null 
         const offered = Object.fromEntries(plan.addOns.map((a) => [a.key, a]));
         expect(Object.keys(offered).sort()).toEqual(['barcode-labels', 'inventory', 'invoices', 'offers']);
         // Offers and Inventory are offered too, each with what it switches on, and are not ticked either.
-        expect(offered['offers']).toMatchObject({ checked: false, features: [{ id: 'offers' }, { id: 'gift-cards' }] });
+        expect(offered['offers']).toMatchObject({ checked: false, features: [{ id: 'offers' }, { id: 'gift-cards' }, { id: 'points' }] });
         expect(offered['inventory']).toMatchObject({ checked: false, features: [{ id: 'stock' }] });
         expect(offered['offers']!.need).not.toBe('requires');
         expect(offered['invoices']).toMatchObject({ checked: false, action: 'install', features: [{ id: 'emailed-receipts' }] });
