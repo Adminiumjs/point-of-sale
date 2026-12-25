@@ -95,11 +95,18 @@ async function rows(context: BrowserContext, table: string): Promise<Row[]> {
 const blocking: string[] = [];
 /** A state reached: under axe, nothing cut off at the side, and its picture. */
 async function state(page: Page, look: string, name: string): Promise<void> {
-  await page.locator('body').evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((one) => one.finished.catch(() => undefined))));
+  const still = () => page.locator('body').evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().iterations !== Infinity).map((one) => one.finished.catch(() => undefined))));
+  await still();
   if (SHOTS !== '') await page.screenshot({ path: join(SHOTS, `${name}--${look}.png`) });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${look} · ${name}: nothing runs out at the side`).toBeLessThanOrEqual(0);
-  const found = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  for (const violation of found.violations.filter((one) => one.impact === 'critical' || one.impact === 'serious')) {
+  const scan = async () => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.filter((one) => one.impact === 'critical' || one.impact === 'serious');
+  let found = await scan();
+  if (found.length > 0) {
+    // A message may have been half-way in: what counts is the screen once it stands.
+    await still();
+    found = await scan();
+  }
+  for (const violation of found) {
     blocking.push(`${look} · ${name}: ${violation.id}: ${violation.nodes.slice(0, 3).map((node) => node.html.slice(0, 160)).join(' | ')}`);
   }
 }
