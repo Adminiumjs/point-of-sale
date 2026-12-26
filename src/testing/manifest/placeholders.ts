@@ -93,13 +93,23 @@ export function placeholderValue(placeholder: Pick<Placeholder, 'whole' | 'name'
   return Object.hasOwn(vars, placeholder.name) ? (vars[placeholder.name] ?? '') : placeholder.whole;
 }
 
-/** A text with every placeholder written out. `escape` is applied once to each piece, written and filled alike. */
-export function fillPlaceholders(text: string, vars: Readonly<Record<string, string>>, escape: (piece: string) => string = (piece) => piece): string {
+/**
+ * A text with every placeholder written out. `escape` is applied once to each
+ * piece, written and filled alike; `filledIn`, where given, to the filled ones
+ * in its place. It is told the text before the piece, filled in and not
+ * escaped, and the text after it as it was written.
+ */
+export function fillPlaceholders(text: string, vars: Readonly<Record<string, string>>, escape: (piece: string) => string = (piece) => piece, filledIn?: (piece: string, before: string, after: string) => string): string {
   let out = '';
+  let before = '';
   let cursor = 0;
   for (const placeholder of placeholdersIn(text)) {
-    out += escape(text.slice(cursor, placeholder.at)) + escape(placeholderValue(placeholder, vars));
+    const written = text.slice(cursor, placeholder.at);
+    const value = placeholderValue(placeholder, vars);
     cursor = placeholder.at + placeholder.whole.length;
+    before += written;
+    out += escape(written) + (filledIn === undefined ? escape(value) : filledIn(value, before, text.slice(cursor)));
+    before += value;
   }
   return out + escape(text.slice(cursor));
 }
@@ -135,6 +145,77 @@ export function requiredPlaceholderNames(value: unknown): string[] {
 /** A placeholder, written: `{{name}}`, or `{{name|backup}}`. A backup loses the braces it cannot hold. */
 export function writePlaceholder(name: string, backup?: string | undefined): string {
   return backup === undefined ? `{{${name}}}` : `{{${name}|${backup.replaceAll(/[{}]/g, '').trim()}}}`;
+}
+
+// ── the foot of an email ─────────────────────────────────────────────────────
+
+/** What stands where a value was not there, while a foot is tidied: a private character no text holds. */
+const GAP = '\uE000';
+/** What joins two parts of a foot: a dot, a bar or a dash with room around it, … */
+const STRONG = '[ \\t\\u00a0]*[·•|｜][ \\t\\u00a0]*|[ \\t\\u00a0]+[–—/-][ \\t\\u00a0]+';
+/** … or a comma, in the scripts Adminium speaks. */
+const WEAK = '[ \\t\\u00a0]*[,;،؛、，；][ \\t\\u00a0]*';
+
+/** The joint a text ends or starts with, and how strong it is; an empty one of no strength when there is none. */
+function jointAt(text: string, where: 'end' | 'start'): { text: string; strength: number } {
+  for (const [strength, joints] of [[2, STRONG], [1, WEAK]] as const) {
+    const found = new RegExp(where === 'end' ? `(?:${joints})$` : `^(?:${joints})`).exec(text);
+    if (found !== null) return { text: found[0], strength };
+  }
+  return { text: '', strength: 0 };
+}
+
+/** One line of a foot with each gap taken out, and one of the joints beside it. */
+function lineWithoutGaps(line: string): string {
+  let rest = line
+    .replaceAll(new RegExp(`[\\u2066-\\u2068]${GAP}\\u2069`, 'g'), GAP)
+    .replaceAll(new RegExp(`[(（]\\s*${GAP}\\s*[)）]`, 'g'), GAP)
+    .replaceAll(new RegExp(`${GAP}(?:[ \\t\\u00a0]+${GAP})+`, 'g'), GAP);
+  for (let at = rest.indexOf(GAP); at !== -1; at = rest.indexOf(GAP)) {
+    const [before, after] = [rest.slice(0, at), rest.slice(at + 1)];
+    const [left, right] = [jointAt(before, 'end'), jointAt(after, 'start')];
+    const [lead, tail] = [before.slice(0, before.length - left.text.length), after.slice(right.text.length)];
+    if (left.strength === 0 && /(?:^|[.。!?！？])[ \t\u00a0]*$/.test(before)) {
+      // Where a line or a sentence starts, nothing is joined to what comes next.
+      rest = before + (right.strength > 0 ? tail : after.replace(before.trim() === '' ? /^[ \t\u00a0]*[.。:：]?[ \t\u00a0]*/ : /^[ \t\u00a0]+/, ''));
+    } else if (right.strength === 0 && /^[ \t\u00a0]*(?:$|[.。!?！？])/.test(after)) {
+      // Where one ends, nothing is joined to what was before.
+      rest = lead.trimEnd() + after;
+    } else if (left.strength > 0 && right.strength > 0) {
+      // Between two joints the stronger one stays: a street gone from "Name · street, town" leaves "Name · town".
+      rest = lead + (left.strength >= right.strength ? left.text : right.text) + tail;
+    } else {
+      rest = right.strength > 0 ? before.trimEnd() + after : before + after.replace(/^[ \t\u00a0]+/, '');
+    }
+  }
+  return rest;
+}
+
+/**
+ * The foot of an email with nothing left of a value that is not there. A foot
+ * is one text, with no condition to put on a part of it: `{{appName}} ·
+ * {{street|}} · {{town|}}` for a business that gave no street would read
+ * "Name ·  · Town". A placeholder that writes nothing goes with the dot or
+ * the comma that joined it, and a line that held nothing else goes whole. The
+ * other placeholders are still to be filled.
+ */
+export function footWithoutGaps(text: string, vars: Readonly<Record<string, string>>): string {
+  let marked = '';
+  let cursor = 0;
+  for (const placeholder of placeholdersIn(text)) {
+    marked += text.slice(cursor, placeholder.at) + (placeholderValue(placeholder, vars).trim() === '' ? GAP : placeholder.whole);
+    cursor = placeholder.at + placeholder.whole.length;
+  }
+  marked += text.slice(cursor);
+  if (!marked.includes(GAP)) return text;
+  return marked
+    .split('\n')
+    .flatMap((line) => {
+      if (!line.includes(GAP)) return [line];
+      const tidied = lineWithoutGaps(line);
+      return tidied.trim() === '' ? [] : [tidied];
+    })
+    .join('\n');
 }
 
 // ── a block tied to a value ──────────────────────────────────────────────────

@@ -104,9 +104,13 @@ function specifiersIn(text) {
   return out;
 }
 
-/** `import { a, type b as c } from '<package>'`, with or without a leading `type`. */
+/**
+ * `import { a, type b as c } from '<package>'`, with or without a leading `type`,
+ * or the same as an `export`. The list ends at its own brace: a file that only
+ * re-exports from the package is not read from its first import on.
+ */
 const PACKAGE_IMPORT = new RegExp(
-  `import\\s+(type\\s+)?\\{([\\s\\S]*?)\\}\\s*from\\s*['"]${CONTRACTS_PACKAGE}['"];?`,
+  `(import|export)\\s+(type\\s+)?\\{([^}]*)\\}\\s*from\\s*['"]${CONTRACTS_PACKAGE}['"];?`,
   'g',
 );
 
@@ -197,7 +201,7 @@ function fileSet(symbols) {
     for (const spec of specifiersIn(text)) {
       if (spec.startsWith('./')) visit(pkg, spec.slice(2).replace(/\.js$/, '.ts'));
     }
-    for (const [, , list] of text.matchAll(PACKAGE_IMPORT)) {
+    for (const [, , , list] of text.matchAll(PACKAGE_IMPORT)) {
       for (const { bare } of importedNames(list)) {
         visit(CONTRACTS_SRC, homeOf(symbols, bare, `${pkg}/${base}`));
       }
@@ -260,14 +264,14 @@ function vendor(srcRel, base) {
 
   // 3. The cross-package import, split by where each symbol is defined.
   const fromContracts = srcRel.startsWith(CONTRACTS_SRC);
-  out = out.replace(PACKAGE_IMPORT, (_whole, typeOnly, names) => {
+  out = out.replace(PACKAGE_IMPORT, (_whole, word, typeOnly, names) => {
     const byFile = new Map();
     for (const { spec, bare } of importedNames(names)) {
       const home = homeOf(symbols, bare, srcRel);
       const file = RENAMED.get(home) ?? home;
       (byFile.get(file) ?? byFile.set(file, []).get(file)).push(spec);
     }
-    const keyword = typeOnly === undefined ? 'import' : 'import type';
+    const keyword = typeOnly === undefined ? word : `${word} type`;
     return [...byFile.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([file, specs]) => `${keyword} { ${specs.join(', ')} } from './${file}';`)

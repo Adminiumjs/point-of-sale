@@ -260,6 +260,13 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
     for (const ref of Object.keys(frontend['records'])) if (goneTables.has(ref)) delete frontend['records'][ref];
     if (Object.keys(frontend['records']).length === 0) delete frontend['records'];
   }
+  // What a phone keeps without a signal: rows of tables that are here, or nothing.
+  for (const frontend of list(out['frontends'])) {
+    if (!isDoc(frontend) || !isDoc(frontend['offline'])) continue;
+    const reads = list(frontend['offline']['reads']).filter((ref) => typeof ref === 'string' && !goneTables.has(ref));
+    if (reads.length === 0) delete frontend['offline'];
+    else frontend['offline']['reads'] = reads;
+  }
 
   if (Array.isArray(out['automations'])) {
     const kept = list(out['automations']).filter((rule) => {
@@ -398,6 +405,8 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
       const copies = list(entry['copies']).filter((copy) => {
         if (!isDoc(copy)) return true;
         if (onGoneTable(copy['table'])) return false;
+        // A copy on the rows a posting made goes when the posting did, with its table.
+        if (copy['posting'] !== undefined) return tablesOf(out).some((table) => list(table['postings']).some((posting) => isDoc(posting) && posting['id'] === copy['posting']));
         if (Array.isArray(copy['via'])) {
           // A chain goes when one of its links went with a table left out: walked through the tables as declared.
           let at = text(copy['table']) ?? '';
@@ -492,6 +501,7 @@ function payableNeeds(entry: Doc): [string, string | undefined][] {
   const refundOn = isDoc(entry['refundOn']) ? entry['refundOn'] : undefined;
   if (refundOn !== undefined) {
     setting(refundOn['switch']);
+    if (isDoc(refundOn['amount'])) on(table, refundOn['amount']['column']);
     if (isDoc(refundOn['before'])) {
       on(table, refundOn['before']['column']);
       setting(refundOn['before']['hours']);

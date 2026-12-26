@@ -22,6 +22,7 @@
  * discriminated union.
  */
 
+import { offlinePageSchema } from './add-on-offline-pages.ts';
 import { z } from 'zod';
 
 import { i18nMessageSchema, wordsByLanguageSchema } from './common.ts';
@@ -397,6 +398,8 @@ export const addOnPageSchema = z
     nav: addOnPageNavSchema.optional(),
     /** Reserve `/add-ons/<key>/<ref>/*` for the page's own sub-routes. */
     detail: z.boolean().optional(),
+    /** The page opens again without a signal, and keeps these rows for it (see `offline-pages.ts`). */
+    offline: offlinePageSchema.optional(),
   })
   .strict();
 export type AddOnPage = z.infer<typeof addOnPageSchema>;

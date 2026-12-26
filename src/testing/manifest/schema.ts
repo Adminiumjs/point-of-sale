@@ -30,8 +30,9 @@ import { isSlotId } from './slots.ts';
 import type { AddOnStep } from './add-on-steps.ts';
 import { z } from 'zod';
 
-import { addOnNeedsIssues, addOnsSchema, namedAddOns, requiresAddOn, type AddOnNeeds } from './add-ons.ts';
+import { addOnNeedsIssues, addOnsSchema, addOnSuggestsSchema, namedAddOns, requiresAddOn, type AddOnNeeds } from './add-ons.ts';
 import { publicReadIssues, publicReadSchema, publicReadsIssues, publicReadsSchema } from './public-reads.ts';
+import { offlinePageIssues, offlineSideIssues, offlineSideSchema } from './offline-pages.ts';
 import { NAV_LINK_SCREENS, RECORD_ADDRESS_MESSAGE, SIDE_PATH_MESSAGE, isRecordAddress, isSidePath, railIssues } from './rail.ts';
 import { addOnModuleIssues, moduleIdSchema, moduleIssues, modulesSchema, optionalShapeAddOns, roleNamesSchema, shapeIsOptional, withoutModules } from './modules.ts';
 import { bookingIssues, bookingSchema } from './booking.ts';
@@ -44,6 +45,7 @@ import { occupiesIssues, occupiesSchema } from './occupies.ts';
 import { bookDecidedColumns, bookIssues, bookSchema } from './book.ts';
 import { timetableDecidedColumns, timetableIssues, timetableSchema, type Timetable } from './timetable.ts';
 import { columnHistorySchema, removalIssues, removalSchema } from './removal.ts';
+import { rowHistoryIssues } from './row-history.ts';
 import { capacityIssues, capacitySchema, isLegacyCapacity, kindOf, rulesOf, viaIndexIssues, type Capacity } from './capacity.ts';
 import { appDocumentIssues, appDocumentSchema, mappingIssues, type AppDocument } from './documents.ts';
 import { formulaColumns, formulaExprSchema, tableFormulaIssues } from './formula.ts';
@@ -51,6 +53,7 @@ import { lookUpIssues, lookUpSchema, type LookUp, type LookUpTable } from './loo
 import { pageBoardIssues } from './page-board.ts';
 import { pageCalendarIssues } from './page-calendar.ts';
 import { keptFromStaff, pageConfigIssues } from './page-config.ts';
+import { pinDoorIssues, pinDoorsSchema } from './pin-doors.ts';
 import { statusPageIssues, statusPagesSchema } from './status-pages.ts';
 import { emailTemplateSchema, mustCarryIssues, outboxIssues, outboxProducerSchema, outboxSchema } from './outbox.ts';
 import { CHAT_KEY, FORMS_KEY, PUBLIC_ENTRIES_MAX, SITE_KEY, chatKeyReserved, siteKeyReserved, codeWhereSchema, personalColumn, plainTextMax, plainTextRef, publicAccessIssues, publicAccessSchema, publicKeysSchema, shareCodeColumns, unlistedColumn, type PublicAccess, type StartRequires } from './public-access.ts';
@@ -58,6 +61,7 @@ import { reachWider, appGrantsIssues, appGrantsSchema, roleTableHold, type AppGr
 import { personImportIssues, personImportSchema } from './person-import.ts';
 import { PEOPLE_MANAGE_GRANT, followsFromSchema, invitedByAppSchema, staffAccountsIssues, staffAccountsSchema } from './staff-accounts.ts';
 import { belongsIssues, belongsSchema, namedAccessIssues, privateTableIssues, roleAddOnTableIssues, roleAddOnTablesSchema, type RoleAddOnTable, roleLimitIssues, roleLimitsSchema, rowTablesOf, type RoleShape, privateShapeIssues, storedTotalIssues } from './roles.ts';
+import { givenDecidedIssues } from './state-exchange.ts';
 import { conditionIssues, stateConditionSchema, statesIssues, statesSchema, type States } from './states.ts';
 import { embedIssues, frontendEmbedSchema } from './embed.ts';
 import { MOMENT_LIMITS, clockTimeSchema, momentIssues, momentSchema, settingRefSchema } from './refs.ts';
@@ -1481,6 +1485,8 @@ export const requiredTableSchema = z
     private: z.literal(true).optional(),
     /** Read only by a role that names this table: a wildcard grant, of any role, reaches nothing here (see `roles.ts`). */
     access: z.literal('named').optional(),
+    /** When, how and by whom a row was changed is read only by a role that names it (`table:@<ref>:history`): see `row-history.ts`. */
+    history: z.literal('named').optional(),
     /** Every open of a row is logged first, and `subject` is the column naming whose record it is (see `roles.ts`). */
     readLog: z.object({ subject: refSchema }).strict().optional(),
     /** What the law protects most: one narrow, logged read, in nothing that is made from rows, and deleted for good (see `special.ts`). */
@@ -2002,6 +2008,8 @@ export const frontendSchema = z
       .optional(),
     /** The screens of a customer side a listed website may show in a frame (`embed.ts`). */
     embed: frontendEmbedSchema.optional(),
+    /** The routes of a STAFF side that open again without a signal, and the rows kept for them (`offline-pages.ts`). */
+    offline: offlineSideSchema.optional(),
     /**
      * The skin contract a CUSTOMER side's build speaks: a shop's
      * own skin package written for this contract's major, at this minor or
@@ -3630,6 +3638,9 @@ export function appReferenceIssues(
             bookingCancel: table.booking?.cancel === undefined ? undefined : table.booking.cancel.when,
             statesOf: (ref) => tables.get(ref)?.states,
             bookedOf: (ref) => tables.get(ref)?.booking !== undefined || tables.get(ref)?.occupies !== undefined,
+            occupiedOf: (ref) => tables.get(ref)?.booking === undefined && tables.get(ref)?.occupies !== undefined,
+            doorOf: (ref) => [tables.get(ref)?.leave, tables.get(ref)?.desk, tables.get(ref)?.book].some((word) => word !== undefined),
+            uniqueOn: (ref, name) => (tables.get(ref)?.unique ?? []).some((set) => set.includes(name)) || tables.get(ref)?.columns.some((c) => c.ref === name && c.unique === true) === true,
             lineOf: (ref) => [...tables.values()].find((other) => other.states?.children?.[ref] !== undefined)?.ref,
             outboxTable: m.outbox?.table,
             limitedOf: (ref) => tables.get(ref)?.capacity !== undefined,
@@ -3737,14 +3748,15 @@ export function appReferenceIssues(
   out.push(...namedAccessIssues(m.requiredSchema.tables));
   out.push(...privateTableIssues(m as unknown as Record<string, unknown>, m.requiredSchema.tables.filter((table) => table.readLog !== undefined).map((table) => table.ref), 'read-logged: every open of it is logged'));
   out.push(...removalIssues(m.requiredSchema.tables));
+  out.push(...rowHistoryIssues(m.requiredSchema.tables, m.roles ?? []));
   out.push(...specialIssues(m as unknown as Record<string, unknown>, m.requiredSchema.tables as never, (m.roles ?? []) as never, index));
   // A count of a read-logged table told to its holders: judged against the whole manifest, never an add-on's shape.
   if (shapeOf === undefined) out.push(...expiryNoticeIssues({ ...m, staffAccounts: (m as { staffAccounts?: { table: string } }).staffAccounts }));
-  // An add-on says whose its rows are as an app does (`belongs`, a staff column). A table sealed to its people, or read
-  // by name, is an app's to say: an add-on's tables are shared by every app that names it.
+  // An add-on says whose its rows are, and which table only a role naming it reads, as an app does (`belongs`, a staff
+  // column, `access`). A table sealed to its people, or logged, is an app's to say: every app that names it shares it.
   if (m.kind === 'add-on') {
     m.requiredSchema.tables.forEach((table, t) => {
-      for (const key of ['private', 'access', 'readLog'] as const) {
+      for (const key of ['private', 'readLog'] as const) {
         if (table[key] !== undefined) out.push({ path: ['requiredSchema', 'tables', t, key], message: `"${key}" is not read on an add-on's table yet` });
       }
     });
@@ -3811,6 +3823,7 @@ export function appReferenceIssues(
       }),
     );
   }
+  out.push(...givenDecidedIssues(m.requiredSchema?.tables ?? [], (table, column) => decided.get(table)?.has(column) === true));
   if (sink !== undefined) sink.decided = new Map(decided);
   return out;
 }
@@ -4441,6 +4454,7 @@ export interface RequiredTableShape {
   belongs?: z.infer<typeof belongsSchema> | undefined;
   private?: true | undefined;
   access?: 'named' | undefined;
+  history?: 'named' | undefined;
   readLog?: { subject: string } | undefined;
   special?: Special | undefined;
   fromTemplate?: FromTemplate | undefined;
@@ -4628,6 +4642,7 @@ export const appManifestSchema = z
     (m.frontends ?? []).forEach((frontend, i) => {
       if (frontend.skin !== undefined && frontend.side !== 'customer') ctx.addIssue({ code: 'custom', message: 'only a customer side speaks a skin contract', path: ['frontends', i, 'skin'] });
     });
+    for (const issue of offlineSideIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of railIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of installFloorIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
     for (const issue of mailClassFloorIssues(m)) ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
@@ -4721,10 +4736,12 @@ export const addOnManifestSchema = z
     /** Generated pages over the add-on's own tables. */
     pages: z.array(pageSchema).min(1).optional(),
     ...installBlocksShape,
+    /** Shared tablets people use with a PIN (see `pin-doors.ts`). */
+    pinDoors: pinDoorsSchema.optional(),
     /** The add-on's pages show maps: its install asks for them as an app's does (see the app's `maps`). */
     maps: z.literal(true).optional(),
     /** Other add-ons this one works with when they are there. Never one it needs. */
-    addOns: addOnsSchema.pick({ suggests: true }).strict().optional(),
+    addOns: addOnSuggestsSchema.optional(),
   })
   .strict()
   .refine(capabilitiesNotContradictory, { ...CAPS_MESSAGE, path: [...CAPS_MESSAGE.path] })
@@ -4844,7 +4861,7 @@ function installFloorIssues(m: { compatibility: { minAdminiumVersion: string } }
 }
 
 /** The top-level blocks an add-on declares in an app's words. */
-const ADD_ON_BLOCKS = ['pages', 'roles', 'seeds', 'navGroups', 'optionLists', 'publicAccess', 'publicKeys', 'outbox', 'emailTemplates', 'sampleData', 'documents', 'automations', 'addOns'] as const;
+const ADD_ON_BLOCKS = ['pages', 'roles', 'seeds', 'navGroups', 'optionLists', 'publicAccess', 'publicKeys', 'outbox', 'emailTemplates', 'sampleData', 'documents', 'automations', 'addOns', 'pinDoors'] as const;
 
 /**
  * Whether an add-on is installed the way an app is: it declares a block an
@@ -4864,6 +4881,7 @@ export function installsLikeAnApp(m: Manifest): boolean {
       table.occupies !== undefined ||
       table.leave !== undefined ||
       table.desk !== undefined ||
+      table.access !== undefined ||
       table.unique !== undefined ||
       table.indexes !== undefined ||
       table.postings !== undefined ||
@@ -5211,6 +5229,8 @@ function addOnInstallIssues(m: AddOnManifest): { path: (string | number)[]; mess
   out.push(...appReferenceIssues({ ...m, requiredSchema: m.requiredSchema ?? { tables: [] }, ledgers, codePages: (m.addOn.pages ?? []).map((page) => page.ref) }));
   if (m.pages !== undefined) out.push(...pageCalendarIssues(m.pages, tableIndex(tables)), ...pageBoardIssues(m.pages, tableIndex(tables)), ...pageConfigIssues(m.pages, tableIndex(tables)));
 
+  if (m.pinDoors !== undefined) out.push(...pinDoorIssues(m as never, tableIndex(tables), (table, column) => decidedByRules(byRef.get(table)?.columns.find((candidate) => candidate.ref === column)?.rules)));
+
   // The look-up is typed loosely in the contracts package: its tables and columns are checked here.
   if (m.addOn.lookUp !== undefined) {
     const parsed = lookUpSchema.safeParse(m.addOn.lookUp);
@@ -5337,6 +5357,9 @@ function addOnInstallIssues(m: AddOnManifest): { path: (string | number)[]; mess
       );
     }
   }
+
+  // Its own pages that open without a signal: what a phone may keep of its tables.
+  out.push(...offlinePageIssues(m));
 
   // Tabs that list the add-on's rows on other tables' record pages: its own tables, columns and words.
   if (m.addOn.recordTabs !== undefined) {
