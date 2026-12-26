@@ -244,7 +244,7 @@ test.describe('guests’ points, from the till into Offers', () => {
       await settled(page);
       await expect(page.locator('[data-pay]')).toBeEnabled();
       await state(page, look.id, 'till-question');
-      // One with no email in the till gives it with the yes, or nothing could be swapped.
+      // One with no email in the till may give it with the yes.
       if (points >= 180 && (await page.locator('[data-add-email]').count()) > 0) {
         await page.locator('[data-add-email]').click();
         await page.locator('#yes-email').fill(`${look.id}@example.com`);

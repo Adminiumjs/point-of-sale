@@ -349,8 +349,6 @@ export function pointsTill(ctx: PointsTillCtx) {
         return false;
       };
       if (ctx.offline()) return say(t('points.offlineSwap'));
-      // A reward is held by its member's address, and only by that address does it reach a ticket: without one the points would go for nothing.
-      if (member.email === null) return say(t('points.mobileOnly'));
       // What the reward needs, before a point is spent on it.
       const units = unitsOf(s.ticket.items);
       const hurdle = rewardHurdle(reward, units);
@@ -363,7 +361,7 @@ export function pointsTill(ctx: PointsTillCtx) {
         const saved = await ctx.savedTicket();
         const guestId = outbox().resolve(customerId);
         if (saved === null || guestId === undefined) return say(t('points.offlineSwap'));
-        // The voucher is held by the member's address, and the ticket has to be that address's.
+        // The voucher is held by the member's address, and the ticket has to be that address's. A member with a mobile alone has a voucher nobody holds, which the till's staff may use.
         const row = await saved.d.one('customers', guestId);
         const here = emailKey(row['email'] as string | null);
         const theirs = emailKey(member.email);

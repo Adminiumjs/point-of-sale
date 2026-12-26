@@ -154,7 +154,7 @@ function Person({ guest }: { guest: FoundGuest }) {
             {rewards.map((reward) => {
               const enough = member.balance >= reward.points;
               // Points are swapped onto a ticket: a guest who is on none is put on one first.
-              const can = enough && onTicket && !off && member.email !== null;
+              const can = enough && onTicket && !off;
               return (
                 <div key={reward.id} style={css('display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--border);')}>
                   <Icon name={reward.worth === 'amount' ? 'banknote' : 'gift'} size={21} color="var(--accent)" />

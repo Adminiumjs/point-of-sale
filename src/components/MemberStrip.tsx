@@ -125,7 +125,7 @@ export function MemberStrip() {
           </>
         }
         act={
-          off || member.email === null || member.balance <= 0 || s.programme === null || !s.programme.rewards.length ? undefined : (
+          off || member.balance <= 0 || s.programme === null || !s.programme.rewards.length ? undefined : (
             <button data-swap="" className="pos-press" disabled={s.pointsBusy} onClick={() => s.openSwap(true)} style={css(mainKey)}>
               <Icon name="gift" size={18} />
               {t('points.swap')}
@@ -146,7 +146,7 @@ export function MemberStrip() {
           </div>
         )
       )}
-      {!off && member.email !== null && waiting !== undefined && (
+      {!off && waiting !== undefined && (
         <div style={css('display:flex;align-items:center;gap:9px;')}>
           <span style={css('flex:1;min-width:0;')}>{waiting.until === null ? <Bold k="points.hasRewardOpen" params={{ name: waiting.name }} /> : <Bold k="points.hasReward" params={{ name: waiting.name, date: day(waiting.until, { day: 'numeric', month: 'long' }) }} />}</span>
           <button className="pos-press" disabled={s.pointsBusy || s.ticket.items.length === 0} onClick={() => void s.useReward(waiting.voucherId)} style={css(plainKey + 'height:44px;' + (s.ticket.items.length === 0 ? 'opacity:.55;cursor:not-allowed;' : ''))}>

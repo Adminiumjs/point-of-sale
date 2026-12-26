@@ -694,7 +694,7 @@
   "points.readOut": "请念给顾客听",
   "points.readMoney": "“每消费 {amount} 可得 {p}。我们会为此保存您的姓名和电话，您可随时退出。”",
   "points.readOrder": "“每次光临可得 {p}。我们会为此保存您的姓名和电话，您可随时退出。”",
-  "points.noEmailMeans": "没有电子邮箱时可以累积积分，但不能兑换；也没有账户页面、积分到期提醒和会员价。",
+  "points.noEmailMeans": "没有电子邮箱，就没有账户页面、积分到期提醒和会员价。",
   "points.findHint": "姓名、会员号、手机或邮箱",
   "points.nobody": "还没有找到此人。",
   "points.noAnswer": "没有响应。请检查网络后重试。",
@@ -797,5 +797,6 @@
   "points.csvNumber": "编号",
   "points.csvEver": "累计获得",
   "points.csvFile": "收银台积分",
-  "points.addEmail": "添加电子邮箱，以便日后兑换积分"
+  "points.addEmail": "添加电子邮箱，用于账户页面和邮件",
+  "points.mobileOnly": "没有电子邮箱：没有账户页面和邮件。"
 }

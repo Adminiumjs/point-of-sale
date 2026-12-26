@@ -332,16 +332,34 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         expect((await as.rows('customers')).filter((row) => String(row['name']).startsWith('Nadia'))).toHaveLength(1);
       }, 120_000);
 
-      it('a member with no email collects, and is told before a point is spent that nothing can be swapped', async () => {
-        await ring(till, ['Beans', 'Beans'], 'Nadia Halim');
-        const vouchers = (await as.rows('offers_vouchers')).length;
+      it('a member with no email swaps by the last digits of their mobile; the reward stands on their ticket, and Undo gives the points back', async () => {
+        await ring(till, ['Beans'], 'Nadia Halim');
+        await till.pay();
+        till.s().newOrder();
+        await ring(till, ['Latte'], 'Nadia Halim');
         const cheap = till.s().programme!.rewards.find((one) => one.name === 'Free croissant')!;
-        expect(await till.s().swapReward(cheap.id, '155')).toBe(false);
-        expect(till.s().swap.words).toMatch(/cannot be swapped/);
-        till.s().openSwap(false);
-        expect(await as.rows('offers_vouchers')).toHaveLength(vouchers);
-        expect(n((await memberOf('Nadia Halim'))!['balance'])).toBe(60);
-        till.s().emptyTicket();
+        expect(n((await memberOf('Nadia Halim'))!['balance'])).toBe(120);
+        expect(await till.s().swapReward(cheap.id, '999')).toBe(false);
+        expect(till.s().swap.wrong).toBe(true);
+        expect(await till.s().swapReward(cheap.id, '155'), String(till.s().swap.words)).toBe(true);
+        await till.calm();
+        const [code] = till.s().ticket.codes!;
+        expect(code).toMatchObject({ reward: { name: 'Free croissant', amount: 4 } });
+        expect(till.s().ticket.server).toMatchObject({ discount: 4 });
+        expect(n((await memberOf('Nadia Halim'))!['balance'])).toBe(20);
+        await till.s().undoReward(code!.id);
+        await till.calm();
+        expect(n((await memberOf('Nadia Halim'))!['balance'])).toBe(120);
+        expect(till.s().ticket.codes ?? []).toEqual([]);
+
+        // Swapped again and paid: the croissant is free, and only the latte earns.
+        expect(await till.s().swapReward(cheap.id, '155'), String(till.s().swap.words)).toBe(true);
+        await till.calm();
+        const { id } = await till.pay();
+        const sold = await as.one('tickets', id);
+        expect([n(sold['net']), n(sold['discount'])]).toEqual([5, 4]);
+        expect(n((await memberOf('Nadia Halim'))!['balance'])).toBe(25);
+        till.s().newOrder();
         // An old guest gives an address with the yes: their points come, and can be swapped from then on.
         await ring(till, ['Latte'], 'Omar Nassar');
         expect(await till.s().sayYes(guest['Omar Nassar']!, 'not an address')).toBe(false);

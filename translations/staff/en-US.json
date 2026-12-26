@@ -694,7 +694,7 @@
   "points.readOut": "Read this out",
   "points.readMoney": "“You get {p} for each {amount}. We keep your name and number for it, and you can leave at any time.”",
   "points.readOrder": "“You get {p} for each visit. We keep your name and number for it, and you can leave at any time.”",
-  "points.noEmailMeans": "Without an email points are collected but cannot be swapped. There is no account page, no mail before points end and no member price.",
+  "points.noEmailMeans": "Without an email there is no account page, no mail before points end and no member price.",
   "points.findHint": "Name, number, mobile or email",
   "points.nobody": "Nobody with that name yet.",
   "points.noAnswer": "No answer. Check the connection and try again.",
@@ -797,5 +797,6 @@
   "points.csvNumber": "Number",
   "points.csvEver": "Ever earned",
   "points.csvFile": "points-from-the-till",
-  "points.addEmail": "Add an email, to swap points later"
+  "points.addEmail": "Add an email, for the account page and mails",
+  "points.mobileOnly": "No email: no account page and no mails."
 }

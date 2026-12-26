@@ -694,7 +694,7 @@
   "points.readOut": "Das vorlesen",
   "points.readMoney": "„Sie bekommen {p} für je {amount}. Dafür speichern wir Ihren Namen und Ihre Nummer, und Sie können jederzeit gehen.“",
   "points.readOrder": "„Sie bekommen {p} je Besuch. Dafür speichern wir Ihren Namen und Ihre Nummer, und Sie können jederzeit gehen.“",
-  "points.noEmailMeans": "Ohne E-Mail werden Punkte gesammelt, lassen sich aber nicht einlösen. Es gibt keine Kontoseite, keine Mail vor dem Ende von Punkten und keinen Mitgliederpreis.",
+  "points.noEmailMeans": "Ohne E-Mail gibt es keine Kontoseite, keine Mail vor dem Ende von Punkten und keinen Mitgliederpreis.",
   "points.findHint": "Name, Nummer, Handy oder E-Mail",
   "points.nobody": "Noch niemand mit diesem Namen.",
   "points.noAnswer": "Keine Antwort. Prüfen Sie die Verbindung und versuchen Sie es noch einmal.",
@@ -797,5 +797,6 @@
   "points.csvNumber": "Nummer",
   "points.csvEver": "Insgesamt gesammelt",
   "points.csvFile": "punkte-aus-der-kasse",
-  "points.addEmail": "E-Mail angeben, um Punkte später einzulösen"
+  "points.addEmail": "E-Mail angeben, für Kontoseite und Mails",
+  "points.mobileOnly": "Keine E-Mail: keine Kontoseite, keine Mails."
 }
