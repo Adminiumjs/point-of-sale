@@ -219,8 +219,8 @@ gives them. Without Offers, and until somebody presses the button, the till's ow
   sees the question, reads it out, and one press brings the points; a sale without an answer is an ordinary sale.
 - **Swapping points** asks for the last three digits of the guest's mobile (or their email address): a number said
   aloud is not enough to spend. The reward goes onto the ticket, and comes back if it is taken off or the ticket is emptied.
-  A reward is held by its member's email: a member known by a mobile alone collects points and cannot swap them, so
-  the till asks for an email with the yes.
+  A member known by a mobile alone swaps too. Without an email they have no account page, no mail before points end and
+  no member price, so the till offers to take one with the yes.
 - **Points never hold a sale up.** Without a connection the ticket is paid as ever and its points are given when it is
   saved; a member who cannot be given points is left off, and the ticket closes. Swapping needs a connection.
 - **A refund** takes back the points of the money given back. An empty ticket gives none.
@@ -233,13 +233,14 @@ gives them. Without Offers, and until somebody presses the button, the till's ow
 
 ### Updating to 0.3.9
 
-0.3.9 needs Adminium **0.4.15** or later (0.3.8 needed 0.3.99): **update Adminium first, then the app**. It updates an
+0.3.9 needs Adminium **0.4.17** or later (0.3.8 needed 0.3.99), because Offers with points (1.0.58) does: **update
+Adminium first, then the app, then Offers**. **Reload each till after the update.** It updates an
 install on 0.3.8 in place and keeps every row, every guest's points and every open ticket. Nothing about points changes
 until somebody presses the button described above.
 
 - **Guests' points can move into Offers.** New: the table `points_asks` and columns on `customers`, `tickets`,
-  `refunds`, `loyalty_ledger` and `settings`, all empty. With Offers connected the update asks to let the till's roles
-  read its members and rewards.
+  `refunds`, `loyalty_ledger` and `settings`, all empty. The update asks to let the till's roles read Offers'
+  members and rewards, also where Offers is not connected yet.
 - With an Offers older than 1.0.58 nothing changes; update Offers to be offered the move.
 
 ### Updating to 0.3.8
