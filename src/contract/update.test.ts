@@ -352,8 +352,14 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
             // A list's new value widens its check (the method's lists 'gift_card', the outbox kind's 'receipt', on every engine); nothing else about the constraints moves.
             // SQLite writes the table out again for a widened check, in its own case: compared without it.
             const kept = (list: string[]) => list.filter((c) => !isNew(name, c) && !/gift_card/.test(c) && !(name === `${PREFIX}messages` && /^check\b.*\bkind\b/i.test(c))).map((c) => c.toLowerCase());
-            expect([name, kept(now.constraints)]).toEqual([name, kept(was.constraints)]);
-            expect(now.rows.map(old), `the rows of ${name}`).toEqual(was.rows);
+            // Adminium 0.4.17 gives each link a total goes over an index of its own: the one thing that may come on top.
+            const linkIndex = (c: string) => /^(create )?index .*\((\w+_id)\)$/.test(c);
+            const [stood, stands] = [kept(was.constraints), kept(now.constraints)];
+            expect([name, stands.filter((c) => stood.includes(c) || !linkIndex(c))]).toEqual([name, stood]);
+            // The sample's own list notes each row whose table has a new column again, under the same key.
+            const listed = name === `${PREFIX}sample_data`;
+            const noted = (row: Record<string, string | null>) => (listed && /^'?(customers|tickets)'?$/.test(String(row['table_ref'])) ? { ...row, row_hash: null, col_hashes: null } : row);
+            expect(now.rows.map(old).map(noted), `the rows of ${name}`).toEqual(was.rows.map(noted));
             // (A sum of nothing reads 0; `points_total` repeats the ticket's total, less the cards it sold.)
             for (const row of now.rows) for (const column of fresh) expect([name, column, cents(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' && row['total'] != null ? cents(row['total']) - cents(row['subtotal'] ?? 0) + cents(row['goods'] ?? 0) : 0]);
           }
