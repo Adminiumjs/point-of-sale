@@ -180,16 +180,18 @@ describe.skipIf(why !== null)(`retail stock, and the add-ons away, on a built Ad
         console.info(`[stock after Inventory came back, ${engine}] before ${String(before)}, now ${String(await stock())}`);
       }, 120_000);
 
-      it('Offers switched off for the till: its features go; a ticket line is refused by name, never sold at full price in silence; on again, it sells', async () => {
+      it('Offers switched off for the till: its features go; a ticket with nothing of it sells on, a code and a gift card are refused by name; on again, it sells', async () => {
         const open = await sale([[tote, 1]]);
         await switched('offers', false);
         expect(featuresOf((await s.config()).addOns as never)).toMatchObject({ offers: false, 'gift-cards': false, stock: true });
         const line = await cashier.post('ticket_items', { ticket_id: open.id, menu_item_id: tote['id'], name: 'Tote bag', qty: 1, unit_price: 18, seat: 1 });
-        expect([line.status, line.details['reason'] ?? line.code]).toEqual([409, 'add-on-unavailable']);
+        expect(line.status, JSON.stringify(line.body).slice(0, 500)).toBe(201);
+        const code = await cashier.post('ticket_codes', { ticket_id: open.id, typed: 'AUTUMN5' });
+        expect([code.status, code.details['reason'] ?? code.code]).toEqual([409, 'add-on-off']);
         const card = await cashier.post('payments', { id: randomUUID(), ticket_id: open.id, method: 'gift_card', card_code: 'GC-7K2MW3HNQ4XP' });
-        expect(card.status).toBeGreaterThanOrEqual(400);
-        // What was recorded stays readable.
-        expect(cents((await cashier.one('tickets', open.id))['total'])).toBe(1949);
+        expect([card.status, card.details['reason'] ?? card.code]).toEqual([409, 'add-on-off']);
+        // Two bags at their own price.
+        expect(cents((await cashier.one('tickets', open.id))['total'])).toBe(3897);
         await switched('offers', true);
         expect(featuresOf((await s.config()).addOns as never)).toMatchObject({ offers: true, 'gift-cards': true });
         const { closed } = await pay(open.id);

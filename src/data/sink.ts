@@ -68,9 +68,14 @@ export class SinkError extends Error {
     this.details = details !== null && typeof details === 'object' && !Array.isArray(details) ? (details as Record<string, unknown>) : {};
   }
 
-  /** The rule's own reason for a refusal (`over-ceiling`, `used-up`, `expired`…), when it gave one. */
+  /**
+   * The rule's own reason for a refusal (`over-ceiling`, `used-up`, `expired`…), when it gave one. An add-on the owner
+   * switched off takes nothing new (`add-on-off`) and leaves what it gave as it stands (`add-on-keeps`, `add-on-holds`):
+   * at the till each is the add-on that cannot answer now.
+   */
   get reason(): string | null {
     const reason = this.details['reason'];
+    if (reason === 'add-on-off' || reason === 'add-on-keeps' || reason === 'add-on-holds') return 'add-on-unavailable';
     return typeof reason === 'string' && reason !== '' ? reason : null;
   }
 }

@@ -46,6 +46,9 @@ const PORT = Number(process.env['BALANCE_PORT'] ?? 8940);
 /** The sentence the page shows for an answer that is not a balance (`GiftCardPage.tsx`), in English; null for a balance. */
 const sentenceOf = (answer: CardAnswer): string | null => (answer.kind === 'invalid' ? MESSAGES['en-US']['guest.cardInvalid']! : answer.kind === 'card' ? null : answer.kind);
 
+/** What Offers opens on the till's customer key: a card's balance, and what points are swapped for and the levels, as anyone may read them. */
+const TILL_KEY = ['offers_gift_cards_unlocked', 'offers_points_rewards', 'offers_points_levels'];
+
 /** One of Offers' sample cards: sold, never spent, $19.00 on it. */
 const SAMPLE = 'GC-7K2MW3HNQ4XP';
 
@@ -130,7 +133,7 @@ describe.skipIf(why !== null)(`a gift card's balance on the Guests side, on a bu
         const keys = ok(await s.staff.get<{ keys: { appKey: string; purpose: string; access: { ref: string }[] }[] }>('/api/v1/public-keys')).keys;
         expect(keys.map((key) => [key.appKey, key.purpose, key.access.map((entry) => entry.ref).filter((ref) => ref.startsWith('offers_'))]).sort()).toEqual([
           ['offers', OFFERS_LINK_KEY, ['offers_gift_cards_claimed']],
-          ['pos', 'customer', ['offers_gift_cards_unlocked']],
+          ['pos', 'customer', TILL_KEY],
         ]);
         served = await servedNow();
         expect(Object.keys(served!.addOns?.[OFFERS_KEY]?.keys ?? {})).toEqual([OFFERS_LINK_KEY]);
@@ -258,12 +261,12 @@ describe.skipIf(why !== null)(`a gift card's balance on the Guests side, on a bu
 
       it('Offers switched off for the till: its entry leaves the till’s key, and there is no door — the page is not found', async () => {
         const off = ok(await s.staff.patch<{ publicAccess?: { withdrawn: string[] } }>('/api/v1/add-ons/offers', { attachedTo: 'pos', enabled: false }));
-        expect(off.publicAccess?.withdrawn).toEqual(['offers_gift_cards_unlocked']);
+        expect(off.publicAccess?.withdrawn).toEqual(TILL_KEY);
         expect(await doorNow()).toBeNull();
         expect((await servedNow())!.addOns?.[OFFERS_KEY]).toBeUndefined();
         // Switched on again with its public access allowed, the door is back.
         const on = ok(await s.staff.patch<{ publicAccess?: { granted: string[] } }>('/api/v1/add-ons/offers', { attachedTo: 'pos', enabled: true, publicAccess: true }));
-        expect(on.publicAccess?.granted).toEqual(['offers_gift_cards_unlocked']);
+        expect(on.publicAccess?.granted).toEqual(TILL_KEY);
         expect(await doorNow()).not.toBeNull();
       }, 120_000);
     });

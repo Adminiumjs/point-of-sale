@@ -301,12 +301,17 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
             roleTables: true,
             ...(run.addOns ? { addOns: ['inventory', 'offers'].map((key) => ({ key, version: addOnBundle(key).version })) } : {}),
           };
-          // 0.3.4's guests' pages read the venue's line under its name, its accent pair and its look: the booking page's
-          // key would see more of the settings, so Adminium asks the operator first, naming exactly those columns.
+          // Four entries of the booking page's key grow, so Adminium asks the operator first and names what: the settings
+          // show the venue's line under its name, its accent pair and its look, a guest may allow text messages on a
+          // booking, and Adminium's own limit on how often each is read is wider than on a key made under the older one.
           const wider = await staff.post('/api/v1/apps/pos/update', asked);
           expect([wider.status, wider.details['reason']], JSON.stringify(wider.body).slice(0, 1500)).toEqual([422, 'PUBLIC_WIDER']);
-          expect((wider.details['publicWider'] as { ref: string; columns: string[]; methods: string[]; rows: boolean }[]).map((w) => [w.ref, [...w.columns].sort(), w.methods, w.rows])).toEqual([
-            [`${PREFIX}settings`, ['accent', 'accent_dark', 'look', 'tagline'], [], false],
+          const grows = wider.details['publicWider'] as { ref: string; columns: string[]; methods: string[]; writes?: string[]; rows: boolean; changes?: { kind: string }[] }[];
+          expect(grows.map((w) => [w.ref, [...w.columns].sort(), w.writes ?? [], w.methods, w.rows, (w.changes ?? []).map((change) => change.kind)]).sort()).toEqual([
+            [`${PREFIX}booking_rules`, [], [], [], false, ['limits']],
+            [`${PREFIX}reservations`, [], ['texts_ok'], [], false, ['limits']],
+            [`${PREFIX}reservations_claimed`, [], [], [], false, ['limits']],
+            [`${PREFIX}settings`, ['accent', 'accent_dark', 'look', 'tagline'], [], [], false, ['limits', 'closed']],
           ]);
           const reply = await staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>('/api/v1/apps/pos/update', { ...asked, publicWider: true });
           expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);

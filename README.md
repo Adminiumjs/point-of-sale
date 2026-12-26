@@ -152,7 +152,7 @@ With **Offers & gift cards** connected:
 - **What is typed is never dropped at Pay.** A code left in the ticket's field when Pay is pressed is applied first: refused, the cashier stays on the ticket and the field says why (pressed again with the same refused code, Pay goes on); taken, Payment opens on the total Adminium worked out with it. A gift card typed there is kept for Payment's own tab, and one typed in that tab is asked what it covers before any other payment is taken — once the cashier has the answer, the choice is theirs.
 - **A guest reads a card's balance on the Guests side**, at `/gift-card`: one field for the code on the card, the balance and until when it can be used, and nothing else. The code travels in a header, never the address, and is kept nowhere. A card that cannot pay — unknown, cancelled, never sold, past its date — reads the one sentence "That code is not valid", and Adminium allows a visitor only a few wrong codes a minute. The page is there while Offers is attached and its public access allowed; without it the address is the not-found page. The link in a card's email (`/gift-card#…`) opens that card directly, through Offers' own link key — made with Offers' public access, whether Offers was installed by itself or came with the till's install; a cancelled card's link reads the same one sentence. Where a shop holds no such key, the page asks for the code the email carries.
 - **A staff discount is refused in words.** "You can give up to 10 %", "You can give up to $4.36" for an amount, "Your role can’t give a comp", or "Your role has no discount limit set in Offers · Ask the owner" when no ceiling row covers the role.
-- **Switched off for the till** (not removed), Offers cannot answer: a ticket line is refused by name rather than sold at full price in silence. Switch it on again, or disconnect it — then the till is as it was without it.
+- **Switched off for the till** (not removed), Offers takes nothing new: a ticket with nothing of it sells on at the till's own prices, a code, a staff discount or a gift card is refused by name, and a ticket that already has a discount keeps it and can be paid. Switch it on again, or disconnect it — then the till is as it was without it.
 
 With **Inventory** connected: link a menu item to a stock item on Inventory's pages (the link names the till's menu, `pos:menu_items`). Nothing is counted for an item with no link. Switched off for the till, sales go through uncounted.
 
@@ -228,8 +228,7 @@ gives them. Without Offers, and until somebody presses the button, the till's ow
   to what waits for that guest, once. If that guest has already said yes, a manager sees them on the Loyalty screen and
   adds them with one press.
 - **If Offers is disconnected later**, tickets are paid as before and no points are shown or given. Connect it again and
-  everybody has the points they had. To take Offers away, remove it from the app: while it is only switched off,
-  Adminium refuses ticket lines that a price rule could change.
+  everybody has the points they had. The same while it is only switched off.
 
 ### Updating to 0.3.9
 

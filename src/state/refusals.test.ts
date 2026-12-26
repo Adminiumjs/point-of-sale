@@ -79,6 +79,8 @@ describe('a gift card that cannot pay', () => {
     expect(words('card-pays-card')).toBe('A gift card can’t pay for a gift card');
     expect(words('not-allowed')).toBe('Ask a manager to take this gift card');
     expect(words('add-on-unavailable')).toBe(UNAVAILABLE);
+    // Switched off by the owner: nothing new is taken, and what it gave stays as it is.
+    for (const off of ['add-on-off', 'add-on-keeps', 'add-on-holds']) expect(words(off)).toBe(UNAVAILABLE);
     expect(words('something-new')).toBe('This card can’t pay this ticket');
   });
   it('is never tried without a connection', () => {

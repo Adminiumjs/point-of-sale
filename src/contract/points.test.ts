@@ -490,8 +490,15 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         await ring(till, ['Latte'], 'Dana Whitfield');
         await till.saved();
         expect(till.s().ticket.pointsMember).toBeDefined();
-        // Switched off first, as Adminium asks. (While it is only switched off, no line is sold without its price rule: as ever.)
+        const other = await openTill(who.cashier);
+        await ring(other, ['Latte'], 'Dana Whitfield');
+        await other.saved();
+        // Switched off first, as Adminium asks. While it is only switched off, a member's ticket takes a line and is paid.
         ok(await s.staff.patch('/api/v1/add-ons/offers', { attachedTo: 'pos', enabled: false }));
+        other.s().tapTile(item['Latte']!);
+        await other.saved();
+        const off = await other.pay();
+        expect((await as.one('tickets', off.id))['status']).toBe('paid');
         const gone = await s.staff.send('DELETE', '/api/v1/add-ons/offers');
         expect(gone.status, JSON.stringify(gone.body).slice(0, 800)).toBe(200);
         // The till that had the member on its ticket closes it all the same.
