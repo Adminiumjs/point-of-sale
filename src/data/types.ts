@@ -488,7 +488,7 @@ export interface Reward {
 /** One line of a member's points history (`loyalty_ledger`). */
 export interface PointsEntry {
   id: string;
-  kind: 'earn' | 'redeem' | 'adjust';
+  kind: 'earn' | 'redeem' | 'adjust' | 'refund';
   /** Signed: what it added or took. */
   points: number;
   rewardId: string | null;

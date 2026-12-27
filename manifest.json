@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "key": "pos",
   "name": "Point of Sale",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -2397,6 +2397,348 @@
               "zh-CN": "不含售出礼品卡的总额",
               "zh-TW": "不含售出禮物卡的總額"
             }
+          },
+          {
+            "ref": "points_worth",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points of the sale",
+              "de-DE": "Punkte des Verkaufs",
+              "fr-FR": "Points de la vente",
+              "da-DK": "Salgets point",
+              "cs-CZ": "Body z prodeje",
+              "ar-EG": "نقاط البيع",
+              "zh-CN": "本单积分",
+              "zh-TW": "本單點數"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "status",
+                          "paid"
+                        ]
+                      },
+                      {
+                        "gt": [
+                          "net",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "floor": "net"
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "points_given",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points given",
+              "de-DE": "Gegebene Punkte",
+              "fr-FR": "Points donnés",
+              "da-DK": "Givne point",
+              "cs-CZ": "Připsané body",
+              "ar-EG": "النقاط الممنوحة",
+              "zh-CN": "已给积分",
+              "zh-TW": "已給點數"
+            },
+            "rules": {
+              "rollup": {
+                "from": "loyalty_ledger",
+                "via": "ticket_id",
+                "sum": "points",
+                "where": {
+                  "column": "kind",
+                  "eq": "earn"
+                },
+                "balance": {
+                  "column": "points_open",
+                  "of": "points_worth"
+                },
+                "cap": true
+              }
+            }
+          },
+          {
+            "ref": "points_open",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Points not given yet",
+              "de-DE": "Noch nicht gegebene Punkte",
+              "fr-FR": "Points pas encore donnés",
+              "da-DK": "Point ikke givet endnu",
+              "cs-CZ": "Body zatím nepřipsané",
+              "ar-EG": "نقاط لم تُمنح بعد",
+              "zh-CN": "尚未给的积分",
+              "zh-TW": "尚未給的點數"
+            }
+          },
+          {
+            "ref": "points_shut",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Made after the points moved",
+              "de-DE": "Nach dem Punkteumzug angelegt",
+              "fr-FR": "Créé après le déplacement des points",
+              "da-DK": "Oprettet efter pointene flyttede",
+              "cs-CZ": "Vytvořeno po převodu bodů",
+              "ar-EG": "أُنشئ بعد نقل النقاط",
+              "zh-CN": "积分转移后创建",
+              "zh-TW": "點數轉移後建立"
+            },
+            "rules": {
+              "default": {
+                "from": {
+                  "table": "settings",
+                  "column": "points_shut"
+                }
+              }
+            }
+          },
+          {
+            "ref": "points_seen_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Old points settled",
+              "de-DE": "Alte Punkte erledigt",
+              "fr-FR": "Anciens points réglés",
+              "da-DK": "Gamle point afklaret",
+              "cs-CZ": "Staré body vyřízeny",
+              "ar-EG": "سُوّيت النقاط القديمة",
+              "zh-CN": "旧积分已处理",
+              "zh-TW": "舊點數已處理"
+            }
+          },
+          {
+            "ref": "points_back",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Old points taken back",
+              "de-DE": "Alte Punkte zurückgenommen",
+              "fr-FR": "Anciens points repris",
+              "da-DK": "Gamle point taget tilbage",
+              "cs-CZ": "Staré body vzaty zpět",
+              "ar-EG": "نقاط قديمة مستردة",
+              "zh-CN": "已收回的旧积分",
+              "zh-TW": "已收回的舊點數"
+            }
+          },
+          {
+            "ref": "points_missed",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Points could not be written",
+              "de-DE": "Punkte nicht geschrieben",
+              "fr-FR": "Points non écrits",
+              "da-DK": "Point kunne ikke skrives",
+              "cs-CZ": "Body nešlo zapsat",
+              "ar-EG": "تعذّرت كتابة النقاط",
+              "zh-CN": "积分未能写入",
+              "zh-TW": "點數未能寫入"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 1
+              }
+            }
+          },
+          {
+            "ref": "cards_sold",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Gift cards sold",
+              "de-DE": "Verkaufte Geschenkkarten",
+              "fr-FR": "Cartes cadeaux vendues",
+              "da-DK": "Solgte gavekort",
+              "cs-CZ": "Prodané dárkové karty",
+              "ar-EG": "بطاقات الهدايا المباعة",
+              "zh-CN": "售出的礼品卡",
+              "zh-TW": "售出的禮物卡"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "card_value"
+              }
+            }
+          },
+          {
+            "ref": "cards_loaded",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Put on gift cards",
+              "de-DE": "Auf Geschenkkarten geladen",
+              "fr-FR": "Chargé sur des cartes",
+              "da-DK": "Sat på gavekort",
+              "cs-CZ": "Nabito na karty",
+              "ar-EG": "شُحن على البطاقات",
+              "zh-CN": "已充入礼品卡",
+              "zh-TW": "已存入禮物卡"
+            },
+            "rules": {
+              "rollup": {
+                "from": "gift_card_ledger",
+                "via": "ticket_id",
+                "sum": "put_on",
+                "balance": {
+                  "column": "cards_open",
+                  "of": "cards_sold"
+                },
+                "cap": true
+              }
+            }
+          },
+          {
+            "ref": "cards_open",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Still to put on gift cards",
+              "de-DE": "Noch auf Karten zu laden",
+              "fr-FR": "Reste à charger sur les cartes",
+              "da-DK": "Mangler på gavekort",
+              "cs-CZ": "Zbývá nabít na karty",
+              "ar-EG": "المتبقي للشحن على البطاقات",
+              "zh-CN": "待充入礼品卡",
+              "zh-TW": "待存入禮物卡"
+            }
+          },
+          {
+            "ref": "cards_back",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Refunded to gift cards",
+              "de-DE": "Auf Karten erstattet",
+              "fr-FR": "Remboursé sur des cartes",
+              "da-DK": "Refunderet til gavekort",
+              "cs-CZ": "Vráceno na karty",
+              "ar-EG": "المُعاد إلى البطاقات",
+              "zh-CN": "退回礼品卡",
+              "zh-TW": "退回禮物卡"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refunds",
+                "via": "ticket_id",
+                "sum": "to_card"
+              }
+            }
+          },
+          {
+            "ref": "cards_returned",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Credited to gift cards",
+              "de-DE": "Karten gutgeschrieben",
+              "fr-FR": "Crédité sur les cartes",
+              "da-DK": "Krediteret på gavekort",
+              "cs-CZ": "Připsáno na karty",
+              "ar-EG": "المقيد على البطاقات",
+              "zh-CN": "已记入礼品卡",
+              "zh-TW": "已記入禮物卡"
+            },
+            "rules": {
+              "rollup": {
+                "from": "gift_card_ledger",
+                "via": "ticket_id",
+                "sum": "given_back",
+                "balance": {
+                  "column": "cards_back_open",
+                  "of": "cards_back"
+                },
+                "cap": true
+              }
+            }
+          },
+          {
+            "ref": "cards_back_open",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Still to credit to gift cards",
+              "de-DE": "Karten noch gutzuschreiben",
+              "fr-FR": "Reste à créditer sur les cartes",
+              "da-DK": "Mangler at krediteres gavekort",
+              "cs-CZ": "Zbývá připsat na karty",
+              "ar-EG": "المتبقي للقيد على البطاقات",
+              "zh-CN": "待记入礼品卡",
+              "zh-TW": "待記入禮物卡"
+            }
+          },
+          {
+            "ref": "visit_since",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "A visit since the points moved",
+              "de-DE": "Besuch seit dem Punkteumzug",
+              "fr-FR": "Visite depuis le déplacement",
+              "da-DK": "Besøg siden pointene flyttede",
+              "cs-CZ": "Návštěva od převodu bodů",
+              "ar-EG": "زيارة منذ نقل النقاط",
+              "zh-CN": "积分转移后的到店",
+              "zh-TW": "點數轉移後的到店"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "status",
+                          "paid"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "points_shut",
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -2477,7 +2819,10 @@
               "notified_at",
               "signed_at",
               "receipt_via",
-              "receipt_to"
+              "receipt_to",
+              "points_seen_at",
+              "points_back",
+              "points_missed"
             ]
           },
           "children": {
@@ -2994,6 +3339,46 @@
               "ar-EG": "التخفيض",
               "zh-CN": "减免",
               "zh-TW": "減免"
+            }
+          },
+          {
+            "ref": "card_value",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Gift card value",
+              "de-DE": "Wert der Geschenkkarte",
+              "fr-FR": "Valeur de la carte cadeau",
+              "da-DK": "Gavekortets værdi",
+              "cs-CZ": "Hodnota dárkové karty",
+              "ar-EG": "قيمة بطاقة الهدية",
+              "zh-CN": "礼品卡金额",
+              "zh-TW": "禮物卡金額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "gift_card_id"
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "isNull": "voided_at"
+                      },
+                      {
+                        "mul": [
+                          "unit_price",
+                          "qty"
+                        ]
+                      },
+                      0
+                    ]
+                  }
+                ]
+              }
             }
           }
         ],
@@ -4716,6 +5101,41 @@
               "zh-CN": "已获得积分的会员",
               "zh-TW": "已獲得點數的會員"
             }
+          },
+          {
+            "ref": "to_card",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Back to a gift card",
+              "de-DE": "Zurück auf eine Karte",
+              "fr-FR": "Retour sur une carte",
+              "da-DK": "Tilbage på gavekort",
+              "cs-CZ": "Zpět na kartu",
+              "ar-EG": "عودة إلى بطاقة",
+              "zh-CN": "退回到礼品卡",
+              "zh-TW": "退回到禮物卡"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "method",
+                      "gift_card"
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "amount",
+                      0
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -5591,10 +6011,21 @@
             "type": "int",
             "default": 0,
             "rules": {
-              "rollup": {
-                "from": "loyalty_ledger",
-                "via": "customer_id",
-                "sum": "visit"
+              "formula": {
+                "add": [
+                  {
+                    "coalesce": [
+                      "visits_before",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "visits_since",
+                      0
+                    ]
+                  }
+                ]
               }
             },
             "label": {
@@ -5606,6 +6037,52 @@
               "ar-EG": "الزيارات",
               "zh-CN": "到店次数",
               "zh-TW": "到店次數"
+            }
+          },
+          {
+            "ref": "visits_before",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Visits in the points history",
+              "de-DE": "Besuche im Punkteverlauf",
+              "fr-FR": "Visites dans l’historique des points",
+              "da-DK": "Besøg i pointhistorikken",
+              "cs-CZ": "Návštěvy v historii bodů",
+              "ar-EG": "الزيارات في سجل النقاط",
+              "zh-CN": "积分记录中的到店",
+              "zh-TW": "點數紀錄中的到店"
+            },
+            "rules": {
+              "rollup": {
+                "from": "loyalty_ledger",
+                "via": "customer_id",
+                "sum": "visit"
+              }
+            }
+          },
+          {
+            "ref": "visits_since",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Visits since the points moved",
+              "de-DE": "Besuche seit dem Punkteumzug",
+              "fr-FR": "Visites depuis le déplacement des points",
+              "da-DK": "Besøg siden pointene flyttede",
+              "cs-CZ": "Návštěvy od převodu bodů",
+              "ar-EG": "الزيارات منذ نقل النقاط",
+              "zh-CN": "积分转移后的到店次数",
+              "zh-TW": "點數轉移後的到店次數"
+            },
+            "rules": {
+              "rollup": {
+                "from": "tickets",
+                "via": "customer_id",
+                "sum": "visit_since"
+              }
             }
           },
           {
@@ -5678,7 +6155,8 @@
                 "where": {
                   "column": "kind",
                   "eq": "bring"
-                }
+                },
+                "unlessSet": "undone_at"
               }
             },
             "label": {
@@ -5690,6 +6168,271 @@
               "ar-EG": "نقل نقاطه معه",
               "zh-CN": "已带入积分",
               "zh-TW": "已帶入點數"
+            }
+          },
+          {
+            "ref": "points_good",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points that may move",
+              "de-DE": "Umzugsfähige Punkte",
+              "fr-FR": "Points déplaçables",
+              "da-DK": "Point der kan flyttes",
+              "cs-CZ": "Převoditelné body",
+              "ar-EG": "نقاط قابلة للنقل",
+              "zh-CN": "可转移的积分",
+              "zh-TW": "可轉移的點數"
+            },
+            "rules": {
+              "rollup": {
+                "from": "loyalty_ledger",
+                "via": "customer_id",
+                "sum": "points",
+                "times": "counts"
+              }
+            }
+          },
+          {
+            "ref": "ever_good",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Ever collected, to move",
+              "de-DE": "Je gesammelt, umzugsfähig",
+              "fr-FR": "Cumulés, déplaçables",
+              "da-DK": "Optjent i alt, kan flyttes",
+              "cs-CZ": "Celkem získáno, převoditelné",
+              "ar-EG": "مجموع ما جُمع القابل للنقل",
+              "zh-CN": "可转移的累计积分",
+              "zh-TW": "可轉移的累計點數"
+            },
+            "rules": {
+              "rollup": {
+                "from": "loyalty_ledger",
+                "via": "customer_id",
+                "sum": "points",
+                "times": "counts",
+                "unlessSet": "reward_id"
+              }
+            }
+          },
+          {
+            "ref": "mobile_key",
+            "type": "text",
+            "maxLength": 24,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Mobile, digits only",
+              "de-DE": "Handy, nur Ziffern",
+              "fr-FR": "Mobile, chiffres seuls",
+              "da-DK": "Mobil, kun cifre",
+              "cs-CZ": "Mobil, jen číslice",
+              "ar-EG": "الجوال، أرقام فقط",
+              "zh-CN": "手机号（仅数字）",
+              "zh-TW": "手機號碼（僅數字）"
+            },
+            "rules": {
+              "personal": true,
+              "normalize": "trim"
+            }
+          },
+          {
+            "ref": "email_key",
+            "type": "text",
+            "maxLength": 254,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Email, as compared",
+              "de-DE": "E-Mail zum Vergleich",
+              "fr-FR": "E-mail, pour comparaison",
+              "da-DK": "E-mail, til sammenligning",
+              "cs-CZ": "E-mail pro porovnání",
+              "ar-EG": "البريد للمقارنة",
+              "zh-CN": "邮箱（用于比对）",
+              "zh-TW": "電子郵件（用於比對）"
+            },
+            "rules": {
+              "personal": true,
+              "normalize": "email"
+            }
+          },
+          {
+            "ref": "reach_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Email or mobile changed on",
+              "de-DE": "E-Mail oder Handy geändert am",
+              "fr-FR": "E-mail ou mobile modifié le",
+              "da-DK": "E-mail eller mobil ændret den",
+              "cs-CZ": "E-mail nebo mobil změněn dne",
+              "ar-EG": "تغيّر البريد أو الجوال في",
+              "zh-CN": "邮箱或手机更改时间",
+              "zh-TW": "電子郵件或手機更改時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "columns": [
+                    "mobile",
+                    "email"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "keys",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Address and number there",
+              "de-DE": "Adresse und Nummer da",
+              "fr-FR": "Adresse et numéro présents",
+              "da-DK": "Adresse og nummer findes",
+              "cs-CZ": "Adresa a číslo uvedeny",
+              "ar-EG": "العنوان والرقم موجودان",
+              "zh-CN": "已有地址和号码",
+              "zh-TW": "已有地址和號碼"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 3
+              }
+            }
+          },
+          {
+            "ref": "keyed_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Email and mobile read on",
+              "de-DE": "E-Mail und Handy gelesen am",
+              "fr-FR": "E-mail et mobile lus le",
+              "da-DK": "E-mail og mobil læst den",
+              "cs-CZ": "E-mail a mobil načteny dne",
+              "ar-EG": "قُرئ البريد والجوال في",
+              "zh-CN": "邮箱和手机读取时间",
+              "zh-TW": "電子郵件和手機讀取時間"
+            }
+          },
+          {
+            "ref": "has",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Address and number, as they are now",
+              "de-DE": "Adresse und Nummer, wie sie jetzt sind",
+              "fr-FR": "Adresse et numéro actuels",
+              "da-DK": "Adresse og nummer, som de er nu",
+              "cs-CZ": "Adresa a číslo, jak jsou nyní",
+              "ar-EG": "العنوان والرقم كما هما الآن",
+              "zh-CN": "当前的地址和号码",
+              "zh-TW": "目前的地址和號碼"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "isNull": "reach_at"
+                      },
+                      {
+                        "gte": [
+                          {
+                            "hoursBetween": [
+                              "reach_at",
+                              "keyed_at"
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  "keys",
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "kept_late",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Put right by the owner",
+              "de-DE": "Vom Inhaber berichtigt",
+              "fr-FR": "Corrigé par le propriétaire",
+              "da-DK": "Rettet af ejeren",
+              "cs-CZ": "Opraveno majitelem",
+              "ar-EG": "صححها المالك",
+              "zh-CN": "店主更正",
+              "zh-TW": "店主更正"
+            }
+          },
+          {
+            "ref": "waits",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points wait",
+              "de-DE": "Punkte warten",
+              "fr-FR": "Points en attente",
+              "da-DK": "Point venter",
+              "cs-CZ": "Body čekají",
+              "ar-EG": "نقاط تنتظر",
+              "zh-CN": "有待领积分",
+              "zh-TW": "有待領點數"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "points_kept",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "points_said",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
             }
           }
         ],
@@ -5872,7 +6615,8 @@
             "enum": [
               "earn",
               "redeem",
-              "adjust"
+              "adjust",
+              "refund"
             ],
             "default": "earn",
             "rules": {
@@ -5907,6 +6651,16 @@
                     "ar-EG": "معدّلة",
                     "zh-CN": "调整",
                     "zh-TW": "調整"
+                  },
+                  "refund": {
+                    "en-US": "Taken back",
+                    "de-DE": "Zurückgenommen",
+                    "fr-FR": "Repris",
+                    "da-DK": "Taget tilbage",
+                    "cs-CZ": "Odebráno",
+                    "ar-EG": "مستردة",
+                    "zh-CN": "已收回",
+                    "zh-TW": "已收回"
                   }
                 }
               }
@@ -5935,6 +6689,12 @@
               "ar-EG": "النقاط",
               "zh-CN": "积分",
               "zh-TW": "點數"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "points_worth"
+              }
             }
           },
           {
@@ -6082,6 +6842,435 @@
               "zh-CN": "接收原因",
               "zh-TW": "接收原因"
             }
+          },
+          {
+            "ref": "review",
+            "type": "enum",
+            "enum": [
+              "new",
+              "allowed",
+              "left-out"
+            ],
+            "default": "new",
+            "label": {
+              "en-US": "Looked at",
+              "de-DE": "Durchgesehen",
+              "fr-FR": "Vérifié",
+              "da-DK": "Gennemgået",
+              "cs-CZ": "Prověřeno",
+              "ar-EG": "تمت المراجعة",
+              "zh-CN": "核对结果",
+              "zh-TW": "核對結果"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "new": {
+                    "en-US": "As written",
+                    "de-DE": "Wie gebucht",
+                    "fr-FR": "Tel quel",
+                    "da-DK": "Som skrevet",
+                    "cs-CZ": "Jak zapsáno",
+                    "ar-EG": "كما كُتبت",
+                    "zh-CN": "原样",
+                    "zh-TW": "原樣"
+                  },
+                  "allowed": {
+                    "en-US": "Counted by the owner",
+                    "de-DE": "Vom Inhaber gezählt",
+                    "fr-FR": "Compté par le propriétaire",
+                    "da-DK": "Talt med af ejeren",
+                    "cs-CZ": "Započteno majitelem",
+                    "ar-EG": "احتسبها المالك",
+                    "zh-CN": "店主已计入",
+                    "zh-TW": "店主已計入"
+                  },
+                  "left-out": {
+                    "en-US": "Left out by the owner",
+                    "de-DE": "Vom Inhaber ausgelassen",
+                    "fr-FR": "Écarté par le propriétaire",
+                    "da-DK": "Udeladt af ejeren",
+                    "cs-CZ": "Vynecháno majitelem",
+                    "ar-EG": "استبعدها المالك",
+                    "zh-CN": "店主已排除",
+                    "zh-TW": "店主已排除"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "written_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Written by",
+              "de-DE": "Gebucht von",
+              "fr-FR": "Écrit par",
+              "da-DK": "Skrevet af",
+              "cs-CZ": "Zapsal(a)",
+              "ar-EG": "كتبها",
+              "zh-CN": "记录人",
+              "zh-TW": "記錄人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "seen_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Looked at by",
+              "de-DE": "Durchgesehen von",
+              "fr-FR": "Vérifié par",
+              "da-DK": "Gennemgået af",
+              "cs-CZ": "Prověřil(a)",
+              "ar-EG": "راجعها",
+              "zh-CN": "核对人",
+              "zh-TW": "核對人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "column": "review",
+                  "values": [
+                    "allowed",
+                    "left-out"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "seen_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Looked at on",
+              "de-DE": "Durchgesehen am",
+              "fr-FR": "Vérifié le",
+              "da-DK": "Gennemgået den",
+              "cs-CZ": "Prověřeno dne",
+              "ar-EG": "تاريخ المراجعة",
+              "zh-CN": "核对时间",
+              "zh-TW": "核對時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "review",
+                  "values": [
+                    "allowed",
+                    "left-out"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "doubled",
+            "type": "bool",
+            "default": false,
+            "hidden": true,
+            "label": {
+              "en-US": "Given twice",
+              "de-DE": "Doppelt gegeben",
+              "fr-FR": "Donné deux fois",
+              "da-DK": "Givet to gange",
+              "cs-CZ": "Připsáno dvakrát",
+              "ar-EG": "مُنحت مرتين",
+              "zh-CN": "重复给分",
+              "zh-TW": "重複給點"
+            }
+          },
+          {
+            "ref": "t_customer",
+            "type": "fk",
+            "references": "customers",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "The ticket’s guest",
+              "de-DE": "Gast des Bons",
+              "fr-FR": "Client du ticket",
+              "da-DK": "Bonens gæst",
+              "cs-CZ": "Host účtenky",
+              "ar-EG": "ضيف التذكرة",
+              "zh-CN": "小票的顾客",
+              "zh-TW": "帳單的顧客"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "customer_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_status",
+            "type": "enum",
+            "enum": [
+              "open",
+              "sent",
+              "paid",
+              "void"
+            ],
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "The ticket’s state",
+              "de-DE": "Status des Bons",
+              "fr-FR": "État du ticket",
+              "da-DK": "Bonens status",
+              "cs-CZ": "Stav účtenky",
+              "ar-EG": "حالة التذكرة",
+              "zh-CN": "小票状态",
+              "zh-TW": "帳單狀態"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "status",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_points",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "The ticket’s points",
+              "de-DE": "Punkte des Bons",
+              "fr-FR": "Points du ticket",
+              "da-DK": "Bonens point",
+              "cs-CZ": "Body účtenky",
+              "ar-EG": "نقاط التذكرة",
+              "zh-CN": "小票积分",
+              "zh-TW": "帳單點數"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "points_worth",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "fits",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Matches its ticket",
+              "de-DE": "Passt zum Bon",
+              "fr-FR": "Conforme à son ticket",
+              "da-DK": "Passer til sin bon",
+              "cs-CZ": "Odpovídá účtence",
+              "ar-EG": "يطابق تذكرته",
+              "zh-CN": "与小票相符",
+              "zh-TW": "與帳單相符"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "adjust"
+                    ]
+                  },
+                  1,
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "t_status",
+                              "paid"
+                            ]
+                          },
+                          {
+                            "same": [
+                              "customer_id",
+                              "t_customer"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "kind",
+                              "earn"
+                            ]
+                          },
+                          {
+                            "if": [
+                              {
+                                "and": [
+                                  {
+                                    "gte": [
+                                      "points",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "lte": [
+                                      "points",
+                                      "t_points"
+                                    ]
+                                  },
+                                  {
+                                    "gte": [
+                                      "visit",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "lte": [
+                                      "visit",
+                                      1
+                                    ]
+                                  }
+                                ]
+                              },
+                              1,
+                              0
+                            ]
+                          },
+                          {
+                            "if": [
+                              {
+                                "and": [
+                                  {
+                                    "lte": [
+                                      "points",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "eq": [
+                                      "visit",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              1,
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "counts",
+            "type": "int",
+            "default": 0,
+            "label": {
+              "en-US": "Counts for Offers",
+              "de-DE": "Zählt für Offers",
+              "fr-FR": "Compte pour Offers",
+              "da-DK": "Tæller for Offers",
+              "cs-CZ": "Počítá se pro Offers",
+              "ar-EG": "تُحتسب في Offers",
+              "zh-CN": "计入 Offers",
+              "zh-TW": "計入 Offers"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "review",
+                      "left-out"
+                    ]
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "review",
+                              "allowed"
+                            ]
+                          },
+                          {
+                            "lte": [
+                              "points",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      1,
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "doubled",
+                              true
+                            ]
+                          },
+                          0,
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "kind",
+                                  "adjust"
+                                ]
+                              },
+                              {
+                                "if": [
+                                  {
+                                    "isNull": "written_by"
+                                  },
+                                  0,
+                                  1
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "fits",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -6135,7 +7324,74 @@
               }
             }
           }
-        ]
+        ],
+        "states": {
+          "column": "review",
+          "initial": "new",
+          "moves": {
+            "new": [
+              {
+                "to": "allowed",
+                "roles": [
+                  "owner"
+                ]
+              },
+              {
+                "to": "left-out",
+                "roles": [
+                  "owner"
+                ]
+              }
+            ],
+            "allowed": [
+              {
+                "to": "left-out",
+                "roles": [
+                  "owner"
+                ]
+              }
+            ],
+            "left-out": [
+              {
+                "to": "allowed",
+                "roles": [
+                  "owner"
+                ]
+              }
+            ]
+          },
+          "lock": {
+            "when": [
+              "new",
+              "allowed",
+              "left-out"
+            ],
+            "except": [
+              "taken_at",
+              "taken_member",
+              "taken_reason",
+              "doubled",
+              "note"
+            ]
+          },
+          "create": {
+            "requires": {
+              "where": [
+                {
+                  "column": "fits",
+                  "eq": 1
+                }
+              ],
+              "setting": [
+                {
+                  "table": "settings",
+                  "column": "points_shut",
+                  "eq": 0
+                }
+              ]
+            }
+          }
+        }
       },
       {
         "ref": "points_asks",
@@ -6182,8 +7438,8 @@
             },
             "needs": "points",
             "only": {
-              "column": "kind",
-              "eq": "bring"
+              "column": "bring_way",
+              "eq": 0
             },
             "post": {
               "on": {
@@ -6199,12 +7455,12 @@
               },
               "by": "by",
               "old_number": "old_number",
-              "kept": "kept",
-              "ever": "ever"
+              "kept": "comes",
+              "ever": "comes_ever"
             }
           },
           {
-            "id": "points-join",
+            "id": "points-bring-mail",
             "into": {
               "addOn": "offers",
               "ledger": "points",
@@ -6212,8 +7468,38 @@
             },
             "needs": "points",
             "only": {
-              "column": "kind",
-              "eq": "join"
+              "column": "bring_way",
+              "eq": 1
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "email": "own_email",
+              "mobile": "mobile",
+              "name": "name",
+              "app": {
+                "value": "pos"
+              },
+              "by": "by",
+              "old_number": "old_number",
+              "kept": "comes",
+              "ever": "comes_ever"
+            }
+          },
+          {
+            "id": "points-bring-mobile",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-join"
+            },
+            "needs": "points",
+            "only": {
+              "column": "bring_way",
+              "eq": 2
             },
             "post": {
               "on": {
@@ -6222,13 +7508,45 @@
             },
             "map": {
               "email": "email",
-              "mobile": "mobile",
+              "mobile": "own_mobile",
               "name": "name",
               "app": {
                 "value": "pos"
               },
               "by": "by",
-              "old_number": "old_number"
+              "old_number": "old_number",
+              "kept": "comes",
+              "ever": "comes_ever"
+            }
+          },
+          {
+            "id": "points-bring-both",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-join"
+            },
+            "needs": "points",
+            "only": {
+              "column": "bring_way",
+              "eq": 3
+            },
+            "post": {
+              "on": {
+                "create": true
+              }
+            },
+            "map": {
+              "email": "own_email",
+              "mobile": "own_mobile",
+              "name": "name",
+              "app": {
+                "value": "pos"
+              },
+              "by": "by",
+              "old_number": "old_number",
+              "kept": "comes",
+              "ever": "comes_ever"
             }
           },
           {
@@ -6261,6 +7579,38 @@
                 "value": "pos"
               },
               "label": "label"
+            }
+          },
+          {
+            "id": "points-unbring",
+            "into": {
+              "addOn": "offers",
+              "ledger": "points",
+              "action": "points-close"
+            },
+            "needs": "points",
+            "only": {
+              "column": "kind",
+              "eq": "bring"
+            },
+            "post": {
+              "on": {
+                "column": "state",
+                "in": [
+                  "undone"
+                ]
+              }
+            },
+            "map": {
+              "kind": {
+                "value": "adjust"
+              },
+              "member": "undone_member",
+              "points": "back",
+              "reason": "undone_reason",
+              "app": {
+                "value": "pos"
+              }
             }
           }
         ],
@@ -6508,9 +7858,19 @@
               "formula": {
                 "if": [
                   {
-                    "eq": [
-                      "kind",
-                      "bring"
+                    "and": [
+                      {
+                        "eq": [
+                          "kind",
+                          "bring"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "state",
+                          "kept"
+                        ]
+                      }
                     ]
                   },
                   1,
@@ -6675,8 +8035,497 @@
                 "on": "create"
               }
             }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "kept",
+              "undone"
+            ],
+            "default": "kept",
+            "label": {
+              "en-US": "State",
+              "de-DE": "Status",
+              "fr-FR": "État",
+              "da-DK": "Status",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "kept": {
+                    "en-US": "Stands",
+                    "de-DE": "Gilt",
+                    "fr-FR": "Valable",
+                    "da-DK": "Gælder",
+                    "cs-CZ": "Platí",
+                    "ar-EG": "سارٍ",
+                    "zh-CN": "有效",
+                    "zh-TW": "有效"
+                  },
+                  "undone": {
+                    "en-US": "Undone",
+                    "de-DE": "Rückgängig gemacht",
+                    "fr-FR": "Annulé",
+                    "da-DK": "Fortrudt",
+                    "cs-CZ": "Zrušeno",
+                    "ar-EG": "أُلغي",
+                    "zh-CN": "已撤销",
+                    "zh-TW": "已撤銷"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "written_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Signed in as",
+              "de-DE": "Angemeldet als",
+              "fr-FR": "Connecté en tant que",
+              "da-DK": "Logget ind som",
+              "cs-CZ": "Přihlášen(a) jako",
+              "ar-EG": "مسجّل الدخول باسم",
+              "zh-CN": "登录身份",
+              "zh-TW": "登入身分"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "undone_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Undone on",
+              "de-DE": "Rückgängig am",
+              "fr-FR": "Annulé le",
+              "da-DK": "Fortrudt den",
+              "cs-CZ": "Zrušeno dne",
+              "ar-EG": "أُلغي في",
+              "zh-CN": "撤销时间",
+              "zh-TW": "撤銷時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "undone"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "undone_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Undone by",
+              "de-DE": "Rückgängig von",
+              "fr-FR": "Annulé par",
+              "da-DK": "Fortrudt af",
+              "cs-CZ": "Zrušil(a)",
+              "ar-EG": "ألغاه",
+              "zh-CN": "撤销人",
+              "zh-TW": "撤銷人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "undone"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "undone_member",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Taken from member",
+              "de-DE": "Vom Mitglied genommen",
+              "fr-FR": "Repris au membre",
+              "da-DK": "Taget fra medlem",
+              "cs-CZ": "Odebráno členovi",
+              "ar-EG": "أُخذت من العضو",
+              "zh-CN": "从会员收回",
+              "zh-TW": "從會員收回"
+            },
+            "rules": {
+              "addOnLink": {
+                "addOn": "offers",
+                "table": "points_members"
+              }
+            }
+          },
+          {
+            "ref": "undone_reason",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "label": {
+              "en-US": "Reason",
+              "de-DE": "Grund",
+              "fr-FR": "Motif",
+              "da-DK": "Årsag",
+              "cs-CZ": "Důvod",
+              "ar-EG": "السبب",
+              "zh-CN": "原因",
+              "zh-TW": "原因"
+            }
+          },
+          {
+            "ref": "back",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Points taken back",
+              "de-DE": "Zurückgenommene Punkte",
+              "fr-FR": "Points repris",
+              "da-DK": "Point taget tilbage",
+              "cs-CZ": "Odebrané body",
+              "ar-EG": "النقاط المستردة",
+              "zh-CN": "收回的积分",
+              "zh-TW": "收回的點數"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  0,
+                  {
+                    "coalesce": [
+                      "kept",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "own_email",
+            "type": "text",
+            "maxLength": 254,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Email on the guest",
+              "de-DE": "E-Mail beim Gast",
+              "fr-FR": "E-mail du client",
+              "da-DK": "E-mail på gæsten",
+              "cs-CZ": "E-mail u hosta",
+              "ar-EG": "بريد الضيف",
+              "zh-CN": "顾客的邮箱",
+              "zh-TW": "顧客的電子郵件"
+            },
+            "rules": {
+              "personal": true,
+              "normalize": "email",
+              "copy": {
+                "via": "customer_id",
+                "from": "email_key",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "own_mobile",
+            "type": "text",
+            "maxLength": 24,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Mobile on the guest",
+              "de-DE": "Handy beim Gast",
+              "fr-FR": "Mobile du client",
+              "da-DK": "Mobil på gæsten",
+              "cs-CZ": "Mobil u hosta",
+              "ar-EG": "جوال الضيف",
+              "zh-CN": "顾客的手机",
+              "zh-TW": "顧客的手機"
+            },
+            "rules": {
+              "personal": true,
+              "normalize": "trim",
+              "copy": {
+                "via": "customer_id",
+                "from": "mobile_key",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "own_has",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "What the guest’s row has",
+              "de-DE": "Was beim Gast steht",
+              "fr-FR": "Ce que la fiche contient",
+              "da-DK": "Hvad gæstens række har",
+              "cs-CZ": "Co je u hosta",
+              "ar-EG": "ما في سجل الضيف",
+              "zh-CN": "顾客资料已有",
+              "zh-TW": "顧客資料已有"
+            },
+            "rules": {
+              "copy": {
+                "via": "customer_id",
+                "from": "has",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "way",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Where the points go",
+              "de-DE": "Wohin die Punkte gehen",
+              "fr-FR": "Où vont les points",
+              "da-DK": "Hvor pointene går hen",
+              "cs-CZ": "Kam body jdou",
+              "ar-EG": "وجهة النقاط",
+              "zh-CN": "积分去向",
+              "zh-TW": "點數去向"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "bring"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "kept",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      "own_has",
+                      0
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "bring_way",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "How the points come along",
+              "de-DE": "Wie die Punkte mitkommen",
+              "fr-FR": "Comment les points suivent",
+              "da-DK": "Hvordan pointene følger med",
+              "cs-CZ": "Jak body přejdou",
+              "ar-EG": "كيف تنتقل النقاط",
+              "zh-CN": "积分如何带来",
+              "zh-TW": "點數如何帶來"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "bring"
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "way",
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "kind",
+                          "join"
+                        ]
+                      },
+                      0,
+                      {
+                        "div": [
+                          1,
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "comes",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Points that come along",
+              "de-DE": "Punkte, die mitkommen",
+              "fr-FR": "Points qui suivent",
+              "da-DK": "Point der følger med",
+              "cs-CZ": "Body, které přejdou",
+              "ar-EG": "النقاط القادمة معه",
+              "zh-CN": "一并带来的积分",
+              "zh-TW": "一併帶來的點數"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "bring"
+                    ]
+                  },
+                  "kept",
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "comes_ever",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Ever collected, coming along",
+              "de-DE": "Je gesammelt, kommt mit",
+              "fr-FR": "Cumulés qui suivent",
+              "da-DK": "Optjent i alt, følger med",
+              "cs-CZ": "Celkem získáno, přejde",
+              "ar-EG": "مجموع ما جُمع القادم معه",
+              "zh-CN": "一并带来的累计积分",
+              "zh-TW": "一併帶來的累計點數"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "bring"
+                    ]
+                  },
+                  "ever",
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
           }
-        ]
+        ],
+        "states": {
+          "column": "state",
+          "initial": "kept",
+          "moves": {
+            "kept": [
+              {
+                "to": "undone",
+                "requires": {
+                  "where": [
+                    {
+                      "column": "kind",
+                      "eq": "bring"
+                    },
+                    {
+                      "column": "undone_member",
+                      "isNull": false
+                    },
+                    {
+                      "column": "undone_reason",
+                      "isNull": false
+                    }
+                  ]
+                },
+                "roles": [
+                  "manager",
+                  "owner"
+                ]
+              }
+            ],
+            "undone": []
+          },
+          "lock": {
+            "when": [
+              "kept",
+              "undone"
+            ],
+            "except": [
+              "undone_member",
+              "undone_reason",
+              "name",
+              "email",
+              "mobile",
+              "proof",
+              "own_email",
+              "own_mobile"
+            ]
+          },
+          "create": {
+            "requires": {
+              "where": [
+                {
+                  "column": "way",
+                  "isNull": false
+                }
+              ]
+            }
+          }
+        }
       },
       {
         "ref": "gift_cards",
@@ -7153,6 +9002,256 @@
               "zh-CN": "移至 Offers 的时间",
               "zh-TW": "移至 Offers 的時間"
             }
+          },
+          {
+            "ref": "standing",
+            "type": "enum",
+            "enum": [
+              "kept",
+              "struck"
+            ],
+            "default": "kept",
+            "hidden": true,
+            "label": {
+              "en-US": "State",
+              "de-DE": "Status",
+              "fr-FR": "État",
+              "da-DK": "Status",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "kept": {
+                    "en-US": "Stands",
+                    "de-DE": "Gilt",
+                    "fr-FR": "Valable",
+                    "da-DK": "Gælder",
+                    "cs-CZ": "Platí",
+                    "ar-EG": "سارٍ",
+                    "zh-CN": "有效",
+                    "zh-TW": "有效"
+                  },
+                  "struck": {
+                    "en-US": "Struck",
+                    "de-DE": "Gestrichen",
+                    "fr-FR": "Annulé",
+                    "da-DK": "Slettet",
+                    "cs-CZ": "Škrtnuto",
+                    "ar-EG": "مشطوب",
+                    "zh-CN": "已作废",
+                    "zh-TW": "已作廢"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "written_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Written by",
+              "de-DE": "Gebucht von",
+              "fr-FR": "Écrit par",
+              "da-DK": "Skrevet af",
+              "cs-CZ": "Zapsal(a)",
+              "ar-EG": "كتبها",
+              "zh-CN": "记录人",
+              "zh-TW": "記錄人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "t_status",
+            "type": "enum",
+            "enum": [
+              "open",
+              "sent",
+              "paid",
+              "void"
+            ],
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "The ticket’s state",
+              "de-DE": "Status des Bons",
+              "fr-FR": "État du ticket",
+              "da-DK": "Bonens status",
+              "cs-CZ": "Stav účtenky",
+              "ar-EG": "حالة التذكرة",
+              "zh-CN": "小票状态",
+              "zh-TW": "帳單狀態"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "status",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "put_on",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Put on by a sale",
+              "de-DE": "Durch Verkauf geladen",
+              "fr-FR": "Chargé par une vente",
+              "da-DK": "Sat på ved salg",
+              "cs-CZ": "Nabito prodejem",
+              "ar-EG": "شُحن ببيع",
+              "zh-CN": "由销售充入",
+              "zh-TW": "由銷售存入"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "kind",
+                          "issue"
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "kind",
+                          "reload"
+                        ]
+                      }
+                    ]
+                  },
+                  "amount",
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "given_back",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Put on by a refund",
+              "de-DE": "Durch Erstattung geladen",
+              "fr-FR": "Chargé par un remboursement",
+              "da-DK": "Sat på ved refundering",
+              "cs-CZ": "Nabito vrácením",
+              "ar-EG": "شُحن باسترداد",
+              "zh-CN": "由退款充入",
+              "zh-TW": "由退款存入"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "refund"
+                    ]
+                  },
+                  "amount",
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "fits",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "A sale stands behind it",
+              "de-DE": "Ein Verkauf steht dahinter",
+              "fr-FR": "Une vente la justifie",
+              "da-DK": "Et salg står bag",
+              "cs-CZ": "Je za ním prodej",
+              "ar-EG": "وراءه عملية بيع",
+              "zh-CN": "有对应销售",
+              "zh-TW": "有對應銷售"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "adjust"
+                    ]
+                  },
+                  1,
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "kind",
+                          "redeem"
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "and": [
+                              {
+                                "lte": [
+                                  "amount",
+                                  0
+                                ]
+                              },
+                              {
+                                "neq": [
+                                  "t_status",
+                                  "void"
+                                ]
+                              }
+                            ]
+                          },
+                          1,
+                          0
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "and": [
+                              {
+                                "eq": [
+                                  "t_status",
+                                  "paid"
+                                ]
+                              },
+                              {
+                                "gte": [
+                                  "amount",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          1,
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -7204,6 +9303,39 @@
         ],
         "keep": {
           "law": "tax"
+        },
+        "states": {
+          "column": "standing",
+          "initial": "kept",
+          "moves": {
+            "kept": [
+              {
+                "to": "struck",
+                "requires": {
+                  "where": [
+                    {
+                      "column": "kind",
+                      "eq": "adjust"
+                    }
+                  ]
+                },
+                "roles": [
+                  "owner"
+                ]
+              }
+            ],
+            "struck": []
+          },
+          "create": {
+            "requires": {
+              "where": [
+                {
+                  "column": "fits",
+                  "eq": 1
+                }
+              ]
+            }
+          }
         }
       },
       {
@@ -7630,6 +9762,49 @@
               "ar-EG": "النقاط محفوظة في Offers منذ",
               "zh-CN": "积分自此保存在 Offers 中",
               "zh-TW": "點數自此保存在 Offers 中"
+            }
+          },
+          {
+            "ref": "points_shut",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points history closed",
+              "de-DE": "Punkteverlauf geschlossen",
+              "fr-FR": "Historique des points fermé",
+              "da-DK": "Pointhistorik lukket",
+              "cs-CZ": "Historie bodů uzavřena",
+              "ar-EG": "سجل النقاط مغلق",
+              "zh-CN": "积分记录已关闭",
+              "zh-TW": "點數紀錄已關閉"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "points_in_offers"
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "points_checked",
+            "type": "bool",
+            "default": false,
+            "hidden": true,
+            "label": {
+              "en-US": "Points moved after a check",
+              "de-DE": "Punkte nach Prüfung umgezogen",
+              "fr-FR": "Points déplacés après contrôle",
+              "da-DK": "Point flyttet efter kontrol",
+              "cs-CZ": "Body převedeny po kontrole",
+              "ar-EG": "نُقلت النقاط بعد فحص",
+              "zh-CN": "积分经核对后转移",
+              "zh-TW": "點數經核對後轉移"
             }
           }
         ],
@@ -9805,7 +11980,8 @@
             "opened_at",
             "sent_at",
             "closed_at",
-            "points_member"
+            "points_member",
+            "points_missed"
           ],
           "creatable": [
             "number",
@@ -9982,7 +12158,15 @@
             "ticket_id",
             "staff_id",
             "at"
-          ]
+          ],
+          "creatableValues": {
+            "kind": [
+              "issue",
+              "reload",
+              "redeem",
+              "refund"
+            ]
+          }
         },
         "points_asks": {
           "readable": [
@@ -9996,7 +12180,13 @@
             "ticket_id",
             "label",
             "by",
-            "at"
+            "at",
+            "state",
+            "written_by",
+            "undone_at",
+            "undone_by",
+            "undone_reason",
+            "kept"
           ],
           "creatable": [
             "client_key",
@@ -10026,7 +12216,12 @@
             "mobile",
             "email",
             "joined_at"
-          ]
+          ],
+          "writableFrom": {
+            "waits": [
+              0
+            ]
+          }
         },
         "loyalty_ledger": {
           "creatable": [
@@ -10040,6 +12235,33 @@
             "note",
             "staff_id",
             "at"
+          ],
+          "creatableValues": {
+            "kind": [
+              "earn",
+              "redeem",
+              "refund"
+            ]
+          }
+        },
+        "menu_items": {
+          "writable": [
+            "available"
+          ]
+        },
+        "shifts": {
+          "creatable": [
+            "opened_by",
+            "staff",
+            "started_at",
+            "opening_float"
+          ],
+          "writable": [
+            "ended_at",
+            "counted_cash",
+            "expected_cash",
+            "over_short",
+            "closed_by"
           ]
         }
       },
@@ -10352,7 +12574,6 @@
         "table:@settings:read",
         "table:@settings:create",
         "table:@settings:update",
-        "table:@settings:delete",
         "page:@pos-dashboard:view",
         "page:@pos-dashboard:edit",
         "page:@pos-menu:view",
@@ -10390,8 +12611,7 @@
         "table:@loyalty_ledger:create",
         "table:@points_asks:create",
         "table:@points_asks:read",
-        "table:@loyalty_ledger:update",
-        "table:@loyalty_ledger:delete",
+        "table:@points_asks:update",
         "table:@gift_cards:read",
         "table:@gift_cards:create",
         "table:@gift_cards:update",
@@ -10447,7 +12667,8 @@
             "opened_at",
             "sent_at",
             "closed_at",
-            "points_member"
+            "points_member",
+            "points_missed"
           ],
           "creatable": [
             "number",
@@ -10637,8 +12858,21 @@
             "phone",
             "tax_rate_bp",
             "tip_presets",
+            "receipt_footer"
+          ],
+          "creatable": [
+            "venue_name",
+            "venue_mark",
+            "address",
+            "phone",
+            "tax_rate_bp",
+            "tip_presets",
             "receipt_footer",
-            "points_in_offers"
+            "cards_moved",
+            "tagline",
+            "accent",
+            "accent_dark",
+            "look"
           ]
         },
         "points_asks": {
@@ -10653,7 +12887,13 @@
             "ticket_id",
             "label",
             "by",
-            "at"
+            "at",
+            "state",
+            "written_by",
+            "undone_at",
+            "undone_by",
+            "undone_reason",
+            "kept"
           ],
           "creatable": [
             "client_key",
@@ -10670,6 +12910,42 @@
             "ticket_id",
             "label",
             "by"
+          ],
+          "writable": [
+            "state",
+            "undone_member",
+            "undone_reason"
+          ]
+        },
+        "loyalty_ledger": {
+          "creatable": [
+            "id",
+            "customer_id",
+            "kind",
+            "points",
+            "visit",
+            "reward_id",
+            "ticket_id",
+            "note",
+            "staff_id",
+            "at"
+          ]
+        },
+        "customers": {
+          "writable": [
+            "name",
+            "mobile",
+            "email",
+            "email_key",
+            "mobile_key",
+            "keys",
+            "keyed_at"
+          ],
+          "creatable": [
+            "name",
+            "mobile",
+            "email",
+            "joined_at"
           ]
         }
       },
@@ -10906,6 +13182,149 @@
           }
         }
       ]
+    },
+    {
+      "key": "owner",
+      "name": "POS owner",
+      "cloneFrom": "manager",
+      "permissions": [
+        "table:@loyalty_ledger:update",
+        "table:@settings:update"
+      ],
+      "limits": {
+        "loyalty_ledger": {
+          "creatable": [
+            "id",
+            "customer_id",
+            "kind",
+            "points",
+            "visit",
+            "reward_id",
+            "ticket_id",
+            "note",
+            "staff_id",
+            "at"
+          ],
+          "writable": [
+            "review",
+            "doubled",
+            "taken_at",
+            "taken_member",
+            "taken_reason"
+          ]
+        },
+        "customers": {
+          "writable": [
+            "name",
+            "mobile",
+            "email",
+            "email_key",
+            "mobile_key",
+            "keys",
+            "keyed_at",
+            "points_kept",
+            "ever_kept",
+            "kept_late"
+          ],
+          "creatable": [
+            "name",
+            "mobile",
+            "email",
+            "joined_at"
+          ]
+        },
+        "settings": {
+          "writable": [
+            "venue_name",
+            "venue_mark",
+            "address",
+            "phone",
+            "tax_rate_bp",
+            "tip_presets",
+            "receipt_footer",
+            "points_in_offers",
+            "points_checked"
+          ],
+          "creatable": [
+            "venue_name",
+            "venue_mark",
+            "address",
+            "phone",
+            "tax_rate_bp",
+            "tip_presets",
+            "receipt_footer",
+            "cards_moved",
+            "tagline",
+            "accent",
+            "accent_dark",
+            "look"
+          ]
+        },
+        "tickets": {
+          "writable": [
+            "number",
+            "table_id",
+            "staff_id",
+            "shift_id",
+            "guests",
+            "status",
+            "kitchen_status",
+            "held",
+            "merged_into_id",
+            "discount_kind",
+            "discount_value",
+            "discount_reason",
+            "discount_reason_id",
+            "tip",
+            "reservation_id",
+            "customer_id",
+            "channel",
+            "pickup_code",
+            "pickup_stage",
+            "ready_at",
+            "notified_at",
+            "signed_at",
+            "receipt_via",
+            "receipt_to",
+            "opened_at",
+            "sent_at",
+            "closed_at",
+            "points_member",
+            "points_missed",
+            "points_seen_at",
+            "points_back"
+          ],
+          "creatable": [
+            "number",
+            "table_id",
+            "staff_id",
+            "shift_id",
+            "guests",
+            "status",
+            "kitchen_status",
+            "held",
+            "merged_into_id",
+            "discount_kind",
+            "discount_value",
+            "discount_reason",
+            "discount_reason_id",
+            "tip",
+            "reservation_id",
+            "customer_id",
+            "channel",
+            "pickup_code",
+            "pickup_stage",
+            "ready_at",
+            "notified_at",
+            "signed_at",
+            "receipt_via",
+            "receipt_to",
+            "opened_at",
+            "sent_at",
+            "closed_at"
+          ]
+        }
+      }
     }
   ],
   "settings": [
@@ -11599,6 +14018,18 @@
           "table": "points_asks",
           "column": "proof",
           "holds": "details",
+          "via": "customer_id"
+        },
+        {
+          "table": "points_asks",
+          "column": "own_email",
+          "holds": "email",
+          "via": "customer_id"
+        },
+        {
+          "table": "points_asks",
+          "column": "own_mobile",
+          "holds": "phone",
           "via": "customer_id"
         }
       ],

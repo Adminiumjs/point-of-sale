@@ -52,6 +52,7 @@ function standIn(over: Partial<Desk>, ticket: () => SinkRow): Desk & { calls: Ca
     oneByOne: async () => ({ results: [], notRun: 0 }),
     lookUp: async () => ({ found: false }),
     stockWords: async () => [],
+    writtenBy: async () => null,
     cardPrintUrl: async () => '',
     ...over,
   };

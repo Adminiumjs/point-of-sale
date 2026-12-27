@@ -284,5 +284,7 @@
   "link.offline": "Platební odkaz potřebuje internet. Přijměte platbu jinak.",
   "link.refused": "Pro tento účet teď nelze vytvořit platební odkaz. Přijměte platbu jinak.",
   "link.closeLost": "Platební odkaz se nepodařilo uzavřít. Zkuste to znovu.",
-  "refund.reasonErr": "Vyberte důvod."
+  "refund.reasonErr": "Vyberte důvod.",
+  "points.waitsForManager": "Než tyto body přejdou, musí se na pokladně jednou přihlásit vedoucí. Pak se zeptejte znovu.",
+  "points.waitAgain": "{p} znovu čeká na pokladně."
 }

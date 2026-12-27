@@ -132,10 +132,12 @@ describe('enrolling', () => {
 });
 
 describe('the move', () => {
-  const look = { guests: 312, withPoints: 201, points: 48210, running: false, rewards: [{ id: '1', name: 'Pumpkin loaf', points: 180, itemId: '8', gone: true }] };
-  const two: Partial<PosState> = { ...inOffers, pointsMoved: null, access: { roles: [{ slug: 'pos-manager' }], tables: {} } as never, addOnTables: { 'offers:settings': 'offers_settings' }, pointsMove: { ...first.pointsMove, look } };
+  const manager = { roles: [{ slug: 'pos-manager' }], tables: {} } as never;
+  const look = { guests: 312, withPoints: 201, points: 48210, running: false, doubts: [], rewards: [{ id: '1', name: 'Pumpkin loaf', points: 180, itemId: '8', gone: true }] };
+  const two: Partial<PosState> = { ...inOffers, pointsMoved: null, access: { roles: [{ slug: 'pos-owner' }], tables: {} } as never, addOnTables: { 'offers:settings': 'offers_settings' }, pointsMove: { ...first.pointsMove, look } };
   it('is offered to whoever may run it, on a till that has points, and to nobody else', () => {
     expect(html(<PointsMoveBanner />, two)).toContain('Move points into Offers');
+    expect(html(<PointsMoveBanner />, { ...two, access: manager })).toContain('Move points into Offers');
     expect(html(<PointsMoveBanner />, { ...two, access: { roles: [], tables: { settings: ['read'] } } as never })).toBe('');
     expect(html(<PointsMoveBanner />, { ...two, pointsMove: { ...first.pointsMove, look: { ...look, points: 0 } } })).toBe('');
     expect(html(<PointsMoveBanner />, { ...two, pointsMoved: '2027-03-01' })).toBe('');
@@ -151,10 +153,19 @@ describe('the move', () => {
     expect(shown).toContain('Go on');
   });
   it('afterwards shows who waits, and the old rows with their button', () => {
-    const after = { movedAt: '2027-03-01T09:00:00Z', guests: 201, points: 48210, yes: 61, brought: 26910, waiting: [{ id: '2', name: 'Theo', mobile: null, points: 214 }], canTurnBack: false, late: [{ id: '9', at: '2027-03-01T08:15:00Z', customerId: '1', name: 'Dana Whitfield', ticket: '5179', why: 'offline' as const, points: 9 }] };
+    const after = { movedAt: '2027-03-01T09:00:00Z', guests: 201, points: 48210, yes: 61, brought: 26910, waiting: [{ id: '2', name: 'Theo', mobile: null, points: 214 }], canTurnBack: false, counted: true, sales: [{ ticketId: '7', ticket: '5012', at: '2027-03-02T08:15:00Z', customerId: '2', name: 'Theo', why: 'refund' as const, points: -5, said: false }], doubts: [{ id: 'a', at: '2027-02-01T08:15:00Z', customerId: '2', name: 'Theo', ticket: null, points: 5000, why: 'no-ticket' as const, by: 'Maya', said: false }], late: [{ id: '9', at: '2027-03-01T08:15:00Z', customerId: '1', name: 'Dana Whitfield', ticket: '5179', why: 'offline' as const, points: 9 }] };
     const shown = html(<Loyalty />, { ...two, pointsMoved: '2027-03-01T09:00:00Z', pointsMove: { ...first.pointsMove, open: true, after } });
     for (const words of ['61 guests', '26,910 points came along', 'Nothing for you to do.', '1 March 2030', 'A till that was offline', '+9', 'Take over']) expect(shown.replace('March 1, 2030', '1 March 2030')).toContain(words);
     expect(shown).not.toContain('Turn it back');
+    // A row with no ticket behind it is there with its writer; only the owner is given the buttons.
+    for (const words of ['Rows with no paid ticket behind them', 'Nothing is taken from anybody until you leave a row out.', 'Maya', 'No ticket', '+5000', 'Tickets from before the move', '−5']) expect(shown).toContain(words);
+    const asManager = html(<Loyalty />, { ...two, pointsMoved: '2027-03-01T09:00:00Z', access: manager, pointsMove: { ...first.pointsMove, open: true, after } });
+    expect(asManager).toContain('Maya');
+    expect(asManager).toContain('The owner decides this');
+    for (const button of ['Take over', 'Leave it out', 'Take them off']) {
+      expect(shown).toContain(button);
+      expect(asManager).not.toContain(button);
+    }
   });
   it('a name in the list cannot run as a formula in a spreadsheet', () => {
     expect(csvCell('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"');

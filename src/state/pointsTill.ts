@@ -26,12 +26,14 @@ import {
   memberActivity,
   MENU,
   pointsStateOf,
+  readBrought,
   readGuest,
   readProgramme,
   rewardHurdle,
   saveAsk,
   searchGuests,
   swapValues,
+  unbringValues,
   undoValues,
   voucherOf,
   type AskGuest,
@@ -40,6 +42,9 @@ import {
   type MemberEntry,
   type PointsReward,
 } from './memberPoints';
+import { isManager } from './may';
+import { keyGuests } from './pointsMove';
+import { pointsMoveDoorOf } from './pointsMoveDoor';
 import { codeRefusal } from './refusals';
 import type { PosState } from './store';
 import { deviceKey, outbox } from './writes';
@@ -67,12 +72,17 @@ export const ticketBrings = (s: PosState): number => (s.programme === null ? 0 :
 /** Offers refused, or could not take, what a ticket earns: the ticket is paid without it. */
 export const isPointsRefusal = (error: SinkError): boolean => error.kind === 'refused' && (error.details['ledger'] === 'points' || /^points/.test(String(error.details['posting'] ?? '')) || error.details['column'] === 'points_member' || error.field === 'points_member');
 
+/** Points that wait are brought by the email and mobile written down beside them: those are missing, or older than the guest's own. */
+const isUnread = (error: SinkError): boolean => error.code === 'STATE_MOVE_REFUSED' && error.details['requires'] === 'way';
+
 /** Why a guest cannot join, in plain words. */
 export function joinRefusal(error: SinkError): string {
   if (error.kind === 'offline') return t('points.offlineJoin');
-  switch (error.reason) {
+  switch (isUnread(error) ? 'not-keyed' : error.reason) {
     case 'inactive':
       return t('points.off');
+    case 'not-keyed':
+      return t('points.waitsForManager');
     case 'not-valid':
       return t('points.badNumber');
     case 'not-allowed':
@@ -159,13 +169,33 @@ export function pointsTill(ctx: PointsTillCtx) {
     });
   };
 
+  let keysRead = false;
+  /** Whoever manages the till reads the waiting guests' emails and mobiles down once, by being there: points wait for no page to be opened. */
+  const readKeys = (d: Desk) => {
+    if (keysRead || !isManager(get().access) || pointsState(get()) !== 3) return;
+    keysRead = true;
+    void keyGuests(pointsMoveDoorOf(d)).catch(() => {
+      keysRead = false;
+    });
+  };
+  /** An ask for points that wait; a manager's own till reads what is missing and asks again. */
+  const saveBring = async (d: Desk, values: SinkRow): Promise<void> => {
+    try {
+      await saveAsk(d, values);
+    } catch (raw) {
+      if (!isUnread(asSinkError(raw)) || !isManager(get().access)) throw raw;
+      await keyGuests(pointsMoveDoorOf(d));
+      await saveAsk(d, values);
+    }
+  };
+
   const read = async (d: Desk, customerId: RowId): Promise<{ guest: GuestPoints; row: AskGuest }> => {
     const rules = get().programme ?? (await programme(d));
     const found = await readGuest(d, customerId, rules, get().pointsMoved ?? new Date().toISOString());
     // A member already (they joined online), and points of theirs still wait here: they come along now, once.
     if (found.guest.member !== null && !found.guest.said && found.guest.before > 0 && rules.on) {
       try {
-        await saveAsk(d, await joinValues({ ...found.row, email: found.guest.member.email ?? found.row.email, mobile: found.guest.member.mobile ?? found.row.mobile }, false, ctx.staff(), keyFor(`bring:${String(customerId)}`)));
+        await saveBring(d, await joinValues({ ...found.row, email: found.guest.member.email ?? found.row.email, mobile: found.guest.member.mobile ?? found.row.mobile }, false, ctx.staff(), keyFor(`bring:${String(customerId)}`)));
         return await readGuest(d, customerId, rules, get().pointsMoved ?? new Date().toISOString());
       } catch {
         /* They wait on: the next visit tries again. */
@@ -193,6 +223,7 @@ export function pointsTill(ctx: PointsTillCtx) {
     const d = door();
     const id = outbox().resolve(customerId);
     if (d === null || id === undefined) return;
+    readKeys(d);
     try {
       const { guest } = await read(d, id);
       keep({ ...guest, customerId });
@@ -290,20 +321,18 @@ export function pointsTill(ctx: PointsTillCtx) {
         return false;
       }
       set({ pointsBusy: true });
-      let given = false;
       try {
         const rules = get().programme ?? (await programme(d));
         const { guest, row } = await readGuest(d, id, rules, get().pointsMoved ?? new Date().toISOString());
         if (guest.member === null) {
-          if (address.trim() !== '' && emailKey(row.email) === null) {
-            await d.patch('customers', id, { email: address.trim() });
-            given = true;
-            row.email = address.trim();
-          }
+          const given = address.trim() !== '' && emailKey(row.email) === null;
+          if (given) row.email = address.trim();
           const what = `yes:${String(id)}`;
           // Past the three years, or never any: a plain yes brings nothing, and nothing is left behind for later.
-          await saveAsk(d, await joinValues(row, guest.said || guest.before === 0, ctx.staff(), keyFor(what)));
+          await saveBring(d, await joinValues(row, guest.said || guest.before === 0, ctx.staff(), keyFor(what)));
           keys.delete(what);
+          // Taken: the address is theirs, and stands on the guest from now on. One that was refused never does.
+          if (given) await d.patch('customers', id, { email: address.trim() }).catch(() => undefined);
         }
         const after = await read(d, id);
         keep({ ...after.guest, customerId });
@@ -314,11 +343,7 @@ export function pointsTill(ctx: PointsTillCtx) {
       } catch (raw) {
         const error = asSinkError(raw);
         // Refused is answered: the next press is a new one. No answer at all is asked again under the same key.
-        if (error.kind !== 'offline') {
-          keys.delete(`yes:${String(id)}`);
-          // An address that was refused is not left on the guest: it may be somebody else's.
-          if (given) await d.patch('customers', id, { email: null }).catch(() => undefined);
-        }
+        if (error.kind !== 'offline') keys.delete(`yes:${String(id)}`);
         get().showToast(joinRefusal(error), 'error');
         return false;
       } finally {
@@ -462,12 +487,42 @@ export function pointsTill(ctx: PointsTillCtx) {
       }
     },
 
+    /** A manager takes brought points back from the member they went to: they wait at the till again. */
+    undoBrought: async (reason: string): Promise<boolean> => {
+      const { picked, pickedBrought: brought, pointsBusy } = get();
+      const d = door();
+      if (pointsBusy || picked === null || brought === null || reason.trim() === '') return false;
+      if (d === null) {
+        get().showToast(t('points.offlineSwap'), 'error');
+        return false;
+      }
+      set({ pointsBusy: true });
+      try {
+        await d.patch('points_asks', brought.askId, unbringValues(brought, reason));
+        await keyGuests(pointsMoveDoorOf(d)).catch(() => undefined);
+        get().showToast(t('points.waitAgain', { p: pointsWord(brought.points) }), 'success');
+        set((s) => {
+          const { [picked.customerId ?? '']: _was, ...guestPoints } = s.guestPoints;
+          return { guestPoints };
+        });
+        get().pickGuest(picked);
+        if (get().ticket.customerId === picked.customerId) await followGuest();
+        return true;
+      } catch (raw) {
+        get().showToast(t(asSinkError(raw).reason === 'empty' ? 'points.belowZero' : 'toast.notSaved'), 'error');
+        return false;
+      } finally {
+        set({ pointsBusy: false });
+      }
+    },
+
     /** The Loyalty screen's chosen person: their points, and what happened to them. */
     pickGuest: (guest: FoundGuest | null) => {
       const seq = ++pickSeq;
-      set({ picked: guest, pickedPoints: null, pickedActivity: null, pickedUnread: false });
+      set({ picked: guest, pickedPoints: null, pickedActivity: null, pickedUnread: false, pickedBrought: null });
       const d = door();
       if (guest === null || d === null) return;
+      readKeys(d);
       void (async () => {
         const rules = await programme(d);
         let points: GuestPoints;
@@ -484,7 +539,8 @@ export function pointsTill(ctx: PointsTillCtx) {
           };
         }
         const activity: { entries: MemberEntry[]; ends: { points: number; on: string } | null } = points.member === null ? { entries: [], ends: null } : await memberActivity(d, points.member.id);
-        if (seq === pickSeq) set({ pickedPoints: points, pickedActivity: activity });
+        const brought = points.member === null || guest.customerId === null || !isManager(get().access) ? null : await readBrought(d, guest.customerId);
+        if (seq === pickSeq) set({ pickedPoints: points, pickedActivity: activity, pickedBrought: brought });
       })().catch(() => {
         if (seq === pickSeq) set({ pickedUnread: true });
       });

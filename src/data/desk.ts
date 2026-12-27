@@ -82,6 +82,8 @@ export interface Desk {
   one(ref: string, id: RowId): Promise<SinkRow>;
   /** Every row a condition matches, a page at a time (at most `max`). */
   rows(ref: string, where?: ListCondition, max?: number): Promise<SinkRow[]>;
+  /** Who made a row and when, as Adminium's own history has it; null when it does not say. */
+  writtenBy(ref: string, id: RowId): Promise<{ by: string | null; at: string } | null>;
   /** A save, sent now. */
   create(ref: string, values: SinkRow, children?: ChildRows[]): Promise<DeskReply>;
   patch(ref: string, id: RowId, values: SinkRow): Promise<DeskReply>;
@@ -192,6 +194,19 @@ export function sessionDesk(transport: SessionTransport, tableOfRef: Readonly<Re
         if (page.length < PAGE) break;
       }
       return out;
+    },
+    async writtenBy(ref, id) {
+      const path = `${await base(ref)}/${encodeURIComponent(String(dbKey(id)))}/history?limit=100`;
+      let cursor: string | null = null;
+      // Newest first: the row's making is the last entry.
+      for (let page = 0; page < 10; page += 1) {
+        const answer: { entries?: { createdAt: number; actorLabel?: string | null; action: string }[]; nextCursor?: string | null } = await read(`${path}${cursor === null ? '' : `&cursor=${encodeURIComponent(cursor)}`}`);
+        cursor = answer.nextCursor ?? null;
+        if (cursor !== null) continue;
+        const first = answer.entries?.at(-1);
+        return first === undefined || !/create|import|insert/.test(first.action) ? null : { by: first.actorLabel ?? null, at: new Date(first.createdAt).toISOString() };
+      }
+      return null;
     },
     async create(ref, values, children) {
       return reply(await send<DeskReply>(await base(ref), 'POST', await tree(values, children)));

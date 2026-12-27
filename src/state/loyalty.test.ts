@@ -157,7 +157,9 @@ describe('paying a member’s ticket', () => {
     expect(s().view).toBe('complete');
     const rows = ledger();
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ customer_id: 'dana', kind: 'earn', points: 12, visit: 1, ticket_id: 1, reward_id: null, note: 'Breakfast Bowl' });
+    expect(rows[0]).toMatchObject({ customer_id: 'dana', kind: 'earn', visit: 1, ticket_id: 1, reward_id: null, note: 'Breakfast Bowl' });
+    // How many is Adminium's own sum of the paid ticket: the till sends none.
+    expect(rows[0]).not.toHaveProperty('points');
     expect(rows[1]).toMatchObject({ customer_id: 'dana', kind: 'redeem', points: -250, visit: 0, ticket_id: 1, reward_id: 'r-latte' });
     expect(String(rows[0]!['id'])).toMatch(/^[0-9a-f-]{36}$/);
     // The receipt says it, and the till knows the new balance before any read.
@@ -190,7 +192,7 @@ describe('paying a member’s ticket', () => {
     s().pickRefundSale(sale);
     await s().processRefund();
     await settled();
-    expect(ledger().at(-1)).toMatchObject({ kind: 'adjust', points: -12, visit: 0, customer_id: 'dana' });
+    expect(ledger().at(-1)).toMatchObject({ kind: 'refund', points: -12, visit: 0, customer_id: 'dana' });
     expect(s().members['dana']).toMatchObject({ points: 1240, lifetime: 1490 });
   });
 });

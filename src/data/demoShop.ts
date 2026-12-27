@@ -254,6 +254,7 @@ export function demoShop(inner: MemorySink = memorySink()): DemoShop {
       if (ref === 'payments') return (inner.rows.get('payments') ?? []).filter((row) => same(row['ticket_id'], wanted(where, 'ticket_id')));
       return [];
     },
+    writtenBy: () => Promise.resolve(null),
     async create(ref, values, children) {
       if (ref === 'ticket_codes') {
         const state = of(values['ticket_id']);

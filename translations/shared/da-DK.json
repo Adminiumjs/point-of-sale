@@ -284,5 +284,7 @@
   "link.offline": "Et betalingslink kræver internettet. Tag betalingen på en anden måde.",
   "link.refused": "Der kan ikke laves et betalingslink til denne bon lige nu. Tag betalingen på en anden måde.",
   "link.closeLost": "Betalingslinket kunne ikke lukkes. Prøv igen.",
-  "refund.reasonErr": "Vælg en årsag."
+  "refund.reasonErr": "Vælg en årsag.",
+  "points.waitsForManager": "En leder skal logge ind ved kassen én gang, før disse point kan komme med. Spørg så igen.",
+  "points.waitAgain": "{p} venter ved kassen igen."
 }

@@ -37,9 +37,9 @@ import {
   type Slip,
   type TillPayCtx,
 } from './tillPay';
-import { voucherTyped, type FoundGuest, type GuestPoints, type MemberEntry, type Programme } from './memberPoints';
+import { voucherTyped, type Brought, type FoundGuest, type GuestPoints, type MemberEntry, type Programme } from './memberPoints';
 import { isPointsRefusal, NO_SWAP, pointsState, pointsTill, ticketBrings } from './pointsTill';
-import { lookAtPoints, pointsList, readAfter, runPointsMove, settlePoints as settleOldPoints, takeOver, turnBack, type LateRow, type PointsAfter, type PointsLook, type PointsMoveOutcome } from './pointsMove';
+import { decide, keyGuests, lookAtPoints, markDoubled, pointsList, readAfter, runPointsMove, settlePoints as settleOldPoints, settleSale, takeOver, turnBack, type LateRow, type LateSale, type PointsAfter, type PointsLook, type PointsMoveOutcome } from './pointsMove';
 import { pointsMoveDoorOf } from './pointsMoveDoor';
 import { cardsToMove, runCardMove, type MoveOutcome } from './move';
 import { moveDoorOf } from './moveDoor';
@@ -53,7 +53,7 @@ import { pointsFor, pointsLeft } from './points';
 import { matches as matchesMember } from '../data/loyalty';
 import { demoCards, giftCards, normaliseCode } from '../data/giftCards';
 import { cardPrints, dropCardPrint, keepCardPrint, markCardsPaid, type CardPrint } from './cardPrints';
-import { mayIssueCards, mayRunCardMove, mayRunPointsMove } from './may';
+import { isOwner, mayIssueCards, mayRunCardMove, mayRunPointsMove } from './may';
 import { printOnly } from '../components/print';
 import { SESSION_STAFF_ID } from '../data/sessionOperator';
 import type { OutboxState } from './outbox';
@@ -371,6 +371,8 @@ export interface PosState {
   /** Their points were asked for and no answer came. */
   pickedUnread: boolean;
   pickedActivity: { entries: MemberEntry[]; ends: { points: number; on: string } | null } | null;
+  /** What the chosen person brought from the till's own time, for a manager who may take it back. */
+  pickedBrought: Brought | null;
   /** Moving the till's own points into Offers. */
   pointsMove: {
     open: boolean;
@@ -630,12 +632,16 @@ export interface PosState {
   takeGuest: (guest: FoundGuest) => Promise<void>;
   enrollGuest: (who: { name: string; mobile: string; email: string; textsOk: boolean }) => Promise<boolean>;
   pickGuest: (guest: FoundGuest | null) => void;
+  undoBrought: (reason: string) => Promise<boolean>;
   openPointsMove: (open: boolean) => void;
   laterPointsMove: () => void;
   lookPoints: () => Promise<void>;
   movePoints: () => Promise<void>;
   turnBackPoints: () => Promise<void>;
   takeOverRow: (row: LateRow) => Promise<void>;
+  /** The owner's word on rows no paid ticket stands behind. */
+  decideRows: (ids: string[], counts: boolean) => Promise<void>;
+  settleLateSale: (sale: LateSale) => Promise<void>;
   pointsGuests: () => Promise<{ number: string; name: string; mobile: string; email: string; points: number; ever: number }[] | null>;
   /** A new member; `textsOk`: they said yes to texts at the counter, recorded by Adminium in the box's words. */
   enroll: (person: { name: string; mobile: string; email: string; textsOk?: boolean }) => Promise<boolean>;
@@ -892,6 +898,8 @@ export const seesGuestLook = (s: Pick<PosState, 'connected' | 'access' | 'guestL
 /** Whether the banner that brings the till's cards into Offers is this person's to see. */
 export const seesCardMove = (s: Pick<PosState, 'access' | 'addOnTables'>): boolean => mayRunCardMove(s.access, s.addOnTables);
 /** Whether the way to the points move is this person's to see. */
+/** Whose word it is what becomes of the till's own points: the owner's. */
+export const decidesPoints = (s: Pick<PosState, 'access'>): boolean => isOwner(s.access);
 export const seesPointsMove = (s: Pick<PosState, 'access' | 'addOnTables'>): boolean => mayRunPointsMove(s.access, s.addOnTables);
 /** Whether "Sell a new card" is this person's: making a card is a grant of its own in Offers. */
 export const sellsNewCards = (s: Pick<PosState, 'access' | 'addOnTables'>): boolean => mayIssueCards(s.access, s.addOnTables);
@@ -1423,8 +1431,8 @@ export const usePos = create<PosState>()((set, get) => {
     const member = s.members[memberId];
     /*
      * Once the points are Offers', Adminium gives them itself, to the member
-     * the ticket names. What is written here is the visit, with no points —
-     * and a reward bought with old points, which stays bought.
+     * the ticket names, and counts the visit from the ticket itself. The
+     * till's own history is closed: nothing is written here.
      */
     const inOffers = pointsState(s) >= 3;
     const earned = inOffers ? 0 : pointsFor(netSub(s));
@@ -1433,6 +1441,7 @@ export const usePos = create<PosState>()((set, get) => {
     const entries: PointsEntry[] = [];
     const write = (kind: PointsEntry['kind'], points: number, rewardId: string | null, note: string | null, visit: number) => {
       const id = deviceKey();
+      if (inOffers) return;
       entries.unshift({ id, kind, points, rewardId, note, at });
       void outbox().insert(
         ticketRid,
@@ -1441,14 +1450,15 @@ export const usePos = create<PosState>()((set, get) => {
           id,
           customer_id: dbKey(memberId),
           kind,
-          points,
+          // What a sale earned is Adminium's sum of the ticket: the till's own is for the receipt.
+          ...(kind === 'earn' ? {} : { points }),
           visit,
           reward_id: rewardId === null ? null : dbKey(rewardId),
           ticket_id: ticketRid,
           note,
           staff_id: staffKey(),
         },
-        { onRefused: refused },
+        { onRefused: (error) => refusedPoints(error, kind === 'earn' ? ticketRid : undefined) },
       );
     };
     write('earn', earned, null, bought.length === 0 ? null : bought.join(' · ').slice(0, 200), 1);
@@ -1481,25 +1491,20 @@ export const usePos = create<PosState>()((set, get) => {
   };
 
   /**
-   * Whether a sale's points are the till's own to take back. One that earned
-   * in Offers is Adminium's; one from before the points moved is still the
-   * till's (the row waits for the owner to take it over); one whose guest was
-   * no member earned nothing anywhere.
+   * A row of the till's own points that Adminium did not take. Once they are
+   * Offers', that history is closed. A till that had not heard of it (offline
+   * during the move) marks its sale, and the owner's page lists it.
    */
-  const earnedTheOldWay = async (s: PosState, sale: PastSale): Promise<boolean> => {
-    if (sale.pointsMember !== undefined) return false;
-    if (s.pointsMoved === null) return true;
-    const before = sale.closedAt < Date.parse(s.pointsMoved);
-    const d = desk();
-    const id = sale.rid === undefined ? undefined : outbox().resolve(sale.rid);
-    if (d === null || id === undefined) return before;
-    try {
-      const rows = await d.rows('loyalty_ledger', { and: [{ column: 'ticket_id', op: 'eq', value: dbKey(id) }, { column: 'kind', op: 'eq', value: 'earn' }] }, 20);
-      return rows.some((row) => num(row['points']) > 0);
-    } catch {
-      return before;
+  const refusedPoints = (error: SinkError, earnedOn?: string) => {
+    if (error.details['column'] === 'points_shut' || pointsState(get()) >= 3) {
+      if (earnedOn !== undefined) void outbox().update(earnedOn, 'tickets', earnedOn, { points_missed: 1 }, { onRefused: () => undefined });
+      return;
     }
+    refused(error);
   };
+
+  /** Whether a sale's points are the till's own to take back: not one that earned in Offers, and none once the points have moved (the owner's page lists it). */
+  const earnedTheOldWay = (s: PosState, sale: PastSale): boolean => sale.pointsMember === undefined && s.pointsMoved === null;
 
   /**
    * The cards a paid ticket put money on: one ledger row each (`issue` for a
@@ -2079,6 +2084,7 @@ export const usePos = create<PosState>()((set, get) => {
     picked: null,
     pickedPoints: null,
     pickedActivity: null,
+    pickedBrought: null,
     pickedUnread: false,
     pointsMove: { open: false, later: false, look: null, busy: false, done: 0, of: 0, outcome: null, broke: false, after: null, back: false, unread: false },
 
@@ -3505,15 +3511,15 @@ export const usePos = create<PosState>()((set, get) => {
       // Money given back takes back the points it earned (never the visit).
       const memberId = sale.customerId;
       const back = pointsFor(money$.sub);
-      if (memberId !== undefined && saleRid !== undefined && back > 0 && (await earnedTheOldWay(s, sale))) {
+      if (memberId !== undefined && saleRid !== undefined && back > 0 && earnedTheOldWay(s, sale)) {
         const id = deviceKey();
         void outbox().insert(
           saleRid,
           'loyalty_ledger',
-          { id, customer_id: dbKey(memberId), kind: 'adjust', points: -back, visit: 0, reward_id: null, ticket_id: saleRid, note: null, staff_id: staffKey() },
-          { onRefused: refused },
+          { id, customer_id: dbKey(memberId), kind: 'refund', points: -back, visit: 0, reward_id: null, ticket_id: saleRid, note: null, staff_id: staffKey() },
+          { onRefused: refusedPoints },
         );
-        const entry: PointsEntry = { id, kind: 'adjust', points: -back, rewardId: null, note: null, at: Date.now() };
+        const entry: PointsEntry = { id, kind: 'refund', points: -back, rewardId: null, note: null, at: Date.now() };
         set((st) => {
           const was = st.members[memberId];
           return {
@@ -3910,6 +3916,7 @@ export const usePos = create<PosState>()((set, get) => {
     takeGuest: points.takeGuest,
     enrollGuest: points.enrollGuest,
     pickGuest: points.pickGuest,
+    undoBrought: points.undoBrought,
     openPointsMove: (open) => {
       inMove({ open, outcome: null, broke: false, back: false });
       if (open) set({ view: 'loyalty' });
@@ -3923,10 +3930,14 @@ export const usePos = create<PosState>()((set, get) => {
       const door = pointsMoveDoorOf(d);
       inMove({ unread: false });
       try {
-        if (pointsState(get()) === 2) inMove({ look: await lookAtPoints(door) });
-        else if (pointsState(get()) === 3) {
+        if (pointsState(get()) === 2) {
+          // Two rows for one ticket are told apart first, so the figures are what would come over.
+          if (decidesPoints(get())) await markDoubled(door).catch(() => undefined);
+          inMove({ look: await lookAtPoints(door) });
+        } else if (pointsState(get()) === 3) {
           // What came in the old way since goes to what waits first, so the figures are the guests'.
-          await settleOldPoints(door).catch(() => undefined);
+          if (decidesPoints(get())) await settleOldPoints(door).catch(() => undefined);
+          else await keyGuests(door).catch(() => undefined);
           inMove({ after: await readAfter(door) });
         }
       } catch {
@@ -3937,6 +3948,11 @@ export const usePos = create<PosState>()((set, get) => {
     movePoints: async () => {
       const d = desk();
       if (d === null || get().pointsMove.busy) return;
+      // The switch is the owner's: said before anything is written.
+      if (!decidesPoints(get())) {
+        inMove({ outcome: { state: 'ask-owner' }, broke: false, back: false });
+        return;
+      }
       inMove({ busy: true, broke: false, back: false, outcome: null, done: 0, of: 0 });
       try {
         const door = pointsMoveDoorOf(d);
@@ -3992,6 +4008,36 @@ export const usePos = create<PosState>()((set, get) => {
         inMove({ busy: false });
         get().showToast(t('toast.notSaved'), 'error');
       }
+    },
+    decideRows: async (ids, counts) => {
+      const d = desk();
+      if (d === null || get().pointsMove.busy || ids.length === 0) return;
+      inMove({ busy: true });
+      const door = pointsMoveDoorOf(d);
+      const moved = pointsState(get()) >= 3;
+      try {
+        await decide(door, ids, counts);
+        if (moved) await settleOldPoints(door);
+      } catch {
+        get().showToast(t('toast.notSaved'), 'error');
+      }
+      // Some of them may have been saved: the list is read again either way.
+      if (moved) inMove({ after: await readAfter(door).catch(() => get().pointsMove.after) });
+      else inMove({ look: await lookAtPoints(door).catch(() => get().pointsMove.look) });
+      inMove({ busy: false });
+    },
+    settleLateSale: async (sale) => {
+      const d = desk();
+      if (d === null || get().pointsMove.busy) return;
+      inMove({ busy: true });
+      const door = pointsMoveDoorOf(d);
+      try {
+        await settleSale(door, sale);
+      } catch {
+        get().showToast(t('toast.notSaved'), 'error');
+      }
+      inMove({ after: await readAfter(door).catch(() => get().pointsMove.after) });
+      inMove({ busy: false });
     },
     pointsGuests: async () => {
       const d = desk();

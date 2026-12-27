@@ -284,5 +284,7 @@
   "link.offline": "A pay link needs the internet. Take the payment another way.",
   "link.refused": "No pay link can be made for this ticket now. Take the payment another way.",
   "link.closeLost": "The pay link could not be closed. Try again.",
-  "refund.reasonErr": "Choose a reason."
+  "refund.reasonErr": "Choose a reason.",
+  "points.waitsForManager": "A manager has to sign in at the till once before these points can come along. Then ask again.",
+  "points.waitAgain": "{p} wait at the till again."
 }

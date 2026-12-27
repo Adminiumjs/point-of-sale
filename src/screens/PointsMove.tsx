@@ -1,6 +1,7 @@
 /** Moving the till's own points into Offers: a look, the settings, one button — and, afterwards, who still waits. */
 import { useState, type ReactNode } from 'react';
-import { isOffline, pointsState, usePos } from '../state/store';
+import { decidesPoints, isOffline, pointsState, usePos } from '../state/store';
+import type { DoubtRow } from '../state/pointsMove';
 import { money } from '../state/calc';
 import { TIERS } from '../state/points';
 import { beforeUntil, BEFORE_MONTHS } from '../state/memberPoints';
@@ -84,6 +85,104 @@ function Reading() {
   );
 }
 
+const cell = 'padding:13px 18px;text-align:start;font-size:14.5px;border-top:1px solid var(--border);';
+/** How many rows are drawn at once: the next come up as these are decided. */
+const SHOWN = 60;
+
+/** A list the owner goes through: its title, what it means, and a table. */
+function Rows({ mark, title, sub, heads, children }: { mark: Record<string, string>; title: string; sub: string; heads: MessageKey[]; children: ReactNode }) {
+  const s = usePos();
+  const t = useT();
+  return (
+    <section {...mark} style={css(card + 'overflow:hidden;')}>
+      <div style={css('padding:18px;')}>
+        <h2 style={css('font-size:16px;font-weight:800;margin:0;')}>{title}</h2>
+        <div style={css('font-size:14px;color:var(--fg-muted);margin-top:3px;line-height:1.5;')}>{sub}</div>
+        {!decidesPoints(s) && <div style={css('font-size:14px;margin-top:6px;line-height:1.5;')}>{t('points.ownerOnly')}</div>}
+      </div>
+      <div style={css('overflow-x:auto;')}>
+        <table style={css('width:100%;border-collapse:collapse;')}>
+          <thead>
+            <tr>
+              {heads.map((word) => (
+                <th key={word} scope="col" style={css(cell + 'background:var(--surface-2);font-weight:700;' + (word === 'points.title' ? 'text-align:end;' : ''))}>{t(word)}</th>
+              ))}
+              <td style={css(cell + 'background:var(--surface-2);')} />
+            </tr>
+          </thead>
+          <tbody>{children}</tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Moment({ at }: { at: string }) {
+  const { date } = useI18n();
+  return (
+    <>
+      {date(new Date(at), { day: 'numeric', month: 'short', year: 'numeric' })}
+      <div style={css('text-align:start;font-size:13px;color:var(--fg-muted);' + MONO)}><bdi dir="ltr">{date(new Date(at), { hour: '2-digit', minute: '2-digit' })}</bdi></div>
+    </>
+  );
+}
+function Signed({ points }: { points: number }) {
+  const { number } = usePointsWords();
+  return <span dir="ltr" style={css(MONO)}>{(points > 0 ? '+' : '−') + number(Math.abs(points))}</span>;
+}
+
+const WHY: Record<DoubtRow['why'], MessageKey> = { 'by-hand': 'points.whyHand', 'no-ticket': 'points.whyNoTicket', ticket: 'points.whyTicket', twice: 'points.whyTwice' };
+
+/** Rows no paid ticket stands behind, with who wrote them: the owner's to count or to leave out. */
+function Doubts({ rows, counted }: { rows: DoubtRow[]; counted: boolean }) {
+  const s = usePos();
+  const t = useT();
+  const { pts } = usePointsWords();
+  if (rows.length === 0) return null;
+  const mine = decidesPoints(s);
+  const { busy } = s.pointsMove;
+  const small = css(plainKey + 'height:44px;');
+  const writers = [...new Set(rows.map((row) => row.by))].map((by) => ({ who: by ?? t('points.unknown'), ids: rows.filter((row) => row.by === by).map((row) => row.id) })).filter((one) => one.ids.length > 1);
+  return (
+    <Rows mark={{ 'data-doubts': '' }} title={t('points.doubts')} sub={t(counted ? 'points.doubtsCounted' : 'points.doubtsSub')} heads={['points.day', 'points.writer', 'points.guest', 'points.why', 'points.title']}>
+      {mine &&
+        writers.map((one) => (
+          <tr key={`all:${one.who}`} data-writer={one.who}>
+            <td colSpan={6} style={css(cell)}>
+              <div style={css('display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end;')}>
+                <button className="pos-press" disabled={busy} onClick={() => void s.decideRows(one.ids, true)} style={small}>{t('points.countAll', { who: one.who })}</button>
+                <button className="pos-press" disabled={busy} onClick={() => void s.decideRows(one.ids, false)} style={small}>{t('points.leaveAll', { who: one.who })}</button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      {rows.slice(0, SHOWN).map((row) => (
+        <tr key={row.id} data-doubt={row.id}>
+          <td style={css(cell)}><Moment at={row.at} /></td>
+          <td style={css(cell)}><b dir="auto">{row.by ?? t('points.unknown')}</b></td>
+          <td style={css(cell)}>
+            <b dir="auto">{row.name}</b>
+            {row.ticket !== null && <div style={css('font-size:13px;color:var(--fg-muted);')}>{t('points.ticketNo', { n: row.ticket })}</div>}
+          </td>
+          <td style={css(cell)}>
+            {t(WHY[row.why])}
+            {row.said && counted && <div style={css('font-size:13px;color:var(--fg-muted);line-height:1.45;max-width:260px;')}>{t('points.saidFix')}</div>}
+          </td>
+          <td style={css(cell + 'text-align:end;font-weight:800;')}><Signed points={row.points} /></td>
+          <td style={css(cell)}>
+            {mine && (
+              <div style={css('display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end;')}>
+                <button className="pos-press" disabled={busy} onClick={() => void s.decideRows([row.id], true)} aria-label={t('points.countItName', { p: pts(row.points), name: row.name })} style={small}>{t('points.countIt')}</button>
+                <button className="pos-press" disabled={busy} onClick={() => void s.decideRows([row.id], false)} aria-label={t('points.leaveOutName', { p: pts(row.points), name: row.name })} style={small}>{t('points.leaveOut')}</button>
+              </div>
+            )}
+          </td>
+        </tr>
+      ))}
+    </Rows>
+  );
+}
+
 function Look({ onNext }: { onNext: () => void }) {
   const s = usePos();
   const t = useT();
@@ -138,6 +237,7 @@ function Look({ onNext }: { onNext: () => void }) {
           ))}
         </div>
       </section>
+      <Doubts rows={look.doubts} counted={false} />
       <div style={css('display:flex;gap:10px;flex-wrap:wrap;')}>
         <button data-move-next="" className="pos-press" onClick={onNext} style={css(mainKey + 'height:54px;')}>
           {t('points.toSettings')}
@@ -242,7 +342,6 @@ function Broke() {
 function After() {
   const s = usePos();
   const t = useT();
-  const { date } = useI18n();
   const { pts, guests, day } = usePointsWords();
   const [list, setList] = useState(false);
   const { after, outcome, busy } = s.pointsMove;
@@ -250,8 +349,8 @@ function After() {
     return <Reading />;
   }
   const both = (g: number, p: number) => t('points.guestsPoints', { g: guests(g), p: pts(p) });
-  const cell = 'padding:13px 18px;text-align:start;font-size:14.5px;border-top:1px solid var(--border);';
-  const turnBack = after.canTurnBack && (
+  const decides = decidesPoints(s);
+  const turnBack = after.canTurnBack && decides && (
     <button data-turn-back="" className="pos-press" disabled={busy} onClick={() => void s.turnBackPoints()} style={css(plainKey)}>
       <Icon name="undo-2" size={17} />
       {t('points.turnBack')}
@@ -273,7 +372,8 @@ function After() {
         <div style={css('padding:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;')}>
           <Icon name="message-square" size={22} />
           <div style={css('flex:1;min-width:220px;font-size:14.5px;line-height:1.5;')}>
-            <b>{t('points.nothingToDo')}</b>
+            {/* Said only while nothing below asks for a word. */}
+            {after.doubts.length + after.sales.length + after.late.length === 0 && <b>{t('points.nothingToDo')}</b>}
             <div style={css('color:var(--fg-muted);')}>{t('points.keptUntil', { date: day(beforeUntil(after.movedAt)) })}</div>
           </div>
           {outcome?.state !== 'done' && turnBack}
@@ -296,44 +396,45 @@ function After() {
           </ul>
         )}
       </section>
+      <Doubts rows={after.doubts} counted={after.counted} />
+      {after.sales.length > 0 && (
+        <Rows mark={{ 'data-late-sales': '' }} title={t('points.sales')} sub={t('points.salesSub')} heads={['points.day', 'points.guest', 'points.why', 'points.title']}>
+          {after.sales.map((sale) => {
+            const what = t(sale.said ? 'points.byHandDone' : sale.points > 0 ? 'points.addThem' : 'points.takeOff');
+            return (
+              <tr key={`${sale.ticketId}:${sale.why}`}>
+                <td style={css(cell)}><Moment at={sale.at} /></td>
+                <td style={css(cell)}>
+                  <b dir="auto">{sale.name}</b>
+                  {sale.ticket !== null && <div style={css('font-size:13px;color:var(--fg-muted);')}>{t('points.ticketNo', { n: sale.ticket })}</div>}
+                </td>
+                <td style={css(cell)}>{t(sale.why === 'refund' ? 'points.whyRefund' : 'points.whyOffline')}</td>
+                <td style={css(cell + 'text-align:end;font-weight:800;')}><Signed points={sale.points} /></td>
+                <td style={css(cell + 'text-align:end;')}>
+                  {decides && <button className="pos-press" disabled={busy} onClick={() => void s.settleLateSale(sale)} aria-label={t('points.settleName', { what, p: pts(Math.abs(sale.points)), name: sale.name })} style={css(plainKey + 'height:44px;')}>{what}</button>}
+                </td>
+              </tr>
+            );
+          })}
+        </Rows>
+      )}
       {after.late.length > 0 && (
-        <section data-old-rows="" style={css(card + 'overflow:hidden;')}>
-          <div style={css('padding:18px;')}>
-            <h2 style={css('font-size:16px;font-weight:800;margin:0;')}>{t('points.oldRows')}</h2>
-            <div style={css('font-size:14px;color:var(--fg-muted);margin-top:3px;')}>{t('points.oldRowsSub')}</div>
-          </div>
-          <div style={css('overflow-x:auto;')}>
-            <table style={css('width:100%;border-collapse:collapse;')}>
-              <thead>
-                <tr>
-                  {(['points.day', 'points.guest', 'points.why', 'points.title'] as const).map((word) => (
-                    <th key={word} scope="col" style={css(cell + 'background:var(--surface-2);font-weight:700;' + (word === 'points.title' ? 'text-align:end;' : ''))}>{t(word)}</th>
-                  ))}
-                  <td style={css(cell + 'background:var(--surface-2);')} />
-                </tr>
-              </thead>
-              <tbody>
-                {after.late.map((row) => (
-                  <tr key={row.id}>
-                    <td style={css(cell)}>
-                      {date(new Date(row.at), { day: 'numeric', month: 'short' })}
-                      <div style={css('text-align:start;font-size:13px;color:var(--fg-muted);' + MONO)}><bdi dir="ltr">{date(new Date(row.at), { hour: '2-digit', minute: '2-digit' })}</bdi></div>
-                    </td>
-                    <td style={css(cell)}>
-                      <b dir="auto">{row.name}</b>
-                      {row.ticket !== null && <div style={css('font-size:13px;color:var(--fg-muted);')}>{t('points.ticketNo', { n: row.ticket })}</div>}
-                    </td>
-                    <td style={css(cell)}>{t(row.why === 'refund' ? 'points.whyRefund' : 'points.whyOffline')}</td>
-                    <td style={css(cell + 'text-align:end;font-weight:800;')}><span dir="ltr" style={css(MONO)}>{(row.points > 0 ? '+' : '−') + String(Math.abs(row.points))}</span></td>
-                    <td style={css(cell + 'text-align:end;')}>
-                      <button className="pos-press" disabled={busy} onClick={() => void s.takeOverRow(row)} aria-label={t('points.takeOverName', { p: pts(row.points), name: row.name })} style={css(plainKey + 'height:44px;')}>{t('points.takeOver')}</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <Rows mark={{ 'data-old-rows': '' }} title={t('points.oldRows')} sub={t('points.oldRowsSub')} heads={['points.day', 'points.guest', 'points.why', 'points.title']}>
+          {after.late.map((row) => (
+            <tr key={row.id}>
+              <td style={css(cell)}><Moment at={row.at} /></td>
+              <td style={css(cell)}>
+                <b dir="auto">{row.name}</b>
+                {row.ticket !== null && <div style={css('font-size:13px;color:var(--fg-muted);')}>{t('points.ticketNo', { n: row.ticket })}</div>}
+              </td>
+              <td style={css(cell)}>{t(row.why === 'refund' ? 'points.whyRefund' : 'points.whyOffline')}</td>
+              <td style={css(cell + 'text-align:end;font-weight:800;')}><Signed points={row.points} /></td>
+              <td style={css(cell + 'text-align:end;')}>
+                {decides && <button className="pos-press" disabled={busy} onClick={() => void s.takeOverRow(row)} aria-label={t('points.takeOverName', { p: pts(row.points), name: row.name })} style={css(plainKey + 'height:44px;')}>{t('points.takeOver')}</button>}
+              </td>
+            </tr>
+          ))}
+        </Rows>
       )}
     </>
   );

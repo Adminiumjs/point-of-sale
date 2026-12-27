@@ -284,5 +284,7 @@
   "link.offline": "Ein Zahlungslink braucht das Internet. Nehmen Sie die Zahlung anders an.",
   "link.refused": "Für diesen Bon kann gerade kein Zahlungslink erstellt werden. Nehmen Sie die Zahlung anders an.",
   "link.closeLost": "Der Zahlungslink konnte nicht geschlossen werden. Versuchen Sie es erneut.",
-  "refund.reasonErr": "Wählen Sie einen Grund."
+  "refund.reasonErr": "Wählen Sie einen Grund.",
+  "points.waitsForManager": "Bevor diese Punkte mitkommen können, muss sich einmal ein Manager an der Kasse anmelden. Fragen Sie dann noch einmal.",
+  "points.waitAgain": "{p} warten wieder an der Kasse."
 }

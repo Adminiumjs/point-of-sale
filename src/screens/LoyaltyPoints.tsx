@@ -1,5 +1,5 @@
 /** Loyalty & rewards once Offers keeps the points: the same screen, with Offers' members, levels and rewards. */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { isOffline, pointsState, seesPointsMove, usePos } from '../state/store';
 import { levelAbove, type FoundGuest, type MemberEntry } from '../state/memberPoints';
 import { initialsOf } from '../state/points';
@@ -145,6 +145,7 @@ function Person({ guest }: { guest: FoundGuest }) {
           )}
         </div>
       </section>
+      {member !== null && s.pickedBrought !== null && <BroughtAlong key={s.pickedBrought.askId} />}
       {member !== null && (
         <section style={css(card)}>
           <h3 style={css('font-size:15px;font-weight:800;margin:0 0 14px;')}>{t('loyalty.rewards')}</h3>
@@ -182,6 +183,45 @@ function Person({ guest }: { guest: FoundGuest }) {
         </section>
       )}
     </>
+  );
+}
+
+/** For a manager: who asked this guest for their old points, and the way to take them back from a wrong person. */
+function BroughtAlong() {
+  const s = usePos();
+  const t = useT();
+  const { pts, day } = usePointsWords();
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState('');
+  const brought = s.pickedBrought!;
+  const who = [...new Set([brought.by, brought.signedIn].filter((one): one is string => one !== null))].join(' · ') || t('points.unknown');
+  const can = why.trim() !== '' && !s.pointsBusy;
+  return (
+    <section data-brought="" style={css(card)}>
+      <div style={css('display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14.5px;line-height:1.5;')}>
+        <span style={css('flex:1;min-width:200px;')}><Bold k="points.broughtBy" params={{ p: pts(brought.points), date: brought.at === null ? '' : day(brought.at), who }} /></span>
+        <button className="pos-press" aria-expanded={open} onClick={() => setOpen(!open)} style={css(plainKey)}>
+          <Icon name="undo-2" size={17} />
+          {t('points.takeBack')}
+        </button>
+      </div>
+      {open && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (can) void s.undoBrought(why);
+          }}
+          style={css('display:grid;gap:10px;margin-top:14px;')}
+        >
+          <p style={css('margin:0;font-size:14px;line-height:1.5;color:var(--fg-muted);')}>{t('points.takeBackSub')}</p>
+          <label style={css('display:grid;gap:6px;font-size:13.5px;font-weight:700;')}>
+            {t('points.takeBackWhy')}
+            <input value={why} maxLength={200} onChange={(e) => setWhy(e.target.value)} style={css('height:48px;padding:0 14px;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font:inherit;font-size:16px;font-weight:500;')} />
+          </label>
+          <button type="submit" className="pos-press" disabled={!can} style={css(mainKey + 'justify-self:start;' + (can ? '' : offKey))}>{t('points.takeBack')}</button>
+        </form>
+      )}
+    </section>
   );
 }
 

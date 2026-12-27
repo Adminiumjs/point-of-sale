@@ -123,7 +123,7 @@ describe('an ask is saved once', () => {
     expect(await saveAsk(d, { client_key: 'k1', kind: 'swap' })).toMatchObject({ id: 3 });
   });
   it('a yes another till saved a moment ago is this guest’s yes; anything else taken is refused', async () => {
-    const d = door({ points_asks: [{ id: 3, client_key: 'other', kind: 'bring', customer_id: 2 }] }, taken);
+    const d = door({ points_asks: [{ id: 3, client_key: 'other', kind: 'bring', state: 'kept', customer_id: 2 }] }, taken);
     expect(await saveAsk(d, { client_key: 'k2', kind: 'bring', customer_id: 2 })).toMatchObject({ id: 3 });
     await expect(saveAsk(d, { client_key: 'k2', kind: 'join', customer_id: 2 })).rejects.toBe(taken);
   });

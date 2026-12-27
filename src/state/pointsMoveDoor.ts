@@ -17,6 +17,7 @@ export function pointsMoveDoorOf(d: Desk): PointsMoveDoor {
     patch: async (table, id, values) => {
       await d.patch(table, id as RowId, values).catch(refusal);
     },
+    writtenBy: (table, id) => d.writtenBy(table, id as RowId).catch(refusal),
     create: async (table, values) => {
       await d.create(table, values).catch(refusal);
     },

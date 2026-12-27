@@ -144,10 +144,22 @@ CREATE TABLE pos_customers (
   points INTEGER NOT NULL DEFAULT 0,
   lifetime_points INTEGER NOT NULL DEFAULT 0,
   visits INTEGER NOT NULL DEFAULT 0,
+  visits_before INTEGER NOT NULL DEFAULT 0,
+  visits_since INTEGER NOT NULL DEFAULT 0,
   points_kept INTEGER,
   ever_kept INTEGER,
   kept_at TIMESTAMPTZ,
-  points_said INTEGER
+  points_said INTEGER,
+  points_good INTEGER NOT NULL DEFAULT 0,
+  ever_good INTEGER NOT NULL DEFAULT 0,
+  mobile_key VARCHAR(24),
+  email_key VARCHAR(254),
+  reach_at TIMESTAMPTZ,
+  keys INTEGER,
+  keyed_at TIMESTAMPTZ,
+  has INTEGER,
+  kept_late INTEGER,
+  waits INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE pos_tickets (
@@ -194,7 +206,21 @@ CREATE TABLE pos_tickets (
   closed_at TIMESTAMPTZ,
   points_member INTEGER,
   points_due INTEGER,
-  points_total NUMERIC(12, 2)
+  points_total NUMERIC(12, 2),
+  points_worth INTEGER NOT NULL DEFAULT 0,
+  points_given INTEGER NOT NULL DEFAULT 0,
+  points_open INTEGER,
+  points_shut INTEGER,
+  points_seen_at TIMESTAMPTZ,
+  points_back INTEGER,
+  points_missed INTEGER,
+  cards_sold NUMERIC(12, 2),
+  cards_loaded NUMERIC(12, 2),
+  cards_open NUMERIC(12, 2),
+  cards_back NUMERIC(12, 2),
+  cards_returned NUMERIC(12, 2),
+  cards_back_open NUMERIC(12, 2),
+  visit_since INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE pos_rewards (
@@ -237,7 +263,8 @@ CREATE TABLE pos_ticket_items (
   card_id INTEGER,
   load_ref INTEGER,
   goods_amount NUMERIC(12, 2),
-  discount NUMERIC(12, 2)
+  discount NUMERIC(12, 2),
+  card_value NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_ticket_item_modifiers (
@@ -311,7 +338,8 @@ CREATE TABLE pos_refunds (
   refund_ref VARCHAR(255),
   refund_state TEXT CHECK (refund_state IN ('asked', 'pending', 'done', 'not-sent')),
   cash_part NUMERIC(12, 2),
-  t_points INTEGER
+  t_points INTEGER,
+  to_card NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_refund_items (
@@ -328,7 +356,7 @@ CREATE TABLE pos_refund_items (
 CREATE TABLE pos_loyalty_ledger (
   id UUID PRIMARY KEY,
   customer_id INTEGER NOT NULL REFERENCES pos_customers (id),
-  kind TEXT NOT NULL DEFAULT 'earn' CHECK (kind IN ('earn', 'redeem', 'adjust')),
+  kind TEXT NOT NULL DEFAULT 'earn' CHECK (kind IN ('earn', 'redeem', 'adjust', 'refund')),
   points INTEGER NOT NULL DEFAULT 0,
   visit INTEGER NOT NULL DEFAULT 0,
   reward_id INTEGER REFERENCES pos_rewards (id),
@@ -338,7 +366,17 @@ CREATE TABLE pos_loyalty_ledger (
   at TIMESTAMPTZ NOT NULL DEFAULT now(),
   taken_at TIMESTAMPTZ,
   taken_member INTEGER,
-  taken_reason VARCHAR(200)
+  taken_reason VARCHAR(200),
+  review TEXT NOT NULL DEFAULT 'new' CHECK (review IN ('new', 'allowed', 'left-out')),
+  written_by VARCHAR(120),
+  seen_by VARCHAR(120),
+  seen_at TIMESTAMPTZ,
+  doubled BOOLEAN NOT NULL DEFAULT FALSE,
+  t_customer INTEGER REFERENCES pos_customers (id),
+  t_status TEXT CHECK (t_status IN ('open', 'sent', 'paid', 'void')),
+  t_points INTEGER,
+  fits INTEGER,
+  counts INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE pos_points_asks (
@@ -360,7 +398,21 @@ CREATE TABLE pos_points_asks (
   ticket_id INTEGER REFERENCES pos_tickets (id),
   label VARCHAR(80),
   by VARCHAR(120),
-  at TIMESTAMPTZ
+  at TIMESTAMPTZ,
+  state TEXT NOT NULL DEFAULT 'kept' CHECK (state IN ('kept', 'undone')),
+  written_by VARCHAR(120),
+  undone_at TIMESTAMPTZ,
+  undone_by VARCHAR(120),
+  undone_member INTEGER,
+  undone_reason VARCHAR(200),
+  back INTEGER,
+  own_email VARCHAR(254),
+  own_mobile VARCHAR(24),
+  own_has INTEGER,
+  way INTEGER,
+  bring_way INTEGER,
+  comes INTEGER,
+  comes_ever INTEGER
 );
 
 CREATE TABLE pos_gift_card_ledger (
@@ -373,7 +425,13 @@ CREATE TABLE pos_gift_card_ledger (
   at TIMESTAMPTZ NOT NULL DEFAULT now(),
   sign INTEGER DEFAULT -1,
   card_code VARCHAR(16),
-  moved_at TIMESTAMPTZ
+  moved_at TIMESTAMPTZ,
+  standing TEXT NOT NULL DEFAULT 'kept' CHECK (standing IN ('kept', 'struck')),
+  written_by VARCHAR(120),
+  t_status TEXT CHECK (t_status IN ('open', 'sent', 'paid', 'void')),
+  put_on NUMERIC(12, 2),
+  given_back NUMERIC(12, 2),
+  fits INTEGER
 );
 
 CREATE TABLE pos_booking_rules (
@@ -403,7 +461,9 @@ CREATE TABLE pos_settings (
   accent VARCHAR(7),
   accent_dark VARCHAR(7),
   look TEXT CHECK (look IN ('cafe', 'editorial', 'corner')),
-  points_in_offers TIMESTAMPTZ
+  points_in_offers TIMESTAMPTZ,
+  points_shut INTEGER NOT NULL DEFAULT 0,
+  points_checked BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE pos_messages (
@@ -456,6 +516,7 @@ CREATE INDEX idx_loyalty_ledger_customer_id ON pos_loyalty_ledger (customer_id);
 CREATE INDEX idx_loyalty_ledger_reward_id ON pos_loyalty_ledger (reward_id);
 CREATE INDEX idx_loyalty_ledger_ticket_id ON pos_loyalty_ledger (ticket_id);
 CREATE INDEX idx_loyalty_ledger_staff_id ON pos_loyalty_ledger (staff_id);
+CREATE INDEX idx_loyalty_ledger_t_customer ON pos_loyalty_ledger (t_customer);
 CREATE INDEX idx_points_asks_customer_id ON pos_points_asks (customer_id);
 CREATE INDEX idx_points_asks_ticket_id ON pos_points_asks (ticket_id);
 CREATE INDEX idx_gift_card_ledger_card_id ON pos_gift_card_ledger (card_id);

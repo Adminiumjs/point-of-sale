@@ -284,5 +284,7 @@
   "link.offline": "付款链接需要连接互联网。请改用其他方式收款。",
   "link.refused": "目前无法为此账单生成付款链接。请改用其他方式收款。",
   "link.closeLost": "付款链接未能关闭。请重试。",
-  "refund.reasonErr": "请选择原因。"
+  "refund.reasonErr": "请选择原因。",
+  "points.waitsForManager": "需要经理先在收银台登录一次，这些积分才能转入。然后请再询问。",
+  "points.waitAgain": "{p} 重新在收银台等待。"
 }

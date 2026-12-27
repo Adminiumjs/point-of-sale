@@ -284,5 +284,7 @@
   "link.offline": "Un lien de paiement a besoin d’internet. Encaissez autrement.",
   "link.refused": "Aucun lien de paiement ne peut être créé pour ce ticket pour l’instant. Encaissez autrement.",
   "link.closeLost": "Le lien de paiement n’a pas pu être fermé. Réessayez.",
-  "refund.reasonErr": "Choisissez un motif."
+  "refund.reasonErr": "Choisissez un motif.",
+  "points.waitsForManager": "Un responsable doit se connecter une fois à la caisse avant que ces points puissent suivre. Redemandez ensuite.",
+  "points.waitAgain": "{p} attendent de nouveau à la caisse."
 }

@@ -256,10 +256,10 @@ INSERT INTO pos_reservations (id, code, name, mobile, email, party_size, starts_
   (9, 'MR-3R3J', 'Sofia Lindqvist', '+1 415 555 0118', 'sofia@example.com', 5, (current_date + 1 + time '19:00')::timestamptz, 'confirmed', 'online', 'birthday', NULL),
   (10, 'MR-WP6W', 'Omar Haddad', '+1 415 555 0119', 'omar@example.com', 2, (current_date + 1 + time '20:30')::timestamptz, 'confirmed', 'online', NULL, NULL);
 
-INSERT INTO pos_customers (id, name, mobile, email, joined_at, points, lifetime_points, visits) VALUES
-  (1, 'Dana Whitfield', '(415) 555-0132', 'dana.w@example.com', now() - interval '77760000 seconds', 1240, 1490, 38),
-  (2, 'Luis Romano', '(415) 555-0781', NULL, now() - interval '36288000 seconds', 420, 420, 12),
-  (3, 'Aisha Bello', '(628) 555-0244', 'aisha@example.com', now() - interval '112320000 seconds', 2110, 2710, 64);
+INSERT INTO pos_customers (id, name, mobile, email, joined_at, points, lifetime_points, visits, visits_before, points_good, ever_good) VALUES
+  (1, 'Dana Whitfield', '(415) 555-0132', 'dana.w@example.com', now() - interval '77760000 seconds', 1240, 1490, 38, 38, 1240, 1490),
+  (2, 'Luis Romano', '(415) 555-0781', NULL, now() - interval '36288000 seconds', 420, 420, 12, 12, 420, 420),
+  (3, 'Aisha Bello', '(628) 555-0244', 'aisha@example.com', now() - interval '112320000 seconds', 2110, 2710, 64, 64, 2110, 2710);
 
 INSERT INTO pos_rewards (id, name, points, menu_item_id, icon, active, position) VALUES
   (1, 'Free latte', 250, 4, 'coffee', TRUE, 0),
@@ -475,16 +475,16 @@ INSERT INTO pos_refunds (id, ticket_id, method, amount, tax, reason, staff_id, r
 INSERT INTO pos_refund_items (id, refund_id, ticket_item_id, qty) VALUES
   ('5a3b1e00-0000-4000-8000-00000000238d', '5a3b1e00-0000-4000-8000-000000002329', 20, 1);
 
-INSERT INTO pos_loyalty_ledger (id, customer_id, kind, points, visit, reward_id, staff_id, at) VALUES
-  ('5a3b1e00-0000-4000-8000-0000000023f1', 1, 'adjust', 1469, 36, NULL, NULL, now() - interval '5191200 seconds'),
-  ('5a3b1e00-0000-4000-8000-0000000023f2', 1, 'earn', 9, 1, NULL, 1, now() - interval '871200 seconds'),
-  ('5a3b1e00-0000-4000-8000-0000000023f3', 1, 'redeem', -250, 0, 1, 1, now() - interval '525600 seconds'),
-  ('5a3b1e00-0000-4000-8000-0000000023f4', 1, 'earn', 12, 1, NULL, 1, now() - interval '2400 seconds'),
-  ('5a3b1e00-0000-4000-8000-0000000023f5', 2, 'adjust', 404, 11, NULL, NULL, now() - interval '5191200 seconds'),
-  ('5a3b1e00-0000-4000-8000-0000000023f6', 2, 'earn', 16, 1, NULL, 1, now() - interval '180000 seconds'),
-  ('5a3b1e00-0000-4000-8000-0000000023f7', 3, 'adjust', 2689, 63, NULL, NULL, now() - interval '5191200 seconds'),
-  ('5a3b1e00-0000-4000-8000-0000000023f8', 3, 'redeem', -600, 0, 3, 1, now() - interval '1216800 seconds'),
-  ('5a3b1e00-0000-4000-8000-0000000023f9', 3, 'earn', 21, 1, NULL, 1, now() - interval '93600 seconds');
+INSERT INTO pos_loyalty_ledger (id, customer_id, kind, points, visit, reward_id, staff_id, at, review, counts) VALUES
+  ('5a3b1e00-0000-4000-8000-0000000023f1', 1, 'adjust', 1469, 36, NULL, NULL, now() - interval '5191200 seconds', 'allowed', 1),
+  ('5a3b1e00-0000-4000-8000-0000000023f2', 1, 'earn', 9, 1, NULL, 1, now() - interval '871200 seconds', 'allowed', 1),
+  ('5a3b1e00-0000-4000-8000-0000000023f3', 1, 'redeem', -250, 0, 1, 1, now() - interval '525600 seconds', 'allowed', 1),
+  ('5a3b1e00-0000-4000-8000-0000000023f4', 1, 'earn', 12, 1, NULL, 1, now() - interval '2400 seconds', 'allowed', 1),
+  ('5a3b1e00-0000-4000-8000-0000000023f5', 2, 'adjust', 404, 11, NULL, NULL, now() - interval '5191200 seconds', 'allowed', 1),
+  ('5a3b1e00-0000-4000-8000-0000000023f6', 2, 'earn', 16, 1, NULL, 1, now() - interval '180000 seconds', 'allowed', 1),
+  ('5a3b1e00-0000-4000-8000-0000000023f7', 3, 'adjust', 2689, 63, NULL, NULL, now() - interval '5191200 seconds', 'allowed', 1),
+  ('5a3b1e00-0000-4000-8000-0000000023f8', 3, 'redeem', -600, 0, 3, 1, now() - interval '1216800 seconds', 'allowed', 1),
+  ('5a3b1e00-0000-4000-8000-0000000023f9', 3, 'earn', 21, 1, NULL, 1, now() - interval '93600 seconds', 'allowed', 1);
 
 INSERT INTO pos_gift_cards (id, code, status, balance, issued_at) VALUES
   (1, 'GC-48219930', 'active', '38.50', now() - interval '3466800 seconds');

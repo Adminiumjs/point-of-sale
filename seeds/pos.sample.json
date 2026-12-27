@@ -4732,7 +4732,10 @@
           },
           "points": 1240,
           "lifetime_points": 1490,
-          "visits": 38
+          "visits": 38,
+          "visits_before": 38,
+          "points_good": 1240,
+          "ever_good": 1490
         },
         {
           "@label": "customer:luis",
@@ -4744,7 +4747,10 @@
           },
           "points": 420,
           "lifetime_points": 420,
-          "visits": 12
+          "visits": 12,
+          "visits_before": 12,
+          "points_good": 420,
+          "ever_good": 420
         },
         {
           "@label": "customer:aisha",
@@ -4756,7 +4762,10 @@
           },
           "points": 2110,
           "lifetime_points": 2710,
-          "visits": 64
+          "visits": 64,
+          "visits_before": 64,
+          "points_good": 2110,
+          "ever_good": 2710
         }
       ]
     },
@@ -9102,6 +9111,8 @@
           "visit": 36,
           "reward_id": null,
           "staff_id": null,
+          "review": "allowed",
+          "counts": 1,
           "at": {
             "@ago": "P60DT2H"
           }
@@ -9118,6 +9129,8 @@
           "staff_id": {
             "@ref": "staff:sam"
           },
+          "review": "allowed",
+          "counts": 1,
           "at": {
             "@ago": "P10DT2H"
           }
@@ -9136,6 +9149,8 @@
           "staff_id": {
             "@ref": "staff:sam"
           },
+          "review": "allowed",
+          "counts": 1,
           "at": {
             "@ago": "P6DT2H"
           }
@@ -9152,6 +9167,8 @@
           "staff_id": {
             "@ref": "staff:sam"
           },
+          "review": "allowed",
+          "counts": 1,
           "at": {
             "@ago": "PT40M"
           }
@@ -9166,6 +9183,8 @@
           "visit": 11,
           "reward_id": null,
           "staff_id": null,
+          "review": "allowed",
+          "counts": 1,
           "at": {
             "@ago": "P60DT2H"
           }
@@ -9182,6 +9201,8 @@
           "staff_id": {
             "@ref": "staff:sam"
           },
+          "review": "allowed",
+          "counts": 1,
           "at": {
             "@ago": "P2DT2H"
           }
@@ -9196,6 +9217,8 @@
           "visit": 63,
           "reward_id": null,
           "staff_id": null,
+          "review": "allowed",
+          "counts": 1,
           "at": {
             "@ago": "P60DT2H"
           }
@@ -9214,6 +9237,8 @@
           "staff_id": {
             "@ref": "staff:sam"
           },
+          "review": "allowed",
+          "counts": 1,
           "at": {
             "@ago": "P14DT2H"
           }
@@ -9230,6 +9255,8 @@
           "staff_id": {
             "@ref": "staff:sam"
           },
+          "review": "allowed",
+          "counts": 1,
           "at": {
             "@ago": "P1DT2H"
           }

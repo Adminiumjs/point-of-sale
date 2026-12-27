@@ -78,6 +78,7 @@ function standInDesk(ledger: Ledger): Desk {
     oneByOne: async () => ({ results: [], notRun: 0 }),
     lookUp: async () => ({ found: false }),
     stockWords: async () => [],
+    writtenBy: async () => null,
     cardPrintUrl: async () => '',
   };
 }

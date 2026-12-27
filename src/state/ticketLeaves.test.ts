@@ -51,6 +51,7 @@ function standIn(over: Partial<Desk> = {}): Desk & { calls: Call[] } {
     oneByOne: async () => ({ results: [], notRun: 0 }),
     lookUp: async () => ({ found: false }),
     stockWords: async () => [],
+    writtenBy: async () => null,
     cardPrintUrl: async () => '/print',
   };
   const desk = { ...base, ...over, calls } as Desk & { calls: Call[] };

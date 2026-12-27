@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { SinkRow } from '../data/sink';
 import { MoveRefused } from './move';
-import { lookAtPoints, readAfter, runPointsMove, settlePoints, takeOver, turnBack, type PointsMoveDoor } from './pointsMove';
+import { decide, keyGuests, lookAtPoints, readAfter, runPointsMove, settlePoints, settleSale, takeOver, turnBack, type PointsMoveDoor } from './pointsMove';
 
 const words = { levels: { silver: 'Silver', gold: 'Gold', platinum: 'Platinum' }, terms: 'Terms' };
 const NOW = new Date('2027-03-01T09:00:00Z');
@@ -16,9 +16,9 @@ function shop(over: Record<string, SinkRow[]> = {}) {
     'offers:points_rewards': [],
     'offers:points_members': [],
     customers: [
-      { id: 1, name: 'Dana', email: 'dana@example.com', mobile: '4155550132', member_no: '1001', points: 1083, lifetime_points: 1490, points_kept: null, ever_kept: null, points_said: 0 },
-      { id: 2, name: 'Theo', email: null, mobile: '4155550177', member_no: '1002', points: 214, lifetime_points: 214, points_kept: null, ever_kept: null, points_said: 0 },
-      { id: 3, name: 'Omar', email: null, mobile: '4155550141', member_no: '1003', points: 0, lifetime_points: 0, points_kept: null, ever_kept: null, points_said: 0 },
+      { id: 1, name: 'Dana', email: 'dana@example.com', mobile: '4155550132', member_no: '1001', points_good: 1083, ever_good: 1490, points_kept: null, ever_kept: null, points_said: 0 },
+      { id: 2, name: 'Theo', email: null, mobile: '4155550177', member_no: '1002', points_good: 214, ever_good: 214, points_kept: null, ever_kept: null, points_said: 0 },
+      { id: 3, name: 'Omar', email: null, mobile: '4155550141', member_no: '1003', points_good: 0, ever_good: 0, points_kept: null, ever_kept: null, points_said: 0 },
     ],
     rewards: [
       { id: 1, name: 'Free latte', points: 250, menu_item_id: 7, active: 1, position: 2 },
@@ -31,6 +31,7 @@ function shop(over: Record<string, SinkRow[]> = {}) {
     ],
     tickets: [],
     ticket_items: [],
+    refunds: [],
     loyalty_ledger: [],
     points_asks: [],
     ...over,
@@ -46,21 +47,41 @@ function shop(over: Record<string, SinkRow[]> = {}) {
     if (w.op === 'not_null') return value !== null;
     if (w.op === 'is_null') return value === null;
     if (w.op === 'in') return (w.value as unknown[]).map(String).includes(String(value));
+    if (w.op === 'lt') return value !== null && (value as never) < (w.value as never);
+    if (w.op === 'gt') return value !== null && (value as never) > (w.value as never);
     return String(value).toLowerCase() === String(w.value).toLowerCase();
   };
+  /** What Adminium works out by itself: what counts, and whether a guest's email and mobile are read. */
+  const worked = () => {
+    for (const row of tables['loyalty_ledger']!) {
+      const was = Number(row['counts'] ?? 1);
+      row['counts'] = row['review'] === 'left-out' || (row['doubled'] === true && row['review'] !== 'allowed') ? 0 : row['review'] === 'allowed' ? 1 : was;
+      row['review'] ??= 'new';
+      const guest = tables['customers']!.find((one) => one['id'] === row['customer_id'])!;
+      const by = (Number(row['counts']) - was) * Number(row['points']);
+      Object.assign(guest, { points_good: Number(guest['points_good']) + by, ever_good: Number(guest['ever_good']) + by });
+    }
+    for (const row of tables['customers']!) {
+      row['has'] = row['keyed_at'] == null ? null : row['keys'];
+      row['waits'] = Number(row['points_kept'] ?? 0) > 0 && Number(row['points_said']) === 0 ? 1 : 0;
+    }
+  };
+  worked();
   const door: PointsMoveDoor = {
+    writtenBy: async (_table, id) => ({ by: id === 90 ? 'Maya' : null, at: '2027-01-05T08:00:00.000Z' }),
     rows: (table, where) => Promise.resolve(tables[table]!.filter((row) => match(row, where as never)).map((row) => ({ ...row }))),
     patch: async (table, id, values) => {
       fail.patch?.(table, values);
       wrote.push(`${table}:${Object.keys(values).join('+')}`);
       Object.assign(tables[table]!.find((row) => String(row['id']) === String(id))!, values, ...(table === 'customers' ? [{ kept_at: NOW.toISOString() }] : []));
+      worked();
     },
     create: async (table, values) => {
       wrote.push(`${table}:new`);
       tables[table]!.push({ id: tables[table]!.length + 1, ...values });
     },
   };
-  return { door, tables, wrote, fail, run: () => runPointsMove(door, { words, now: () => NOW }) };
+  return { door, tables, wrote, fail, worked, run: () => runPointsMove(door, { words, now: () => NOW }) };
 }
 
 describe('the look before', () => {
@@ -79,8 +100,10 @@ describe('the move', () => {
     expect(tables['offers:points_levels']!.map((row) => [row['name'], row['from_points']])).toEqual([['Silver', 0], ['Gold', 1000], ['Platinum', 2500]]);
     expect(tables['offers:points_rewards']!.map((row) => [row['name'], row['active'], row['not_alone']])).toEqual([['Pumpkin loaf', false, true], ['Free latte', true, true]]);
     expect(tables['offers:settings']![0]).toMatchObject({ points_state: 'on', points_each: 1, points_months: 36, points_terms: 'Terms', points_terms_version: '2027-03-01' });
-    expect(wrote.at(-1)).toBe('settings:points_in_offers');
-    expect(wrote.filter((one) => one.startsWith('settings:'))).toHaveLength(1);
+    expect(wrote.at(-1)).toBe('settings:points_in_offers+points_checked');
+    expect(wrote.filter((one) => one.includes('points_in_offers'))).toHaveLength(1);
+    // Beside the points: the email and the mobile they may be brought to, as Offers spells them.
+    expect(tables['customers']!.map((row) => [row['email_key'] ?? null, row['mobile_key'] ?? null, row['keys'] ?? null])).toEqual([['dana@example.com', '4155550132', 3], [null, '4155550177', 2], [null, null, null]]);
   });
 
   it('is held up by a reward on an open ticket, and not by a struck one or a paid ticket', async () => {
@@ -99,6 +122,12 @@ describe('the move', () => {
     };
     expect(await run()).toEqual({ state: 'ask-owner' });
     expect(wrote).toEqual([]);
+    // Somebody who may change Offers and not the till's own switch: the till's manager.
+    fail.patch = (table) => {
+      if (table === 'settings') throw new MoveRefused(403, 'COLUMN_FORBIDDEN');
+    };
+    expect(await run()).toEqual({ state: 'ask-owner' });
+    expect(wrote.filter((one) => !one.startsWith('offers:settings'))).toEqual([]);
   });
 
   it('stopped half-way switches nothing over, and pressed again goes on without a second level or reward', async () => {
@@ -111,8 +140,8 @@ describe('the move', () => {
     expect(tables['settings']![0]!['points_in_offers']).toBeNull();
     fail.patch = undefined;
     // A sale the till made in between counts.
-    tables['customers']![1]!['points'] = 224;
-    tables['customers']![1]!['lifetime_points'] = 224;
+    tables['customers']![1]!['points_good'] = 224;
+    tables['customers']![1]!['ever_good'] = 224;
     expect(await run()).toEqual({ state: 'done', guests: 2, points: 1307 });
     expect(tables['offers:points_levels']).toHaveLength(3);
     expect(tables['offers:points_rewards']).toHaveLength(2);
@@ -121,7 +150,7 @@ describe('the move', () => {
   it('says so when the tills sell on faster than the sums can be compared', async () => {
     const { run, fail, tables } = shop();
     fail.patch = (table) => {
-      if (table === 'customers') tables['customers']![0]!['points'] = Number(tables['customers']![0]!['points']) + 1;
+      if (table === 'customers') tables['customers']![0]!['points_good'] = Number(tables['customers']![0]!['points_good']) + 1;
     };
     expect(await run()).toEqual({ state: 'busy' });
     expect(tables['settings']![0]!['points_in_offers']).toBeNull();
@@ -151,18 +180,19 @@ describe('after the switch', () => {
     const { door, tables } = await moved();
     tables['tickets']!.push({ id: 9, number: '5179', points_member: null }, { id: 10, number: '5180', points_member: 4 });
     tables['loyalty_ledger']!.push(row(1, 2, 9, 9), row(2, 2, 14, 10));
-    Object.assign(tables['customers']![1]!, { points: 214 + 9 + 14, lifetime_points: 214 + 9 + 14 });
+    Object.assign(tables['customers']![1]!, { points_good: 214 + 9 + 14, ever_good: 214 + 9 + 14 });
     await settlePoints(door);
     expect(tables['customers']![1]).toMatchObject({ points_kept: 223, ever_kept: 223 });
   });
 
   it('an old row of a guest who said yes is listed, with why, and taken over once', async () => {
-    const { door, tables } = await moved();
+    const { door, tables, worked } = await moved();
     tables['customers']![0]!['points_said'] = 1;
     tables['offers:points_members']!.push({ id: 4, email: 'dana@example.com', state: 'active', balance: 1083 });
     tables['points_asks']!.push({ id: 1, kind: 'bring', customer_id: 1 });
     tables['tickets']!.push({ id: 9, number: '5179', points_member: null }, { id: 11, number: '5011', points_member: null });
     tables['loyalty_ledger']!.push(row(1, 1, 9, 9), row(2, 1, -12, 11, 'adjust'), { ...row(3, 1, 50, 9), at: '2027-02-01T10:00:00Z' });
+    worked();
     const after = (await readAfter(door))!;
     expect(after).toMatchObject({ guests: 2, points: 1297, yes: 1, brought: 1083, canTurnBack: false });
     expect(after.waiting).toEqual([{ id: '2', name: 'Theo', mobile: '4155550177', points: 214 }]);
@@ -171,6 +201,65 @@ describe('after the switch', () => {
     expect(tables['loyalty_ledger']![0]).toMatchObject({ taken_member: 4, taken_reason: 'A till that was offline' });
     expect((await readAfter(door))!.late).toHaveLength(1);
     expect(await takeOver(door, { id: '2', customerId: '3' }, 'x', NOW)).toBe('not-a-member');
+  });
+
+  const forged = (over: SinkRow = {}): SinkRow => ({ id: 90, customer_id: 2, kind: 'earn', points: 5000, ticket_id: null, at: '2027-02-01T10:00:00Z', counts: 0, review: 'new', ...over });
+
+  it('a row with no ticket behind it is listed with who wrote it, and comes over only when the owner says so', async () => {
+    const { door, tables, run } = shop({ loyalty_ledger: [forged()] });
+    expect((await lookAtPoints(door)).doubts).toEqual([{ id: '90', at: '2027-01-05T08:00:00.000Z', customerId: '2', name: 'Theo', ticket: null, points: 5000, why: 'no-ticket', by: 'Maya', said: false }]);
+    expect(await run()).toEqual({ state: 'done', guests: 2, points: 1297 });
+    expect((await readAfter(door))!).toMatchObject({ counted: false, doubts: [{ id: '90' }] });
+    await decide(door, ['90'], false);
+    await settlePoints(door);
+    expect(tables['customers']![1]!['points_kept']).toBe(214);
+    expect((await readAfter(door))!.doubts).toEqual([]);
+    const other = await moved({ loyalty_ledger: [forged()] });
+    await decide(other.door, ['90'], true);
+    await settlePoints(other.door);
+    expect(other.tables['customers']![1]!['points_kept']).toBe(5214);
+  });
+
+  it('where an earlier version moved everything, nothing is taken until the owner leaves the row out', async () => {
+    const { door, tables, worked } = shop({ settings: [{ id: 1, points_in_offers: NOW.toISOString(), points_checked: null }], loyalty_ledger: [forged()] });
+    Object.assign(tables['customers']![1]!, { points_kept: 5214, ever_kept: 5214 });
+    Object.assign(tables['customers']![0]!, { points_kept: 1083, ever_kept: 1490 });
+    worked();
+    await settlePoints(door);
+    // The email and mobile are read, the points stay.
+    expect(tables['customers']![1]).toMatchObject({ points_kept: 5214, keys: 2, mobile_key: '4155550177' });
+    expect((await readAfter(door))!.counted).toBe(true);
+    await decide(door, ['90'], false);
+    await settlePoints(door);
+    expect(tables['customers']![1]!['points_kept']).toBe(214);
+    expect(tables['customers']![0]!['points_kept']).toBe(1083);
+  });
+
+  it('a second row for one paid ticket is the owner’s to look at', async () => {
+    const { door, tables } = await moved({ tickets: [{ id: 9, number: '5179', points_worth: 60, points_open: -60 }], loyalty_ledger: [{ ...row(1, 2, 60, 9), counts: 1 }, { ...row(2, 2, 60, 9), counts: 1, at: '2027-03-02T10:00:05Z' }] });
+    expect(tables['loyalty_ledger']!.map((one) => one['counts'])).toEqual([1, 0]);
+    expect((await readAfter(door))!.doubts).toMatchObject([{ id: '2', why: 'twice', ticket: '5179' }]);
+    expect(tables['customers']![1]!['points_kept']).toBe(154);
+  });
+
+  it('a sale and a refund the closed history could not take are settled once, a waiting guest’s in what waits', async () => {
+    const { door, tables } = await moved({ tickets: [{ id: 9, number: '5179', customer_id: 2, closed_at: '2027-02-28T20:00:00Z', visit_since: 1, points_worth: 30, points_member: null, points_seen_at: null, points_given: 0 }, { id: 11, number: '5011', customer_id: 2, points_given: 40, points_member: null }], refunds: [{ id: 1, ticket_id: 11, amount: 11, tax: 1, refunded_at: '2027-03-02T10:00:00Z' }] });
+    const { sales } = (await readAfter(door))!;
+    expect(sales.map((one) => [one.ticket, one.why, one.points, one.said])).toEqual([['5179', 'offline', 30, false], ['5011', 'refund', -10, false]]);
+    for (const sale of sales) await settleSale(door, sale, NOW);
+    expect(tables['customers']![1]!['points_kept']).toBe(234);
+    expect((await readAfter(door))!.sales).toEqual([]);
+    // A second refund of the same ticket is a new one, and never more than the ticket gave.
+    tables['refunds']!.push({ id: 2, ticket_id: 11, amount: 90, tax: 0, refunded_at: '2027-03-03T10:00:00Z' });
+    expect((await readAfter(door))!.sales.map((one) => one.points)).toEqual([-30]);
+  });
+
+  it('a guest whose row changed while points waited is read again', async () => {
+    const { door, tables, worked } = await moved();
+    Object.assign(tables['customers']![1]!, { mobile: '+1 415 555 0199', keyed_at: null });
+    worked();
+    await keyGuests(door, NOW);
+    expect(tables['customers']![1]).toMatchObject({ mobile_key: '+14155550199', keys: 2, points_kept: 214 });
   });
 
   it('is turned back until the first yes, and not in the moment of one', async () => {

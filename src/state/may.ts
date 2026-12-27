@@ -33,8 +33,18 @@ export function may(access: StaffAccess | null, ref: string, action: TableAction
 /** Making a gift card is a grant of its own in Offers (its desk role's): a plain cashier does not hold it. */
 export const mayIssueCards = (access: StaffAccess | null, names: Names = {}): boolean => may(access, 'offers:gift_cards', 'create', names);
 
-/** Holds the till's manager role. */
-export const isManager = (access: StaffAccess | null): boolean => access !== null && access.roles.some((role) => role.slug === MANAGER_ROLE);
+/** The owner's role: a manager who also decides on the points of the till's own time. */
+export const OWNER_ROLE = `${APP_KEY}-owner`;
+
+/** Holds the till's manager role, or the owner's, which has all of it. */
+export const isManager = (access: StaffAccess | null): boolean => access !== null && access.roles.some((role) => role.slug === MANAGER_ROLE || role.slug === OWNER_ROLE);
+
+/**
+ * Whether the points of the till's own time are this person's to decide on:
+ * the owner's role, or a Super Admin — the only one who may take a row out of
+ * the points' history, which no role of the till's may.
+ */
+export const isOwner = (access: StaffAccess | null): boolean => access === null || access.roles.some((role) => role.slug === OWNER_ROLE) || may(access, 'loyalty_ledger', 'delete');
 
 /**
  * Who is shown the banner that brings the till's cards into Offers: the
@@ -47,7 +57,7 @@ export const mayRunCardMove = (access: StaffAccess | null, names: Names = {}): b
 
 /**
  * Who sees the way to moving the till's points into Offers: the till's
- * managers, and whoever may change Offers' settings. A manager who may not
- * change those is told by the move itself to ask the owner (`ask-owner`).
+ * managers, and whoever may change Offers' settings. The move itself is the
+ * owner's (`isOwner`): a manager is told to ask them (`ask-owner`).
  */
 export const mayRunPointsMove = mayRunCardMove;

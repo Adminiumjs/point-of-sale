@@ -51,6 +51,9 @@ describe("the shop's people", () => {
           { table: 'points_asks', column: 'mobile', holds: 'phone', via: 'customer_id' },
           { table: 'points_asks', column: 'name', holds: 'name', via: 'customer_id' },
           { table: 'points_asks', column: 'proof', holds: 'details', via: 'customer_id' },
+          // The email and the mobile their waiting points were brought to.
+          { table: 'points_asks', column: 'own_email', holds: 'email', via: 'customer_id' },
+          { table: 'points_asks', column: 'own_mobile', holds: 'phone', via: 'customer_id' },
         ],
         // A member may be known by their mobile alone (walk-ins): texts, the do-not-text list and an erasure find them by it.
         phone: 'mobile',
@@ -64,7 +67,7 @@ describe("the shop's people", () => {
 
   it('ask for the Adminium that reads them, and come as a patch', () => {
     expect(m.compatibility.minAdminiumVersion).toBe('0.4.17');
-    expect(m.version).toBe('0.3.9');
+    expect(m.version).toBe('0.3.10');
     expect(valid(m)).toMatchObject({ ok: true });
   });
 
@@ -77,8 +80,10 @@ describe("the shop's people", () => {
     expect(valid(drifted)).toMatchObject({ ok: false });
   });
 
-  it('are customers by their visits, the count the loyalty ledger keeps', () => {
-    expect(column('customers', 'visits')).toMatchObject({ type: 'int', rules: { rollup: { from: 'loyalty_ledger', via: 'customer_id', sum: 'visit' } } });
+  it('are customers by their visits, the points history’s until the points moved, and their paid tickets’ since', () => {
+    expect(column('customers', 'visits')).toMatchObject({ type: 'int', rules: { formula: { add: [{ coalesce: ['visits_before', 0] }, { coalesce: ['visits_since', 0] }] } } });
+    expect(column('customers', 'visits_before')).toMatchObject({ rules: { rollup: { from: 'loyalty_ledger', via: 'customer_id', sum: 'visit' } } });
+    expect(column('customers', 'visits_since')).toMatchObject({ rules: { rollup: { from: 'tickets', via: 'customer_id', sum: 'visit_since' } } });
   });
 
   it("are copied onto text columns, linked back to the member where the row has a link (a booking has none)", () => {
@@ -111,7 +116,10 @@ describe("the shop's people", () => {
     expect(m.roles.map((role) => [role.key, role.permissions.includes('table:@customers:read_pii')])).toEqual([
       ['cashier', true],
       ['manager', true],
+      // The owner's role is the manager's with more: what it does not say itself comes from there.
+      ['owner', false],
     ]);
+    expect(m.roles.find((role) => role.key === 'owner')).toMatchObject({ cloneFrom: 'manager' });
   });
 });
 

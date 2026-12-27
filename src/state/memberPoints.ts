@@ -213,7 +213,7 @@ async function standing(door: PointsDoor, row: SinkRow | undefined): Promise<Sin
  */
 export async function findMember(door: PointsDoor, guest: Pick<AskGuest, 'email' | 'mobile'> & { id?: RowId | null }, levels: readonly PointsLevel[] = []): Promise<PointsMember | null> {
   if (guest.id !== undefined && guest.id !== null) {
-    const asks = (await door.rows('points_asks', { and: [eq('customer_id', key(guest.id)), { column: 'kind', op: 'in', value: ['bring', 'join'] }] } as ListCondition, 200)).sort((a, b) => num(b['id']) - num(a['id']));
+    const asks = (await door.rows('points_asks', { and: [eq('customer_id', key(guest.id)), { column: 'kind', op: 'in', value: ['bring', 'join'] }] } as ListCondition, 200)).filter((ask) => ask['state'] !== 'undone').sort((a, b) => num(b['id']) - num(a['id']));
     for (const ask of asks.slice(0, 5)) {
       const made = await standing(door, (await door.rows('offers:points_members', { and: [eq('old_table', ASKS), eq('old_row', String(ask['id']))] } as ListCondition, 1))[0]);
       if (made !== null) return memberOf(made, levels);
@@ -321,12 +321,32 @@ export async function saveAsk(door: PointsDoor, values: SinkRow): Promise<SinkRo
     if (mine !== undefined) return mine;
     // Another till brought this guest's points a moment ago: they said yes there, and that is what was asked.
     if (values['kind'] === 'bring') {
-      const theirs = (await door.rows('points_asks', { and: [eq('customer_id', values['customer_id']), eq('kind', 'bring')] } as ListCondition, 1))[0];
+      const theirs = (await door.rows('points_asks', { and: [eq('customer_id', values['customer_id']), eq('kind', 'bring'), eq('state', 'kept')] } as ListCondition, 1))[0];
       if (theirs !== undefined) return theirs;
     }
     throw raw;
   }
 }
+
+/** Points from the till's own time that a guest brought, who asked for it, and the member who has them now. */
+export interface Brought {
+  askId: string;
+  points: number;
+  /** Who stood at the till, and whose sign-in it was. */
+  by: string | null;
+  signedIn: string | null;
+  at: string | null;
+  memberId: string;
+}
+export async function readBrought(door: PointsDoor, customerId: RowId): Promise<Brought | null> {
+  const [ask] = await door.rows('points_asks', { and: [eq('customer_id', key(customerId)), eq('kind', 'bring'), eq('state', 'kept')] } as ListCondition, 1);
+  if (ask === undefined || num(ask['kept']) <= 0) return null;
+  const [entry] = await door.rows('offers:points_entries', { and: [eq('source_table', ASKS), eq('source_row', String(ask['id']))] } as ListCondition, 1);
+  if (entry === undefined) return null;
+  return { askId: String(ask['id']), points: num(ask['kept']), by: text(ask['by']), signedIn: text(ask['written_by']), at: text(ask['at']), memberId: String(entry['member_id']) };
+}
+/** Takes brought points back from the member they went to: they wait at the till again, for the right one. */
+export const unbringValues = (brought: Brought, reason: string): SinkRow => ({ state: 'undone', undone_member: key(brought.memberId), undone_reason: reason.trim().slice(0, 200) });
 
 /** The voucher a swap made. */
 export async function voucherOf(door: PointsDoor, askId: unknown): Promise<string | null> {

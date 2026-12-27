@@ -542,6 +542,9 @@ export function buildSample(): SampleBundle {
       points: mine.reduce((sum, h) => sum + h[2], 0),
       lifetime_points: mine.filter((h) => h[4] === null).reduce((sum, h) => sum + h[2], 0),
       visits: mine.reduce((sum, h) => sum + h[3], 0),
+      visits_before: mine.reduce((sum, h) => sum + h[3], 0),
+      points_good: mine.reduce((sum, h) => sum + h[2], 0),
+      ever_good: mine.filter((h) => h[4] === null).reduce((sum, h) => sum + h[2], 0),
     };
   };
   const customers = [
@@ -564,6 +567,9 @@ export function buildSample(): SampleBundle {
     visit,
     reward_id: reward === null ? null : ref(`reward:${reward}`),
     staff_id: kind === 'adjust' ? null : ref('staff:sam'),
+    // The sample's guests bring their points along: the owner has looked at these rows, so they count.
+    review: 'allowed',
+    counts: 1,
     at: daysAgo === 0 ? ago(40) : { '@ago': `P${String(daysAgo)}DT2H` },
   }));
 
