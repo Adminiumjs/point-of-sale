@@ -155,10 +155,13 @@ describe('the move', () => {
   it('afterwards shows who waits, and the old rows with their button', () => {
     const after = { movedAt: '2027-03-01T09:00:00Z', guests: 201, points: 48210, yes: 61, brought: 26910, waiting: [{ id: '2', name: 'Theo', mobile: null, points: 214 }], canTurnBack: false, counted: true, sales: [{ ticketId: '7', ticket: '5012', at: '2027-03-02T08:15:00Z', customerId: '2', name: 'Theo', why: 'refund' as const, points: -5, said: false }], doubts: [{ id: 'a', at: '2027-02-01T08:15:00Z', customerId: '2', name: 'Theo', ticket: null, points: 5000, why: 'no-ticket' as const, by: 'Maya', said: false }], late: [{ id: '9', at: '2027-03-01T08:15:00Z', customerId: '1', name: 'Dana Whitfield', ticket: '5179', why: 'offline' as const, points: 9 }] };
     const shown = html(<Loyalty />, { ...two, pointsMoved: '2027-03-01T09:00:00Z', pointsMove: { ...first.pointsMove, open: true, after } });
-    for (const words of ['61 guests', '26,910 points came along', 'Nothing for you to do.', '1 March 2030', 'A till that was offline', '+9', 'Take over']) expect(shown.replace('March 1, 2030', '1 March 2030')).toContain(words);
+    for (const words of ['61 guests', '26,910 points came along', '1 March 2030', 'A till that was offline', '+9', 'Take over']) expect(shown.replace('March 1, 2030', '1 March 2030')).toContain(words);
     expect(shown).not.toContain('Turn it back');
+    // "Nothing for you to do" only while no row or ticket asks for a word.
+    expect(shown).not.toContain('Nothing for you to do.');
+    expect(html(<Loyalty />, { ...two, pointsMoved: '2027-03-01T09:00:00Z', pointsMove: { ...first.pointsMove, open: true, after: { ...after, doubts: [], sales: [], late: [] } } })).toContain('Nothing for you to do.');
     // A row with no ticket behind it is there with its writer; only the owner is given the buttons.
-    for (const words of ['Rows with no paid ticket behind them', 'Nothing is taken from anybody until you leave a row out.', 'Maya', 'No ticket', '+5000', 'Tickets from before the move', '−5']) expect(shown).toContain(words);
+    for (const words of ['Rows with no paid ticket behind them', 'Nothing is taken from anybody until you leave a row out.', 'Maya', 'No ticket', '+5,000', 'Tickets from before the move', '−5']) expect(shown).toContain(words);
     const asManager = html(<Loyalty />, { ...two, pointsMoved: '2027-03-01T09:00:00Z', access: manager, pointsMove: { ...first.pointsMove, open: true, after } });
     expect(asManager).toContain('Maya');
     expect(asManager).toContain('The owner decides this');
