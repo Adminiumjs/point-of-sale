@@ -20,7 +20,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addOnBundle, appBundle, ENGINES, missing, OLD_ADD_ONS_REPO, oldAddOnsHere, ok, rawTables, taggedBundle, versionAfter, type Caller, type Engine, type RawTable } from './harness';
-import { standUp, upload, type Row, type Stand } from './stand';
+import { FROM_0310, standUp, upload, with0310, type Row, type Stand } from './stand';
 import { openTill, type Till } from './till';
 
 const FROM = '0.3.8';
@@ -32,13 +32,13 @@ const n = (value: unknown) => Number(value ?? 0);
 
 /** What this build adds to the tables of 0.3.8. */
 const NEW_TABLES = ['points_asks'];
-const NEW_COLUMNS: Record<string, string[]> = {
+const NEW_COLUMNS = with0310({
   customers: ['ever_kept', 'kept_at', 'points_kept', 'points_said'],
   loyalty_ledger: ['taken_at', 'taken_member', 'taken_reason'],
   refunds: ['t_points'],
   settings: ['points_in_offers'],
   tickets: ['points_due', 'points_member', 'points_total'],
-};
+});
 const plain = (ref: string) => ref.replace(/^pos_/, '');
 
 const RUNS = [
@@ -166,7 +166,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with guests' points, updated to ${
             expect([name, old(now.columns)]).toEqual([name, was.columns]);
             expect(now.rows.map(old), `the rows of ${name}`).toEqual(was.rows);
             // Empty, or a sum of nothing; `points_total` only repeats the ticket's own total.
-            for (const row of now.rows) for (const column of fresh) expect([name, column, n(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' ? n(row['total']) : 0]);
+            for (const row of now.rows) for (const column of fresh) if (!(FROM_0310[plain(name)] ?? []).includes(column)) expect([name, column, n(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' ? n(row['total']) : 0]);
           }
           const same = (row: Row) => [row['number'], row['status'], n(row['total']), n(row['net']), n(row['due'])];
           expect((await s.rows('tickets')).map(same)).toEqual(tickets.map(same));
@@ -218,7 +218,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with guests' points, updated to ${
           }, 240_000);
 
         it('moves only when the owner presses the button, and every balance comes along', async () => {
-          who.owner = await s.member('manager', 'Priya Nair', ['Offers manager']);
+          who.owner = await s.member('owner', 'Priya Nair', ['Offers manager']);
           const offers = s.as(who.owner);
           expect(await offers.rows('offers_points_members')).toEqual([]);
           expect(await offers.rows('offers_points_rewards')).toEqual([]);

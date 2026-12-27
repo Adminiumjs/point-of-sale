@@ -40,7 +40,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import manifest from '../../manifest.json';
 import { addOnBundle, appBundle, boot, Caller, ENGINES, FROM_ADMINIUM, FROM_VERSION, mailbox, missing, ok, rawTables, releasedBundle, releasedMissing, until, type Engine, type RawTable, type Server } from './harness';
-import { ADMIN, cents, doors, memberBook, readIds, type Row } from './stand';
+import { ADMIN, cents, doors, memberBook, readIds, with0310, type Row } from './stand';
 
 const why = missing() ?? releasedMissing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the update contract must run here, and cannot: ${why}`);
@@ -64,7 +64,7 @@ const TABLES = (manifest as unknown as { requiredSchema: { tables: { ref: string
  * Every one is new and empty: no row that was there changes.
  */
 const NEW_TABLES: string[] = ['points_asks'];
-const NEW_COLUMNS: Record<string, string[]> = {
+const NEW_COLUMNS = with0310({
   payments: ['approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere'],
   refunds: ['refund_ref', 'refund_state', 't_points'],
   // The guests' points in Offers.
@@ -76,11 +76,13 @@ const NEW_COLUMNS: Record<string, string[]> = {
   messages: ['reservation_id', 'text_reason'],
   // 0.3.4 (plan 84): the venue's line under its name and its accent per theme, on the guests' pages.
   settings: ['accent', 'accent_dark', 'look', 'points_in_offers', 'tagline'],
-};
+});
 const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
   payments: { method: ['online'] },
   refunds: { method: ['online'] },
   messages: { kind: ['pickup_ready', 'table_reminder', 'receipt_text'] },
+  // Points taken back with a refund, said as what they are (0.3.10).
+  loyalty_ledger: { kind: ['refund'] },
 };
 /**
  * What each engine's plan widens. From Adminium 0.3.77 a one-value list (the
@@ -351,14 +353,14 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
             expect([name, Object.keys(now.columns).filter((column) => fresh.includes(column)).sort()]).toEqual([name, [...fresh].sort()]);
             // A list's new value widens its check (the method's lists 'gift_card', the outbox kind's 'receipt', on every engine); nothing else about the constraints moves.
             // SQLite writes the table out again for a widened check, in its own case: compared without it.
-            const kept = (list: string[]) => list.filter((c) => !isNew(name, c) && !/gift_card/.test(c) && !(name === `${PREFIX}messages` && /^check\b.*\bkind\b/i.test(c))).map((c) => c.toLowerCase());
+            const kept = (list: string[]) => list.filter((c) => !isNew(name, c) && !/gift_card/.test(c) && !([`${PREFIX}messages`, `${PREFIX}loyalty_ledger`].includes(name) && /^check\b.*\bkind\b/i.test(c))).map((c) => c.toLowerCase());
             // Adminium 0.4.17 gives each link a total goes over an index of its own: the one thing that may come on top.
             const linkIndex = (c: string) => /^(create )?index .*\((\w+_id)\)$/.test(c);
             const [stood, stands] = [kept(was.constraints), kept(now.constraints)];
             expect([name, stands.filter((c) => stood.includes(c) || !linkIndex(c))]).toEqual([name, stood]);
             // The sample's own list notes each row whose table has a new column again, under the same key.
             const listed = name === `${PREFIX}sample_data`;
-            const noted = (row: Record<string, string | null>) => (listed && /^'?(customers|tickets)'?$/.test(String(row['table_ref'])) ? { ...row, row_hash: null, col_hashes: null } : row);
+            const noted = (row: Record<string, string | null>) => (listed && /^'?(customers|tickets|ticket_items|loyalty_ledger|gift_card_ledger|settings)'?$/.test(String(row['table_ref'])) ? { ...row, row_hash: null, col_hashes: null } : row);
             expect(now.rows.map(old).map(noted), `the rows of ${name}`).toEqual(was.rows.map(noted));
             // (A sum of nothing reads 0; `points_total` repeats the ticket's total, less the cards it sold.)
             for (const row of now.rows) for (const column of fresh) expect([name, column, cents(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' && row['total'] != null ? cents(row['total']) - cents(row['subtotal'] ?? 0) + cents(row['goods'] ?? 0) : 0]);

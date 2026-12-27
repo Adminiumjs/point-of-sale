@@ -12,7 +12,7 @@
 import { writeFileSync } from 'node:fs';
 
 import { appBundle, missing } from '../src/contract/harness.ts';
-import { standUp } from '../src/contract/stand.ts';
+import { importRows, standUp } from '../src/contract/stand.ts';
 
 const PORT = Number(process.env['POINTS_STAND_PORT'] ?? 8960);
 const OUT = process.env['POINTS_STAND_OUT'] ?? '';
@@ -67,13 +67,20 @@ async function main(): Promise<void> {
     for (const [i, [name, points, item]] of ([['Croissant', 180, 'Croissant'], ['Latte', 250, 'Latte'], ['Pumpkin loaf', 220, 'Pumpkin loaf'], ['Bag of beans', 900, 'Bag of beans']] as const).entries()) {
       await s.insert('rewards', { name, points, menu_item_id: items[item], active: true, position: i + 1 });
     }
-    for (const [name, mobile, email, points] of GUESTS) {
-      const guest = await s.insert('customers', { name, mobile, email });
-      if (points > 0) await s.insert('loyalty_ledger', { id: crypto.randomUUID(), customer_id: guest['id'], kind: 'earn', points, visit: 1, at: '2026-11-02T10:00:00.000Z' });
-    }
     const cashier = await s.member('cashier', 'Maya Ortiz');
     const manager = await s.member('manager', 'Tom Reyes');
-    const owner = await s.member('manager', 'Priya Nair', ['Offers manager']);
+    const owner = await s.member('owner', 'Priya Nair', ['Offers manager']);
+    // What the guests had on the shop's old cards, written by hand by its manager.
+    const byHand = s.as(manager);
+    let jonas: unknown;
+    for (const [name, mobile, email, points] of GUESTS) {
+      const guest = await s.insert('customers', { name, mobile, email });
+      if (points > 0) await byHand.insert('loyalty_ledger', { id: crypto.randomUUID(), customer_id: guest['id'], kind: 'adjust', points, visit: 1, at: '2026-11-02T10:00:00.000Z' });
+      if (name.startsWith('Jonas')) jonas = guest['id'];
+    }
+    // One row a file brought in, with no ticket behind it: the owner is asked about it.
+    const brought = await importRows(s.staff, s.connectionId, s.ids['loyalty_ledger']!, [{ id: crypto.randomUUID(), customer_id: jonas, kind: 'earn', points: 5000, visit: 0, at: '2026-11-03T10:00:00.000Z' }]);
+    if (!brought.text.includes('succeeded')) throw new Error(`the file: ${brought.text}`);
     const out: PointsStand = {
       base: s.server.base,
       pid: process.pid,

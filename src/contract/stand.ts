@@ -56,11 +56,48 @@ export interface Stand {
   rows(ref: string, query?: string): Promise<Row[]>;
   config(): Promise<{ addOns?: Record<string, unknown>; tables?: Record<string, string> } & Row>;
   /** A second member of staff holding one of the till's roles, signed in; `also` names other roles they hold (`Offers manager`). */
-  member(role: 'cashier' | 'manager', name: string, also?: readonly string[]): Promise<Caller>;
+  member(role: 'cashier' | 'manager' | 'owner', name: string, also?: readonly string[]): Promise<Caller>;
   /** The same doors, spoken through another caller. */
   as(caller: Caller): Pick<Stand, 'insert' | 'post' | 'update' | 'patch' | 'dryCreate' | 'dryUpdate' | 'one' | 'rows'>;
   refreshIds(): Promise<void>;
 }
+
+/** Brings a file's lines in to a table, as whoever may import does on Adminium's own page. */
+export async function importRows(caller: Caller, connectionId: string, table: string, lines: readonly Row[]): Promise<{ status: number; text: string }> {
+  const columns = Object.keys(lines[0]!);
+  const csv = [columns.join(','), ...lines.map((line) => columns.map((column) => String(line[column] ?? '')).join(','))].join('\n');
+  const up = await caller.post<{ data: { fileId: string } }>('/api/v1/imports/upload?filename=points.csv', Buffer.from(csv), { 'content-type': 'text/csv' });
+  if (up.status !== 201) return { status: up.status, text: JSON.stringify(up.body) };
+  const { fileId } = up.body.data;
+  const made = await caller.post<{ data: { import: { id: string } } }>('/api/v1/imports', { fileId, connectionId, table, mapping: { columns: columns.map((column) => ({ from: column, to: column })) } });
+  if (made.status !== 201) return { status: made.status, text: JSON.stringify(made.body) };
+  const { id } = made.body.data.import;
+  ok(await caller.post(`/api/v1/imports/${id}/run`), 202);
+  const done = await until(async () => {
+    const now = ok(await caller.get<{ data: { status: string; stats: unknown } }>(`/api/v1/imports/${id}`)).data;
+    return ['succeeded', 'failed', 'cancelled'].includes(now.status) ? now : undefined;
+  }, 'the lines to be brought in');
+  return { status: 201, text: JSON.stringify(done) };
+}
+
+/**
+ * What 0.3.10 adds to the tables of the versions before: what Adminium works
+ * out about a points row or a gift card row (the paid ticket behind it), what
+ * waiting points are brought to, and what the owner has decided. None of it is
+ * typed by an update; most of it Adminium works out at once from what is there.
+ */
+export const FROM_0310: Readonly<Record<string, readonly string[]>> = {
+  tickets: ['cards_back', 'cards_back_open', 'cards_loaded', 'cards_open', 'cards_returned', 'cards_sold', 'points_back', 'points_given', 'points_missed', 'points_open', 'points_seen_at', 'points_shut', 'points_worth', 'visit_since'],
+  ticket_items: ['card_value'],
+  refunds: ['to_card'],
+  customers: ['email_key', 'ever_good', 'has', 'kept_late', 'keyed_at', 'keys', 'mobile_key', 'points_good', 'reach_at', 'visits_before', 'visits_since', 'waits'],
+  loyalty_ledger: ['counts', 'doubled', 'fits', 'review', 'seen_at', 'seen_by', 't_customer', 't_points', 't_status', 'written_by'],
+  gift_card_ledger: ['fits', 'given_back', 'put_on', 'standing', 't_status', 'written_by'],
+  settings: ['points_checked', 'points_shut'],
+};
+/** The columns of an earlier update, with those of 0.3.10. */
+export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> =>
+  Object.fromEntries([...new Set([...Object.keys(columns), ...Object.keys(FROM_0310)])].map((ref) => [ref, [...(columns[ref] ?? []), ...(FROM_0310[ref] ?? [])].sort()]));
 
 export interface StandOptions extends BootOptions {
   /** The add-ons ticked at the install. */
@@ -182,12 +219,12 @@ async function standOn(server: Server, engine: Engine, options: Required<Pick<St
 
   const mine = doors(staff, connectionId, ids);
   let members = 0;
-  const member = async (role: 'cashier' | 'manager', name: string, also: readonly string[] = []): Promise<Caller> => {
+  const member = async (role: 'cashier' | 'manager' | 'owner', name: string, also: readonly string[] = []): Promise<Caller> => {
     members += 1;
     const email = `${role}-${String(members)}-${engine}@till.example`;
     const password = `contract-${role}-${String(members)}-pass!`;
     const roles = ok(await staff.get<{ roles: { id: string; key?: string; name: string }[] }>('/api/v1/roles')).roles;
-    const roleIds = [role === 'cashier' ? 'POS cashier' : 'POS manager', ...also].map((wanted) => {
+    const roleIds = [`POS ${role}`, ...also].map((wanted) => {
       const found = roles.find((r) => r.name === wanted);
       if (found === undefined) throw new Error(`no role "${wanted}": ${roles.map((r) => r.name).join(', ')}`);
       return found.id;

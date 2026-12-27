@@ -42,7 +42,7 @@ import { SinkError, type RowId } from '../data/sink';
 import { realTables } from '../data/tableOfRef';
 import { WRITE_TABLES } from '../state/writes';
 import { appBundle, boot, Caller, ENGINES, missing, ok, taggedBundle, until, type Engine } from './harness';
-import { ADMIN, cents, doors, readIds, standUp, type Row, type Stand } from './stand';
+import { ADMIN, cents, doors, readIds, FROM_0310, standUp, with0310, type Row, type Stand } from './stand';
 
 const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
@@ -299,7 +299,7 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
           ).plan;
           expect(plan.installable).toBe(true);
           const edits = Object.fromEntries(plan.tables.filter((t) => t.edits.length > 0).map((t) => [t.ref, t.edits.filter((e) => e.kind === 'add-column').map((e) => e.column).sort()]));
-          expect(edits).toEqual({
+          expect(edits).toEqual(with0310({
             payments: ['approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere'],
             refunds: ['refund_ref', 'refund_state', 't_points'],
             // Texts, in the same release: the booking's own box, and on the outbox the booking a text is about and Adminium's code.
@@ -311,7 +311,7 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
             customers: ['ever_kept', 'kept_at', 'points_kept', 'points_said'],
             loyalty_ledger: ['taken_at', 'taken_member', 'taken_reason'],
             tickets: ['points_due', 'points_member', 'points_total'],
-          });
+          }));
           // The manager gains the refund right: the operator allows it, as the install review asks.
           // What the till may read of Offers is asked first (Offers is not here: it is told of it all the same).
           const wider = await staff.post('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true });
@@ -323,7 +323,7 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
           expect(updated.body.to).toBe(app.version);
 
           const fresh = ['points_due', 'points_member', 't_points', 'approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere', 'refund_ref', 'refund_state'];
-          const old = (row: Row) => Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'points_total' && !fresh.includes(column)));
+          const old = (row: Row) => Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'points_total' && !fresh.includes(column) && !Object.values(FROM_0310).some((columns) => columns.includes(column))));
           for (const ref of ['payments', 'refunds', 'tickets'] as const) {
             const now = await d.rows(ref);
             const byId = (rows: Row[]) => [...rows].sort((a, b) => String(a['id']).localeCompare(String(b['id'])));

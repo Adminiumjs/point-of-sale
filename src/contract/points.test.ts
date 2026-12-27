@@ -3,7 +3,7 @@
  *
  * Every step is the till's own code (`openTill`: the store, its outbox and its
  * desk) in a session that holds only the till's roles — a cashier, a manager,
- * and an owner, who is a manager holding Offers' manager role too. No step
+ * and an owner, who holds the till's owner role and Offers' manager role. No step
  * after the install is an admin's, but for switching Offers off at the end.
  *
  *   1. an empty shop, Offers connected: the till gives and spends its own points;
@@ -45,7 +45,7 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         s = await standUp(engine as Engine, PORT, `pos_points_${engine}`, { addOns: ['offers'] });
         who.cashier = await s.member('cashier', 'Maya Ortiz');
         who.manager = await s.member('manager', 'Tom Reyes');
-        who.owner = await s.member('manager', 'Priya Nair', ['Offers manager']);
+        who.owner = await s.member('owner', 'Priya Nair', ['Offers manager']);
         as = s.as(who.owner);
       }, 600_000);
       afterAll(async () => {
@@ -208,8 +208,10 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         const paid = await till.pay();
         expect(paid.sale.member).toMatchObject({ earned: 5 });
         expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(215);
-        // The till's own history gave nothing for it: a visit, no points.
-        expect((await as.rows('loyalty_ledger')).filter((row) => String(row['ticket_id']) === String(paid.id)).map((row) => n(row['points']))).toEqual([0]);
+        // The till's own history is closed: nothing is written there, and the visit is counted from the ticket.
+        expect((await as.rows('loyalty_ledger')).filter((row) => String(row['ticket_id']) === String(paid.id))).toEqual([]);
+        const dana = await customer('Dana Whitfield');
+        expect([n(dana['visits_before']), n(dana['visits_since']), n(dana['visits'])]).toEqual([2, 2, 4]);
       }, 120_000);
 
       it('spends nothing on a wrong number; a swap puts the reward on the ticket, and Undo gives the points back', async () => {
@@ -387,7 +389,7 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         expect(n((await memberOf('Theo Lindqvist'))!['balance'])).toBe(130);
       }, 120_000);
 
-      it('a refund on a ticket from before the move is the till’s own to write, and the owner’s to take over', async () => {
+      it('a refund on a ticket from before the move is listed for the owner, who says when it is done in Offers', async () => {
         const manager = await openTill(who.manager);
         const old = (await as.rows('tickets')).filter((row) => String(row['customer_id']) === guest['Theo Lindqvist']).sort((a, b) => n(a['id']) - n(b['id']))[0]!;
         const first = (await manager.past.find(String(old['number'])))[0]!;
@@ -400,10 +402,12 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         const was = n((await memberOf('Theo Lindqvist'))!['balance']);
         const owner = await openTill(who.owner);
         await owner.s().lookPoints();
-        const { late } = owner.s().pointsMove.after!;
-        expect(late.map((row) => [row.name, row.points, row.why])).toEqual([['Theo Lindqvist', -120, 'refund']]);
-        await owner.s().takeOverRow(late[0]!);
-        expect(n((await memberOf('Theo Lindqvist'))!['balance'])).toBe(was - 120);
+        const { sales } = owner.s().pointsMove.after!;
+        expect(sales.map((row) => [row.name, row.points, row.why, row.said])).toEqual([['Theo Lindqvist', -120, 'refund', true]]);
+        await owner.s().settleLateSale(sales[0]!);
+        expect(owner.s().pointsMove.after!.sales).toEqual([]);
+        // Their points are Offers' now: nothing here changes them.
+        expect(n((await memberOf('Theo Lindqvist'))!['balance'])).toBe(was);
       }, 120_000);
 
       it('a till still on the version before pays a ticket a new till had named: the points are given once', async () => {
@@ -417,15 +421,14 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         const ticket = await old.one('tickets', id);
         await old.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: n(ticket['total']) });
         await old.update('tickets', id, { status: 'paid', closed_at: new Date().toISOString() });
-        await old.insert('loyalty_ledger', { id: randomUUID(), customer_id: guest['Dana Whitfield'], kind: 'earn', points: 5, visit: 1, ticket_id: id, at: new Date().toISOString() });
+        expect((await old.post('loyalty_ledger', { id: randomUUID(), customer_id: guest['Dana Whitfield'], kind: 'earn', points: 5, visit: 1, ticket_id: id, at: new Date().toISOString() })).status).toBe(409);
         expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(was + 5);
         const owner = await openTill(who.owner);
         await owner.s().lookPoints();
-        // Offers gave them already, so the old row is no late row to take over.
-        expect(owner.s().pointsMove.after!.late).toEqual([]);
+        expect([owner.s().pointsMove.after!.late, owner.s().pointsMove.after!.sales]).toEqual([[], []]);
       }, 120_000);
 
-      it('a till that was offline during the switch loses no ticket: what it gave is taken over once, by the owner', async () => {
+      it('a till that was offline during the switch loses no ticket: what it could not give is listed once, for the owner', async () => {
         const offline = await openTill(who.cashier);
         // As it stood before the switch: it has not heard of it.
         offline.usePos.setState({ pointsMoved: null });
@@ -444,25 +447,25 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
 
         const owner = await openTill(who.owner);
         await owner.s().lookPoints();
-        const { late } = owner.s().pointsMove.after!;
-        expect(late.map((row) => [row.name, row.points, row.why])).toEqual([['Dana Whitfield', 60, 'offline']]);
-        await owner.s().takeOverRow(late[0]!);
-        expect(owner.s().pointsMove.after!.late).toEqual([]);
-        expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(was + 60);
-        // Pressed on another screen a moment later: nothing twice.
-        await owner.s().takeOverRow(late[0]!);
-        expect(n((await memberOf('Dana Whitfield'))!['balance'])).toBe(was + 60);
+        const { sales } = owner.s().pointsMove.after!;
+        expect(sales.map((row) => [row.name, row.points, row.why, row.said])).toEqual([['Dana Whitfield', 60, 'offline', true]]);
+        await owner.s().settleLateSale(sales[0]!);
+        expect(owner.s().pointsMove.after!.sales).toEqual([]);
       }, 180_000);
 
-      it('a guest still waiting keeps an old row in what waits, and brings it all', async () => {
+      it('a sale of a guest still waiting joins what waits when the owner says so, and comes along with the rest', async () => {
         const old = s.as(who.cashier);
         const ticket = await old.insert('tickets', { guests: 1, status: 'open', customer_id: guest['Grace Weber'] });
         await old.insert('ticket_items', { ticket_id: ticket['id'], menu_item_id: item['Beans'], name: 'Beans', qty: 1, unit_price: 60 });
         await old.insert('payments', { id: randomUUID(), ticket_id: ticket['id'], method: 'cash', amount: n((await old.one('tickets', ticket['id']))['total']) });
-        await old.update('tickets', ticket['id'], { status: 'paid', closed_at: new Date().toISOString() });
-        await old.insert('loyalty_ledger', { id: randomUUID(), customer_id: guest['Grace Weber'], kind: 'earn', points: 60, visit: 1, ticket_id: ticket['id'], at: new Date().toISOString() });
+        // Paid while the till was offline, before the move; it arrives only now.
+        await old.update('tickets', ticket['id'], { status: 'paid', closed_at: new Date(Date.parse(String((await as.rows('settings'))[0]!['points_in_offers'])) - 60_000).toISOString() });
         const owner = await openTill(who.owner);
         await owner.s().lookPoints();
+        const { sales } = owner.s().pointsMove.after!;
+        expect(sales.map((row) => [row.name, row.points, row.why, row.said])).toEqual([['Grace Weber', 60, 'offline', false]]);
+        expect(n((await customer('Grace Weber'))['points_kept'])).toBe(64);
+        await owner.s().settleLateSale(sales[0]!);
         expect(n((await customer('Grace Weber'))['points_kept'])).toBe(124);
         // Turned back is no longer possible: somebody has said yes.
         await owner.s().turnBackPoints();
@@ -477,7 +480,8 @@ describe.skipIf(why !== null)(`guests' points, in the till and in Offers${why ==
         const cashier = s.as(who.cashier);
         const settings = (await as.rows('settings'))[0]!;
         expect((await cashier.patch('settings', settings['id'], { points_in_offers: null })).status).toBe(403);
-        expect((await cashier.patch('customers', guest['Omar Nassar'], { points_kept: 5000 })).status).toBe(403);
+        for (const caller of [who.cashier, who.manager]) for (const values of [{ points_kept: 5000 }, { kept_late: 5000 }]) expect((await s.as(caller).patch('customers', guest['Omar Nassar'], values)).status).toBe(403);
+        expect((await s.as(who.manager).patch('settings', settings['id'], { points_in_offers: null })).status).toBe(403);
         const member = (await memberOf('Dana Whitfield'))!;
         for (const caller of [who.cashier, who.manager]) expect((await s.as(caller).post('offers_points_entries', { member_id: member['id'], kind: 'adjust', points: 500 })).status).toBeGreaterThanOrEqual(400);
         expect((await cashier.patch('offers_points_members', member['id'], { balance: 9999 })).status).toBeGreaterThanOrEqual(400);

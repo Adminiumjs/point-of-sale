@@ -197,6 +197,8 @@ test.describe('guests’ points, from the till into Offers', () => {
       await banner.locator('button').last().click();
       await expect(page.locator('[data-move-next]')).toBeVisible({ timeout: 30_000 });
       if (look.locale === 'en-US') for (const figure of [stand.guests, stand.withPoints, stand.points]) await expect(page.locator('main, body').first()).toContainText(figure.toLocaleString('en-US'));
+      // The row nobody sold anything for: listed, and not among what moves.
+      await expect(page.locator('[data-doubt]')).toHaveCount(1);
       await state(page, look.id, 'move-look');
       await page.locator('[data-move-next]').click();
       await expect(page.locator('[data-move-go]')).toBeVisible();
@@ -220,9 +222,28 @@ test.describe('guests’ points, from the till into Offers', () => {
       await go(page, 'loyalty');
       await page.locator('[data-open-move]').click();
       await expect(page.locator('[data-turn-back]')).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator('[data-doubt]')).toHaveCount(1);
       await state(page, look.id, 'move-after');
       await again.close();
     }
+    // A manager sees the row and who wrote it; the word is the owner's.
+    const manager = await signedIn(browser, 'manager', LOOKS[1]!);
+    const seen = await openTill(manager, 'manager');
+    await go(seen, 'loyalty');
+    await seen.locator('[data-open-move]').click();
+    await expect(seen.locator('[data-doubt]')).toHaveCount(1, { timeout: 30_000 });
+    await expect(seen.locator('[data-doubts] button')).toHaveCount(0);
+    await state(seen, LOOKS[1]!.id, 'move-after-manager');
+    await manager.close();
+    const owner = await signedIn(browser, 'owner', LOOKS[0]!);
+    const page = await openTill(owner, 'owner');
+    await go(page, 'loyalty');
+    await page.locator('[data-open-move]').click();
+    await page.locator('[data-doubt]').getByRole('button', { name: /^Leave out/ }).click();
+    await expect(page.locator('[data-doubt]')).toHaveCount(0, { timeout: 30_000 });
+    expect((await rows(owner, tables['loyalty_ledger']!)).filter((row) => row['review'] === 'left-out')).toHaveLength(1);
+    expect((await rows(owner, tables['customers']!)).find((row) => row['name'] === 'Jonas Keller')!['points_kept'] ?? 0).toBe(0);
+    await owner.close();
   });
 
   for (const look of LOOKS) {
@@ -294,10 +315,38 @@ test.describe('guests’ points, from the till into Offers', () => {
       await page.locator('[data-found]').first().click();
       await expect(page.locator('[data-person]')).toBeVisible({ timeout: 20_000 });
       await expect(page.locator('[data-person] [role="status"]')).toHaveCount(0, { timeout: 20_000 });
+      // Who brought the points along is said to everybody; a manager can take them back from a wrong person.
+      const brought = page.locator('[data-brought]');
+      await expect(brought).toHaveCount(look.who === 'manager' ? 1 : 0, { timeout: 20_000 });
       await state(page, look.id, 'loyalty');
+      if (look.who === 'manager') {
+        await brought.locator('button[aria-expanded]').click();
+        await state(page, look.id, 'loyalty-take-back');
+      }
       await context.close();
     });
   }
+
+  test('a manager takes points back from a wrong person, and they wait again', async ({ browser }) => {
+    test.setTimeout(240_000);
+    const look = LOOKS[1]!;
+    const context = await signedIn(browser, 'manager', look);
+    const page = await openTill(context, 'manager');
+    await go(page, 'loyalty');
+    await page.locator('input').first().fill('Lena');
+    await page.locator('[data-found]').first().click();
+    const brought = page.locator('[data-brought]');
+    await expect(brought).toContainText('96', { timeout: 20_000 });
+    await expect(brought).toContainText('Tom Reyes');
+    await brought.locator('button[aria-expanded]').click();
+    await brought.locator('input').fill('It was another Lena');
+    await brought.locator('button[type="submit"]').click();
+    await expect(brought).toHaveCount(0, { timeout: 30_000 });
+    await state(page, look.id, 'loyalty-taken-back');
+    const lena = (await rows(context, tables['customers']!)).find((row) => row['name'] === 'Lena Brandt')!;
+    expect(Number(lena['waits'])).toBe(1);
+    await context.close();
+  });
 
   test('without a connection the ticket still earns, and nobody is asked or swapped for', async ({ browser }) => {
     test.setTimeout(240_000);
