@@ -178,7 +178,7 @@ A reader needs the internet: a till that is offline, or a reader that stops answ
 
 **Close shift** splits card takings into **Card reader** and **Standalone terminal** once a reader took any; a pay link counts with QR and wallets.
 
-Taking cards through Adminium came with Adminium **0.3.62**: that release lets a till's screens-only cashier use the reader and the pay link, and gives a payment Adminium writes into the till's `payments` its key on SQLite and MySQL (an earlier Adminium wrote a reader's payment there without one). 0.3.3 as a whole needs **0.3.78** (see [Updating to 0.3.3](#updating-to-033)); 0.3.4 needs **0.3.91** (see [Updating to 0.3.4](#updating-to-034)); 0.3.5 needs **0.3.93** (see [Updating to 0.3.5](#updating-to-035)); 0.3.6 needs **0.3.99** (see [Updating to 0.3.6](#updating-to-036)), and so do 0.3.7 (see [Updating to 0.3.7](#updating-to-037)) and 0.3.8 (see [Updating to 0.3.8](#updating-to-038)).
+Taking cards through Adminium came with Adminium **0.3.62**: that release lets a till's screens-only cashier use the reader and the pay link, and gives a payment Adminium writes into the till's `payments` its key on SQLite and MySQL (an earlier Adminium wrote a reader's payment there without one). 0.3.3 as a whole needs **0.3.78** (see [Updating to 0.3.3](#updating-to-033)); 0.3.4 needs **0.3.91** (see [Updating to 0.3.4](#updating-to-034)); 0.3.5 needs **0.3.93** (see [Updating to 0.3.5](#updating-to-035)); 0.3.6 needs **0.3.99** (see [Updating to 0.3.6](#updating-to-036)), and so do 0.3.7 (see [Updating to 0.3.7](#updating-to-037)) and 0.3.8 (see [Updating to 0.3.8](#updating-to-038)); 0.3.9 and 0.3.10 need **0.4.17** (see [Updating to 0.3.10](#updating-to-0310)).
 
 What 0.3.3 adds to the tables (every column new and empty; no row changes): on `payments`, `payment_ref` (unique: Adminium's reference), `provider`, `paid_with`, `approval_code`, `payment_last4` (a payment card's, never the gift card's `card_last4`), `refunded_elsewhere`, and the method `online`; on `refunds`, `refund_ref`, `refund_state` and the method `online`. Only Adminium writes a payment's reference and the refund stamps, and a payment Adminium took is changed only by a refund. The update gives the **POS manager** role the right to refund the till's online payments: allow it at the update.
 
@@ -211,11 +211,16 @@ A shop with the **Offers** add-on (1.0.58 or later) can keep its guests' points 
 gives them. Without Offers, and until somebody presses the button, the till's own points work as they always did.
 
 - **The move.** The Loyalty screen shows managers the way: what there is, the settings it will start with, and one
-  button. It needs somebody who may set up Offers as well as run the till: a **POS manager** who is also **Offers
-  manager**, or a Super Admin. Every guest's points are written down and compared before anything switches; if it is
+  button. It is the owner's: somebody with the role **POS owner** (from 0.3.10) who is also **Offers manager**, or a
+  Super Admin. Every guest's points are written down and compared before anything switches; if it is
   interrupted, open the page again and it goes on. Until the first guest has said yes it can be turned back. It waits
   for open tickets that have a reward on them.
-- **Nobody becomes a member without saying yes.** An old guest's points wait for three years. At the till the cashier
+- **Whose points count.** Points a paid ticket stands behind, and points a manager gave by hand. Any other row is on
+  the owner's list on the Loyalty screen, with who wrote it and when, and counts for nothing in Offers until the owner
+  says so. Once the points are in Offers, nobody writes the till's own history any more.
+- **Nobody becomes a member without saying yes.** An old guest's points wait for three years, and go to the email and
+  mobile on the guest's own entry; only what the entry lacks is typed. If they were brought to the wrong person, a
+  manager takes them back on the Loyalty screen, with a reason; the history keeps both names. At the till the cashier
   sees the question, reads it out, and one press brings the points; a sale without an answer is an ordinary sale.
 - **Swapping points** asks for the last three digits of the guest's mobile (or their email address): a number said
   aloud is not enough to spend. The reward goes onto the ticket, and comes back if it is taken off or the ticket is emptied.
@@ -224,11 +229,47 @@ gives them. Without Offers, and until somebody presses the button, the till's ow
 - **Points never hold a sale up.** Without a connection the ticket is paid as ever and its points are given when it is
   saved; a member who cannot be given points is left off, and the ticket closes. Swapping needs a connection.
 - **A refund** takes back the points of the money given back. An empty ticket gives none.
-- **A till that was offline during the move**, or still shows the old screens, gives points the old way: they are added
-  to what waits for that guest, once. If that guest has already said yes, a manager sees them on the Loyalty screen and
-  adds them with one press.
+- **A till that was offline during the move** saves its tickets when it is back; what they would have brought is on the
+  owner's list on the Loyalty screen, and is added to what waits for the guest with one press.
 - **If Offers is disconnected later**, tickets are paid as before and no points are shown or given. Connect it again and
   everybody has the points they had. The same while it is only switched off.
+
+### Updating to 0.3.10
+
+0.3.10 needs Adminium **0.4.17** or later, as 0.3.9 did. It updates an install on 0.3.9 in place and keeps every row,
+every guest's points, every card and every open ticket. **Reload each till after the update**: a till that still shows
+the old screens is told "not saved" when it takes points back with a refund, or puts money on a gift card without its
+sale.
+
+This version closes gaps in who may write points and money. **Update soon if guests collect points at your till.**
+
+**After the update, three things to do:**
+
+1. **Give the owner the new role.** The update brings a role **POS owner**: all a POS manager may do, and the decisions
+   about points below. Nobody gets it by itself. In Adminium, give it to the owner (beside **Offers manager** where the
+   points are in Offers). A Super Admin needs nothing.
+2. **The owner opens the Loyalty screen once** and looks at the list **Rows with no paid ticket behind them**. It holds points no paid
+   ticket stands behind, points given twice for one ticket, and points given by hand, each with who wrote it and when.
+   Most are harmless: points carried over from an old card, a till that was offline. Say **counts** or **leave out**,
+   one by one or for one person at once. Nothing was taken from any guest and nothing is taken by itself: in a shop
+   whose points already are in Offers, what waits for a guest changes only when the owner decides. Points a guest has
+   **already taken along** stay with them; if a row on the list was wrong, change that member's points in Offers.
+3. **A manager signs in at one till once**, where guests' points are in Offers and some still wait. The till then puts
+   each guest's email and mobile in the form Offers needs, by itself. Until then such a guest is told to wait for a
+   manager, and nothing is lost.
+
+What is different:
+
+- **A cashier's points come from a paid ticket.** Adminium works them out, once a ticket. Points by hand are the
+  manager's, under their name. Nobody changes or deletes a row of the history.
+- **Once the points are in Offers, the till's own history is closed** to everybody, to API keys as well.
+- **Waiting points go to the guest's own email and mobile**, not to an address typed at the till. While they wait, a
+  manager changes that address, not a cashier. A manager can take them back from a wrong person.
+- **What waits, and the switch to Offers, are written by the owner's role alone.**
+- **Gift cards of the till's own**: a cashier puts money on a card only for its sale or its refund, once. A manager can
+  still correct a card by hand.
+- **A cashier marks a dish as sold out and no longer changes its name or price.**
+- **A guest's visits** go on being counted after the points moved.
 
 ### Updating to 0.3.9
 
