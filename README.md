@@ -253,9 +253,11 @@ A shop has one tax rate, or up to three: food at one, drinks at another.
   for the shift, refunds taken off.
 - A gift card has no tax when it is sold.
 
-**Bookkeeping can't take a ticket with several rates yet.** Adminium sends the tickets with one rate to your books, each
-at its own rate. A ticket with two or three rates is held back and named, on Adminium's bookkeeping page and, for a
-manager, on End of day: enter it in your books by hand. This goes away with a later version of Adminium.
+**Bookkeeping can't take a ticket with several rates yet, and holds back the whole day it is in.** A day goes to your
+books by itself when each of its tickets has one rate; the tickets may have different ones. One ticket with two or three
+rates keeps its day back: Adminium's bookkeeping page and, for a manager, End of day name the ticket. Enter that day in
+your books by hand. **If you sell at several rates every day, automatic bookkeeping is not for you yet.** This goes away
+with a later version of Adminium.
 
 ### Updating to 0.3.12
 

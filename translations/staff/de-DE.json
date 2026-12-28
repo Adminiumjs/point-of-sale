@@ -854,5 +854,5 @@
   "eod.taxTitle": "Steuer nach Satz, nach Erstattungen",
   "eod.taxFailed": "Die Summen nach Satz ließen sich nicht lesen. Verbindung prüfen und den Bericht noch einmal öffnen.",
   "eod.mixed": "{count} Bon hat mehrere Steuersätze|{count} Bons haben mehrere Steuersätze",
-  "eod.mixedWhy": "Die automatische Buchhaltung kann sie noch nicht übernehmen: Adminium hält sie zurück und nennt sie. Bitte von Hand buchen."
+  "eod.mixedWhy": "Die automatische Buchhaltung kann sie noch nicht übernehmen. Deshalb wartet der ganze Tag: Adminium hält ihn zurück und nennt die Bons. Bitte den Tag von Hand buchen."
 }

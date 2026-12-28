@@ -854,5 +854,5 @@
   "eod.taxTitle": "Moms pr. sats, efter refusioner",
   "eod.taxFailed": "Summerne pr. sats kunne ikke læses. Tjek forbindelsen, og åbn rapporten igen.",
   "eod.mixed": "{count} bon har flere momssatser|{count} boner har flere momssatser",
-  "eod.mixedWhy": "Det automatiske bogholderi kan ikke tage dem endnu: Adminium holder dem tilbage og nævner dem. Bogfør dem i hånden."
+  "eod.mixedWhy": "Det automatiske bogholderi kan ikke tage dem endnu, så hele dagen venter: Adminium holder den tilbage og nævner bonerne. Bogfør dagen i hånden."
 }

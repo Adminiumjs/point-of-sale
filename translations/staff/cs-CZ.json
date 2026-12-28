@@ -854,5 +854,5 @@
   "eod.taxTitle": "Daň podle sazby, po vrácení",
   "eod.taxFailed": "Součty podle sazeb se nepodařilo načíst. Zkontrolujte připojení a otevřete přehled znovu.",
   "eod.mixed": "{count} účet má více sazeb daně|{count} účty mají více sazeb daně|{count} účtů má více sazeb daně|{count} účtů má více sazeb daně",
-  "eod.mixedWhy": "Automatické účetnictví je zatím nepřevezme: Adminium je zadrží a vyjmenuje. Zaúčtujte je ručně."
+  "eod.mixedWhy": "Automatické účetnictví je zatím neumí převzít, proto čeká celý den: Adminium ho zadrží a účty vyjmenuje. Zaúčtujte ten den ručně."
 }

@@ -503,7 +503,7 @@
   "Only if take-away is taxed otherwise. Empty: the same rate, and the till doesn’t ask.": "仅当外带税率不同时填写。留空：税率相同，收银台不会询问。",
   "For every item in it that names none of its own. Empty: tax rate 1.": "用于其中未单独指定税率的菜品。留空：税率 1。",
   "In hundredths of a percent: 700 is 7%, 1900 is 19%. Every item has this rate unless its category or the item itself names another. Ask your tax adviser which rate is right.": "以百分之一个百分点计：600 即 6%，1300 即 13%。除非分类或菜品另有指定，所有菜品都用这个税率。请向您的税务顾问确认正确税率。",
-  "Empty: not used. Then choose it on a category or an item. A ticket with several rates can’t go to your bookkeeping by itself yet: Adminium holds it back and names it. Book it by hand.": "留空：不使用。填写后，可在分类或菜品上选用。含多种税率的账单目前还不能自动记账：Adminium 会将其留下并列出，由您手工入账。",
+  "Empty: not used. Then choose it on a category or an item. A day with a ticket at several rates can’t go to your bookkeeping yet: Adminium holds the whole day back. Book it by hand.": "留空：不使用。填写后，可在分类或菜品上选用。只要当天有一张含多种税率的账单，这一天目前就不能自动记账：Adminium 会留下整天的数据，由您手工入账。",
   "Your prices stay the same numbers. “Prices contain the tax”: from now on they contain it, and guests pay the menu’s price. Otherwise it comes on top. Tickets open now keep the old way.": "更改此项不会改动任何价格：您的价格数字不变。“价格已含税”：从现在起税包含在内，顾客按菜单价付款。“税额另加在价格上”：税另外加收。当前未结的账单仍按原方式计算。",
   "Most tickets, 30 days": "30 天内小票最多",
   "Points for somebody who is not the ticket’s guest": "积分给了非小票顾客",
