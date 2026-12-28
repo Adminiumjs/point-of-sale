@@ -246,7 +246,7 @@ describe.skipIf(why !== null)(`what a till's staff may write${why === null ? '' 
         };
         const put = async (row: unknown, times: Record<string, unknown>) => {
           const { id: one } = await d.cashier.insert('clock_asks', { clock_id: row, reason: 'Forgot', ...times });
-          const said = await who.manager.post(`/api/v1/data/${s.connectionId}/${encodeURIComponent(s.ids['clock_asks']!)}/${String(one)}/actions/confirm`, {});
+          const said = await who.manager.post(`/api/v1/data/${s.connectionId}/${encodeURIComponent(s.ids['clock_asks']!)}/${String(one)}/actions/confirm`, { from: 'asked' });
           expect(said.status, JSON.stringify(said.body)).toBe(200);
           return minutes(row);
         };
