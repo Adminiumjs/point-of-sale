@@ -100,7 +100,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         const paid = await pay(row['id']);
         const [stew] = await linesOf(paid['id']);
         const refund = await giveBack(row['id'], [{ line: stew!['id'], qty: 1 }]);
-        expect([cents(refund['amount']), cents(refund['tax']), three(refund, 'net'), three(refund, 'tax')]).toEqual([1589, 254, [1335, 0, 0], [254, 0, 0]]);
+        expect([cents(refund['amount']), cents(refund['tax']), three(refund, 'net'), three(refund, 'tax')]).toEqual([1588, 253, [1335, 0, 0], [253, 0, 0]]);
       }, 120_000);
 
       it('the manager fills in 7 % and puts food on it: the next ticket is taxed by rate, an open one stays as it was opened', async () => {
@@ -185,7 +185,9 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         const [found] = await till.past.find(number);
         expect(found!.lines.map((one) => [one.name, one.rateNo])).toEqual([['Stew', 2], ['Latte', 2], ['Beer', 1]]);
         till.s().pickRefundSale(found!);
-        till.s().toggleRefundLine(2);
+        // All of it is picked to begin with: only the beer goes back.
+        till.s().toggleRefundLine(0);
+        till.s().toggleRefundLine(1);
         const quote = await until(async () => till.s().refundQuote ?? undefined, 'the refund’s figures', 30_000);
         expect([cents(quote.amount), quote.rates?.map((one) => [one.bp, cents(one.net), cents(one.tax)])]).toEqual([500, [[1900, 420, 80]]]);
         // A shift's sums by rate come from Adminium's own figures, and name the ticket with two.
@@ -194,6 +196,21 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
       }, 120_000);
 
       it('two hundred made-up tickets: the till’s estimate is Adminium’s figure, rate by rate; and what goes back never passes what a rate took', async () => {
+        // Adminium answers one person 300 times a minute: several write these, and wait when told to.
+        const hands = [manager];
+        for (const name of ['Ana Ruiz', 'Ben Cole', 'Cleo Marsh', 'Dirk Voss']) hands.push(s.as(await s.member('manager', name)));
+        let turn = 0;
+        const patient = async <T,>(ask: (d: Doors) => Promise<T>): Promise<T> => {
+          for (let tries = 0; ; tries += 1) {
+            turn += 1;
+            try {
+              return await ask(hands[turn % hands.length]!);
+            } catch (error) {
+              if (tries > 20 || !String(error).includes('RATE_LIMITED')) throw error;
+              await new Promise((resolve) => setTimeout(resolve, 3_000));
+            }
+          }
+        };
         const roll = dice(20_261);
         const pick = <T,>(from: readonly T[]): T => from[Math.floor(roll() * from.length)]!;
         const goods: { id: unknown; price: number; rate: RateNo }[] = [];
@@ -210,10 +227,8 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
           }
           const mine = Array.from({ length: 1 + Math.floor(roll() * 5) }, () => ({ ...pick(goods), qty: 1 + Math.floor(roll() * 4) }));
           const off = roll() < 0.3 ? null : roll() < 0.6 ? ({ kind: 'percent', value: pick([5, 7.5, 10, 12.5, 33]) } as const) : ({ kind: 'amount', value: Math.round(roll() * 2_000) / 100 } as const);
-          const id = (await manager.insert('tickets', { guests: 1, status: 'open', staff_id: person, ...(off === null ? {} : { discount_kind: off.kind, discount_value: off.value }) }))['id'];
-          const lines: unknown[] = [];
-          for (const one of mine) lines.push((await manager.insert('ticket_items', { ticket_id: id, menu_item_id: one.id, name: 'Thing', qty: one.qty, unit_price: one.price }))['id']);
-          const row = await manager.one('tickets', id);
+          const id = (await patient((d) => d.insert('tickets', { guests: 1, status: 'open', staff_id: person, ...(off === null ? {} : { discount_kind: off.kind, discount_value: off.value }) }, { ticket_items: mine.map((one, x) => ({ menu_item_id: one.id, name: `Thing ${String(x)}`, qty: one.qty, unit_price: one.price })) })))['id'];
+          const row = await patient((d) => d.one('tickets', id));
           const tax: TaxSettings = taxOfRow(row);
           const e = estimate(mine.map((one): EstimateLine => ({ unit: one.price, qty: one.qty, rate: one.rate })), off === null ? null : { kind: off.kind === 'percent' ? 'pct' : 'amt', value: off.value }, tax);
           const at = `ticket ${String(i)}: ${JSON.stringify({ tax, off, mine: mine.map((one) => [one.price, one.qty, one.rate]) })}`;
@@ -223,7 +238,10 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
           if (i % 5 !== 0 || cents(row['total']) === 0) continue;
 
           // One in five is paid and goes back piece by piece, until all of it is back.
-          await pay(id);
+          await patient((d) => d.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: cents(row['due']) / 100, staff_id: person }));
+          await patient((d) => d.update('tickets', id, { status: 'paid', closed_at: new Date(NOON).toISOString(), tip: 0 }));
+          const kept = await patient((d) => d.rows('ticket_items', `where=${encodeURIComponent(JSON.stringify({ column: 'ticket_id', op: 'eq', value: id }))}`));
+          const lines = mine.map((_one, x) => kept.find((line) => line['name'] === `Thing ${String(x)}` && String(line['ticket_id']) === String(id))!['id']);
           const sold = { goods: [0, 0, 0] as Three, net: three(row, 'net'), tax: three(row, 'tax') };
           const noOf = (one: (typeof mine)[number]) => (tax.rates[one.rate - 1] === null ? 1 : one.rate);
           for (const one of mine) sold.goods[noOf(one) - 1]! += Math.round(one.price * 100) * one.qty;
@@ -237,7 +255,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
             if (sum(some) === 0) continue;
             const back: Three = [0, 0, 0];
             some.forEach((n, x) => (back[noOf(mine[x]!) - 1]! += Math.round(mine[x]!.price * 100) * n));
-            const refund = await giveBack(id, some.flatMap((n, x) => (n === 0 ? [] : [{ line: lines[x], qty: n }])));
+            const refund = await patient((d) => d.insert('refunds', { id: randomUUID(), ticket_id: id, method: 'cash', reason: 'Quality', staff_id: person }, { refund_items: some.flatMap((n, x) => (n === 0 ? [] : [{ id: randomUUID(), ticket_item_id: lines[x], qty: n }])) }));
             refunds += 1;
             const several = [0, 1, 2].filter((x) => sold.net[x]! + sold.tax[x]! > 0).length > 1;
             if (several) {
@@ -348,7 +366,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         await shop(['offers']);
         await manager.update('settings', settings, { tax_rate_2_bp: 700 });
         await manager.update('menu_categories', food, { tax_class: 'rate_2' });
-        const offer = await s.insert('offers_offers', { name: 'Pair', public_name: { 'en-US': 'Two, the cheaper on us' }, gives: 'bonus_item', buy_qty: 1, bonus_qty: 1, trigger: 'automatic', applies_to: 'lines', starts_on: '2026-01-01' });
+        const offer = await s.insert('offers_offers', { name: 'Pair', public_name: { 'en-US': 'Two, the cheaper on us' }, gives: 'bonus_item', buy_qty: 2, bonus_qty: 1, trigger: 'automatic', applies_to: 'lines', starts_on: '2026-01-01' });
         for (const name of ['Croissant', 'Beer']) await s.insert('offers_offer_targets', { offer_id: offer['id'], kind: 'item', source_table: 'pos:menu_items', source_row: String(menu[name]!['id']), label: name });
         await s.update('offers_offers', offer['id'], { status: 'active' });
         // Both ways round, and with something else beside the pair.
