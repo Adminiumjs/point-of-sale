@@ -18675,10 +18675,10 @@
                   "column": "tax_rate_2_bp",
                   "control": "number",
                   "help": {
-                    "en-US": "Empty: not used. Then choose it for a category or an item. Tickets with several rates can’t go to your bookkeeping automatically yet: Adminium holds them back and names them, and you book them by hand.",
-                    "de-DE": "Leer: wird nicht benutzt. Danach bei einer Kategorie oder einem Artikel auswählen. Bons mit mehreren Sätzen können noch nicht von selbst in die Buchhaltung gehen: Adminium hält sie zurück und nennt sie, Sie buchen sie von Hand.",
-                    "fr-FR": "Vide : pas utilisé. Choisissez-le ensuite pour une catégorie ou un article. Les tickets à plusieurs taux ne peuvent pas encore partir seuls en comptabilité : Adminium les retient et les nomme, et vous les saisissez à la main.",
-                    "da-DK": "Tom: bruges ikke. Vælg den derefter på en kategori eller en vare. Boner med flere satser kan endnu ikke gå til bogholderiet af sig selv: Adminium holder dem tilbage og nævner dem, og du bogfører dem i hånden.",
+                    "en-US": "Empty: not used. Then choose it on a category or an item. A ticket with several rates can’t go to your bookkeeping by itself yet: Adminium holds it back and names it. Book it by hand.",
+                    "de-DE": "Leer: unbenutzt. Danach bei Kategorie oder Artikel auswählen. Bons mit mehreren Sätzen gehen noch nicht von selbst in die Buchhaltung: Adminium hält sie zurück und nennt sie. Von Hand buchen.",
+                    "fr-FR": "Vide : pas utilisé. À choisir ensuite sur une catégorie ou un article. Un ticket à plusieurs taux ne part pas encore seul en comptabilité : Adminium le retient et le nomme. Saisissez-le à la main.",
+                    "da-DK": "Tom: bruges ikke. Vælg den så på en kategori eller vare. En bon med flere satser går endnu ikke selv til bogholderiet: Adminium holder den tilbage og nævner den. Bogfør den i hånden.",
                     "cs-CZ": "Prázdné: nepoužívá se. Potom ji vyberte u kategorie nebo položky. Účty s více sazbami zatím nejdou do účetnictví samy: Adminium je zadrží a vyjmenuje a vy je zaúčtujete ručně.",
                     "ar-EG": "فارغ: غير مستخدمة. اخترها بعد ذلك لفئة أو لصنف. الفواتير ذات النسب المتعددة لا يمكن أن تنتقل إلى المحاسبة تلقائيًا بعد: يحتجزها Adminium ويسميها، وتقيّدها أنت يدويًا.",
                     "zh-CN": "留空：不使用。填写后，可在分类或菜品上选用。含多种税率的账单目前还不能自动记账：Adminium 会将其留下并列出，由您手工入账。",
@@ -18694,12 +18694,12 @@
                   "control": "select",
                   "span": 2,
                   "help": {
-                    "en-US": "Changing this moves no price: your prices stay the same numbers. “Prices contain the tax”: from now on the tax is inside them, and the guest pays what the menu says. “Tax is added to the price”: it comes on top. Tickets that are open now keep the old way.",
-                    "de-DE": "Eine Änderung verschiebt keinen Preis: Ihre Preise bleiben dieselben Zahlen. „Preise enthalten die Steuer“: Ab jetzt steckt die Steuer darin, und der Gast zahlt, was auf der Karte steht. „Steuer kommt auf den Preis“: Sie kommt obendrauf. Bons, die jetzt offen sind, bleiben beim Alten.",
-                    "fr-FR": "Ce choix ne change aucun prix : vos prix restent les mêmes chiffres. « Les prix contiennent la taxe » : désormais la taxe est dedans, et le client paie ce qu’indique la carte. « La taxe s’ajoute au prix » : elle vient en plus. Les tickets ouverts en ce moment gardent l’ancien calcul.",
-                    "da-DK": "En ændring flytter ingen priser: dine priser er de samme tal. “Priserne indeholder moms”: fra nu af er momsen i dem, og gæsten betaler det, der står på kortet. “Moms lægges til prisen”: den kommer oveni. Boner, der er åbne nu, bliver på den gamle måde.",
-                    "cs-CZ": "Změna nepohne žádnou cenou: vaše ceny zůstanou stejnými čísly. „Ceny obsahují daň“: od teď je daň uvnitř a host zaplatí, co je v nabídce. „Daň se připočte k ceně“: přijde navíc. Účty, které jsou teď otevřené, zůstanou po staru.",
-                    "ar-EG": "لا يغيّر هذا أي سعر: تبقى أسعارك بالأرقام نفسها. «الأسعار تشمل الضريبة»: من الآن تكون الضريبة داخلها، ويدفع الضيف ما تقوله القائمة. «تُضاف الضريبة إلى السعر»: تأتي فوقه. الفواتير المفتوحة الآن تبقى على الطريقة القديمة.",
+                    "en-US": "Your prices stay the same numbers. “Prices contain the tax”: from now on they contain it, and guests pay the menu’s price. Otherwise it comes on top. Tickets open now keep the old way.",
+                    "de-DE": "Ihre Preise bleiben dieselben Zahlen. „Preise enthalten die Steuer“: Ab jetzt steckt sie darin, der Gast zahlt den Kartenpreis. Sonst kommt sie obendrauf. Jetzt offene Bons bleiben beim Alten.",
+                    "fr-FR": "Vos prix restent les mêmes chiffres. « Les prix contiennent la taxe » : désormais elle est dedans, le client paie le prix affiché. Sinon elle s’ajoute. Les tickets déjà ouverts ne changent pas.",
+                    "da-DK": "Dine priser er de samme tal. “Priserne indeholder moms”: fra nu af er momsen i dem, og gæsten betaler kortets pris. Ellers kommer den oveni. Boner, der er åbne nu, bliver på den gamle måde.",
+                    "cs-CZ": "Vaše ceny zůstanou stejnými čísly. „Ceny obsahují daň“: od teď je daň uvnitř a host platí cenu z nabídky. Jinak přijde navíc. Účty, které jsou teď otevřené, zůstanou po staru.",
+                    "ar-EG": "تبقى أسعارك بالأرقام نفسها. «الأسعار تشمل الضريبة»: من الآن تكون داخلها ويدفع الضيف سعر القائمة. وإلا تُضاف فوقه. الفواتير المفتوحة الآن تبقى على الطريقة القديمة.",
                     "zh-CN": "更改此项不会改动任何价格：您的价格数字不变。“价格已含税”：从现在起税包含在内，顾客按菜单价付款。“税额另加在价格上”：税另外加收。当前未结的账单仍按原方式计算。",
                     "zh-TW": "變更此項不會改動任何價格：您的價格數字不變。「價格已含稅」：從現在起稅包含在內，顧客按菜單價付款。「稅額另加在價格上」：稅另外加收。目前未結的帳單仍按原方式計算。"
                   }

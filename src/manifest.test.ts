@@ -212,6 +212,15 @@ describe("mistakes the schema cannot see", () => {
  * fleet do not have one. A gate that depends on a file that may not exist is
  * not a gate, and the barrel's own header would be claiming something untrue.
  */
+describe("what Adminium holds a page's form to, and the schema does not", () => {
+  it("says a field's help in 200 characters at most, in every language", () => {
+    const pages = manifest.pages as unknown as { config?: { form?: { sections: { fields: { column?: string; help?: string | Record<string, string> }[] }[] } } }[];
+    const texts = pages.flatMap((page) => (page.config?.form?.sections ?? []).flatMap((section) => section.fields.flatMap((field) => (field.help === undefined ? [] : typeof field.help === "string" ? [[field.column, field.help]] : Object.entries(field.help).map(([language, text]) => [`${String(field.column)} ${language}`, text])))));
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts.filter(([, text]) => text!.trim() === "" || text!.length > 200).map(([at]) => at)).toEqual([]);
+  });
+});
+
 describe("nothing shipped can reach the test-only directory", () => {
   const SRC = fileURLToPath(new URL(".", import.meta.url));
   const walk = (dir: string): string[] =>
