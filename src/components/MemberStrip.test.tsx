@@ -100,7 +100,7 @@ describe('a reward on the ticket', () => {
   });
   it('is one line on the ticket: neither Offers’ own line nor what was typed shows beside it', () => {
     const items = [{ key: 'a', id: 'croissant', qty: 1, selection: {}, note: '', seat: 0, sent: false }];
-    const server = { subtotal: 3.8, discount: 3.8, net: 0, tax: 0, total: 0, due: 0, applied: [{ name: 'Voucher · Croissant', kind: 'voucher', amount: 3.8 }] };
+    const server = { subtotal: 3.8, discount: 3.8, net: 0, tax: 0, total: 0, rates: [], mode: 'added', due: 0, applied: [{ name: 'Voucher · Croissant', kind: 'voucher', amount: 3.8 }] };
     const shown = html(<TicketPane />, { ...inOffers, guestPoints: { 1: member() }, ticket: { ...inOffers.ticket!, items, codes: [code], server } as never });
     expect(shown.match(/data-reward-line/g)).toHaveLength(1);
     expect(shown).not.toContain('Voucher · Croissant');

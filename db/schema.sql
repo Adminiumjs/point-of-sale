@@ -39,7 +39,8 @@ CREATE TABLE pos_menu_categories (
   name VARCHAR(80) NOT NULL,
   position INTEGER NOT NULL DEFAULT 0,
   icon VARCHAR(40),
-  tint VARCHAR(32)
+  tint VARCHAR(32),
+  tax_class TEXT CHECK (tax_class IN ('rate_1', 'rate_2', 'rate_3'))
 );
 
 CREATE TABLE pos_menu_items (
@@ -55,7 +56,12 @@ CREATE TABLE pos_menu_items (
   featured BOOLEAN NOT NULL DEFAULT FALSE,
   tags VARCHAR(120),
   position INTEGER NOT NULL DEFAULT 0,
-  barcode VARCHAR(64)
+  barcode VARCHAR(64),
+  tax_class TEXT CHECK (tax_class IN ('rate_1', 'rate_2', 'rate_3')),
+  tax_class_away TEXT CHECK (tax_class_away IN ('rate_1', 'rate_2', 'rate_3')),
+  category_class TEXT CHECK (category_class IN ('rate_1', 'rate_2', 'rate_3')),
+  rate_pick INTEGER,
+  rate_pick_away INTEGER
 );
 
 CREATE TABLE pos_modifier_groups (
@@ -217,12 +223,21 @@ CREATE TABLE pos_tickets (
   discounted_at TIMESTAMPTZ,
   subtotal NUMERIC(12, 2) NOT NULL DEFAULT 0,
   tax_rate_bp INTEGER,
+  tax_rate_2_bp INTEGER,
+  tax_rate_3_bp INTEGER,
+  tax_mode TEXT CHECK (tax_mode IN ('added', 'included')),
   goods NUMERIC(12, 2),
   own_discount NUMERIC(12, 2),
   discount NUMERIC(12, 2),
   discount_by VARCHAR(120),
   discount_reason_id INTEGER,
   net NUMERIC(12, 2),
+  net_1 NUMERIC(12, 2),
+  net_2 NUMERIC(12, 2),
+  net_3 NUMERIC(12, 2),
+  tax_1 NUMERIC(12, 2),
+  tax_2 NUMERIC(12, 2),
+  tax_3 NUMERIC(12, 2),
   tax NUMERIC(12, 2) NOT NULL DEFAULT 0,
   tip NUMERIC(12, 2) NOT NULL DEFAULT 0,
   tip_now NUMERIC(12, 2),
@@ -271,7 +286,24 @@ CREATE TABLE pos_tickets (
   rewards_taken INTEGER,
   rewards_open INTEGER,
   books_cards NUMERIC(12, 2),
-  books_rate NUMERIC(12, 2)
+  books_rate NUMERIC(12, 2),
+  goods_2 NUMERIC(12, 2),
+  goods_3 NUMERIC(12, 2),
+  goods_1 NUMERIC(12, 2),
+  off_2 NUMERIC(12, 2),
+  off_3 NUMERIC(12, 2),
+  own_off_2 NUMERIC(12, 2),
+  own_off_3 NUMERIC(12, 2),
+  left_2 NUMERIC(12, 2),
+  left_3 NUMERIC(12, 2),
+  left_1 NUMERIC(12, 2),
+  rate_only INTEGER,
+  books_net NUMERIC(12, 2),
+  books_tax NUMERIC(12, 2),
+  goods_back_1 NUMERIC(12, 2) DEFAULT 0,
+  goods_back_2 NUMERIC(12, 2) DEFAULT 0,
+  goods_back_3 NUMERIC(12, 2) DEFAULT 0,
+  amount_back NUMERIC(12, 2) DEFAULT 0
 );
 
 CREATE TABLE pos_rewards (
@@ -324,7 +356,18 @@ CREATE TABLE pos_ticket_items (
   options_price NUMERIC(12, 2),
   t_shut INTEGER,
   free_line INTEGER,
-  known INTEGER
+  known INTEGER,
+  takeaway BOOLEAN,
+  m_rate INTEGER,
+  m_rate_away INTEGER,
+  t_rate_1 INTEGER,
+  t_rate_2 INTEGER,
+  t_rate_3 INTEGER,
+  rate_asked INTEGER,
+  rate_no INTEGER NOT NULL DEFAULT 1,
+  tax_rate NUMERIC(12, 2),
+  back_qty INTEGER,
+  back_goods NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_ticket_item_modifiers (
@@ -381,6 +424,12 @@ CREATE TABLE pos_refunds (
   method TEXT NOT NULL CHECK (method IN ('cash', 'card', 'qr', 'gift_card', 'online')),
   amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   tax NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  net_1 NUMERIC(12, 2),
+  net_2 NUMERIC(12, 2),
+  net_3 NUMERIC(12, 2),
+  tax_1 NUMERIC(12, 2),
+  tax_2 NUMERIC(12, 2),
+  tax_3 NUMERIC(12, 2),
   reason VARCHAR(120),
   staff_id INTEGER REFERENCES pos_staff (id),
   refunded_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -402,7 +451,48 @@ CREATE TABLE pos_refunds (
   refund_done_at TIMESTAMPTZ,
   cash_part NUMERIC(12, 2),
   t_points INTEGER,
-  to_card NUMERIC(12, 2)
+  to_card NUMERIC(12, 2),
+  split_at TIMESTAMPTZ,
+  is_split INTEGER,
+  t_mode TEXT CHECK (t_mode IN ('added', 'included')),
+  t_only INTEGER,
+  t_goods_1 NUMERIC(12, 2),
+  t_goods_2 NUMERIC(12, 2),
+  t_goods_3 NUMERIC(12, 2),
+  t_net_1 NUMERIC(12, 2),
+  t_net_2 NUMERIC(12, 2),
+  t_net_3 NUMERIC(12, 2),
+  t_tax_1 NUMERIC(12, 2),
+  t_tax_2 NUMERIC(12, 2),
+  t_tax_3 NUMERIC(12, 2),
+  t_back_1 NUMERIC(12, 2),
+  t_back_2 NUMERIC(12, 2),
+  t_back_3 NUMERIC(12, 2),
+  t_amount_back NUMERIC(12, 2),
+  gross_1 NUMERIC(12, 2),
+  gross_2 NUMERIC(12, 2),
+  gross_3 NUMERIC(12, 2),
+  goods_before NUMERIC(12, 2),
+  sub_before NUMERIC(12, 2),
+  sub_after NUMERIC(12, 2),
+  own_total NUMERIC(12, 2),
+  one_tax NUMERIC(12, 2),
+  was_own_1 NUMERIC(12, 2),
+  was_own_2 NUMERIC(12, 2),
+  was_own_3 NUMERIC(12, 2),
+  was_p1 NUMERIC(12, 2),
+  was_p2 NUMERIC(12, 2),
+  was_1 NUMERIC(12, 2),
+  was_2 NUMERIC(12, 2),
+  was_3 NUMERIC(12, 2),
+  is_own_1 NUMERIC(12, 2),
+  is_own_2 NUMERIC(12, 2),
+  is_own_3 NUMERIC(12, 2),
+  is_p1 NUMERIC(12, 2),
+  is_p2 NUMERIC(12, 2),
+  is_1 NUMERIC(12, 2),
+  is_2 NUMERIC(12, 2),
+  is_3 NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_refund_items (
@@ -413,7 +503,8 @@ CREATE TABLE pos_refund_items (
   line_unit NUMERIC(12, 2),
   menu_item_id INTEGER REFERENCES pos_menu_items (id),
   back_to TEXT DEFAULT 'shelf' CHECK (back_to IN ('shelf', 'damaged', 'none')),
-  not_back_at TIMESTAMPTZ
+  not_back_at TIMESTAMPTZ,
+  rate_no INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE pos_tip_changes (
@@ -540,6 +631,9 @@ CREATE TABLE pos_settings (
   address VARCHAR(200),
   phone VARCHAR(32),
   tax_rate_bp INTEGER NOT NULL DEFAULT 825,
+  tax_rate_2_bp INTEGER,
+  tax_rate_3_bp INTEGER,
+  tax_mode TEXT NOT NULL DEFAULT 'added' CHECK (tax_mode IN ('added', 'included')),
   tip_presets JSONB,
   discount_max INTEGER,
   receipt_footer VARCHAR(200),
