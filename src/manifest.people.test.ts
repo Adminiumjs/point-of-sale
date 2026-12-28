@@ -67,7 +67,7 @@ describe("the shop's people", () => {
 
   it('ask for the Adminium that reads them, and come as a patch', () => {
     expect(m.compatibility.minAdminiumVersion).toBe('0.4.22');
-    expect(m.version).toBe('0.3.12');
+    expect(m.version).toBe('0.3.13');
     expect(valid(m)).toMatchObject({ ok: true });
   });
 

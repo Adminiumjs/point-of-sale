@@ -304,6 +304,11 @@ CREATE TABLE pos_tickets (
   goods_back_2 NUMERIC(12, 2) DEFAULT 0,
   goods_back_3 NUMERIC(12, 2) DEFAULT 0,
   amount_back NUMERIC(12, 2) DEFAULT 0,
+  tax_back NUMERIC(12, 2),
+  money_paid NUMERIC(12, 2),
+  unsent_qty INTEGER,
+  again_qty INTEGER,
+  again_left INTEGER,
   paper_subtotal NUMERIC(12, 2)
 );
 
@@ -369,7 +374,9 @@ CREATE TABLE pos_ticket_items (
   at_1 INTEGER,
   at_2 INTEGER,
   at_3 INTEGER,
-  tax_rate NUMERIC(12, 2)
+  tax_rate NUMERIC(12, 2),
+  returned INTEGER,
+  returnable INTEGER
 );
 
 CREATE TABLE pos_ticket_item_modifiers (
@@ -417,7 +424,8 @@ CREATE TABLE pos_payments (
   refunded NUMERIC(12, 2),
   refundable NUMERIC(12, 2),
   held_until TIMESTAMPTZ,
-  own_card NUMERIC(12, 2)
+  own_card NUMERIC(12, 2),
+  money_part NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_refunds (
@@ -498,7 +506,17 @@ CREATE TABLE pos_refunds (
   is_p2 NUMERIC(12, 2),
   is_1 NUMERIC(12, 2),
   is_2 NUMERIC(12, 2),
-  is_3 NUMERIC(12, 2)
+  is_3 NUMERIC(12, 2),
+  exact_at TIMESTAMPTZ,
+  t_money NUMERIC(12, 2),
+  must_name INTEGER,
+  t_tax_back NUMERIC(12, 2),
+  back_sub NUMERIC(12, 2),
+  tax_now NUMERIC(12, 2),
+  tax_rest NUMERIC(12, 2),
+  pieces INTEGER,
+  again INTEGER,
+  unsent INTEGER
 );
 
 CREATE TABLE pos_refund_items (
@@ -514,7 +532,11 @@ CREATE TABLE pos_refund_items (
   qty_1 INTEGER,
   qty_2 INTEGER,
   qty_3 INTEGER,
-  qty_load INTEGER
+  qty_load INTEGER,
+  counted_at TIMESTAMPTZ,
+  line_left INTEGER,
+  again INTEGER,
+  counted INTEGER
 );
 
 CREATE TABLE pos_tip_changes (

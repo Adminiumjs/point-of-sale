@@ -130,14 +130,22 @@ export const FROM_0312: Readonly<Record<string, readonly string[]>> = {
   refund_items: ['qty_1', 'qty_2', 'qty_3', 'qty_load', 'rate_no'],
   settings: ['tax_mode', 'tax_rate_2_bp', 'tax_rate_3_bp'],
 };
+/** What 0.3.13 adds: what a refund may still give back, piece by piece and payment by payment. All of it is worked out. */
+export const FROM_0313: Readonly<Record<string, readonly string[]>> = {
+  payments: ['money_part'],
+  tickets: ['again_left', 'again_qty', 'money_paid', 'tax_back', 'unsent_qty'],
+  ticket_items: ['returnable', 'returned'],
+  refunds: ['again', 'back_sub', 'exact_at', 'must_name', 'pieces', 't_money', 't_tax_back', 'tax_now', 'tax_rest', 'unsent'],
+  refund_items: ['again', 'counted', 'counted_at', 'line_left'],
+};
 const joined = (...lists: Readonly<Record<string, readonly string[]>>[]): Record<string, string[]> =>
   Object.fromEntries([...new Set(lists.flatMap((list) => Object.keys(list)))].map((ref) => [ref, lists.flatMap((list) => list[ref] ?? []).sort()]));
 /** Everything Adminium works out at an update to this build, from a version before 0.3.10. */
-export const WORKED_OUT: Readonly<Record<string, readonly string[]>> = joined(FROM_0310, FROM_0312);
+export const WORKED_OUT: Readonly<Record<string, readonly string[]>> = joined(FROM_0310, FROM_0312, FROM_0313);
 /** The columns of an earlier update, with those of 0.3.10 and later. */
-export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> => joined(columns, FROM_0310, FROM_0312);
+export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> => joined(columns, FROM_0310, FROM_0312, FROM_0313);
 /** What an update from 0.3.10 adds. */
-export const SINCE_0310: Readonly<Record<string, readonly string[]>> = joined(FROM_0311, FROM_0312);
+export const SINCE_0310: Readonly<Record<string, readonly string[]>> = joined(FROM_0311, FROM_0312, FROM_0313);
 
 export interface StandOptions extends BootOptions {
   /** The add-ons ticked at the install. */

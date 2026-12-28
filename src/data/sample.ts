@@ -419,6 +419,7 @@ export function buildSample(): SampleBundle {
     });
     if (spec.status === 'paid') {
       payments.push({
+        '@label': `payment:${spec.number}`,
         id: uuid(paymentNo),
         ticket_id: ref(label),
         method: spec.method!,
@@ -441,6 +442,7 @@ export function buildSample(): SampleBundle {
       '@label': 'refund:1',
       id: uuid(9001),
       ticket_id: ref(`ticket:${refunded.number}`),
+      payment_id: ref(`payment:${refunded.number}`),
       method: refunded.method ?? 'card',
       amount: amount(refundUnit),
       tax: amount(refundUnit * TAX),

@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "key": "pos",
   "name": "Point of Sale",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -5699,6 +5699,120 @@
             "default": 0
           },
           {
+            "ref": "tax_back",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refunds",
+                "via": "ticket_id",
+                "sum": "tax",
+                "times": "sent_back"
+              }
+            }
+          },
+          {
+            "ref": "money_paid",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payments",
+                "via": "ticket_id",
+                "sum": "money_part"
+              }
+            }
+          },
+          {
+            "ref": "unsent_qty",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refunds",
+                "via": "ticket_id",
+                "sum": "unsent"
+              }
+            }
+          },
+          {
+            "ref": "again_qty",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refunds",
+                "via": "ticket_id",
+                "sum": "again",
+                "balance": {
+                  "column": "again_left",
+                  "of": "unsent_qty"
+                },
+                "cap": true
+              }
+            }
+          },
+          {
+            "ref": "again_left",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            }
+          },
+          {
             "ref": "paper_subtotal",
             "type": "money",
             "nullable": true,
@@ -7101,6 +7215,50 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "returned",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refund_items",
+                "via": "ticket_item_id",
+                "sum": "counted",
+                "balance": {
+                  "column": "returnable",
+                  "of": "qty"
+                },
+                "cap": true
+              }
+            }
+          },
+          {
+            "ref": "returnable",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            }
           }
         ],
         "label": {
@@ -7998,6 +8156,41 @@
                     ]
                   },
                   0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "money_part",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "method",
+                      "gift_card"
+                    ]
+                  },
+                  0,
+                  {
+                    "coalesce": [
+                      "amount",
+                      0
+                    ]
+                  }
                 ]
               }
             }
@@ -9180,9 +9373,27 @@
                     ]
                   },
                   {
-                    "sub": [
-                      "sub_after",
-                      "sub_before"
+                    "if": [
+                      {
+                        "isNull": "exact_at"
+                      },
+                      {
+                        "sub": [
+                          "sub_after",
+                          "sub_before"
+                        ]
+                      },
+                      {
+                        "max": [
+                          0,
+                          {
+                            "sub": [
+                              "sub_after",
+                              "back_sub"
+                            ]
+                          }
+                        ]
+                      }
                     ]
                   }
                 ]
@@ -9263,54 +9474,62 @@
                     ]
                   },
                   {
-                    "coalesce": [
+                    "if": [
                       {
-                        "sub": [
+                        "isNull": "exact_at"
+                      },
+                      {
+                        "coalesce": [
                           {
-                            "round": [
+                            "sub": [
                               {
-                                "div": [
+                                "round": [
                                   {
-                                    "mul": [
-                                      "sub_after",
+                                    "div": [
                                       {
-                                        "coalesce": [
-                                          "t_tax",
-                                          0
+                                        "mul": [
+                                          "sub_after",
+                                          {
+                                            "coalesce": [
+                                              "t_tax",
+                                              0
+                                            ]
+                                          }
                                         ]
-                                      }
+                                      },
+                                      "t_net"
                                     ]
                                   },
-                                  "t_net"
+                                  2
                                 ]
                               },
-                              2
+                              {
+                                "round": [
+                                  {
+                                    "div": [
+                                      {
+                                        "mul": [
+                                          "sub_before",
+                                          {
+                                            "coalesce": [
+                                              "t_tax",
+                                              0
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "t_net"
+                                    ]
+                                  },
+                                  2
+                                ]
+                              }
                             ]
                           },
-                          {
-                            "round": [
-                              {
-                                "div": [
-                                  {
-                                    "mul": [
-                                      "sub_before",
-                                      {
-                                        "coalesce": [
-                                          "t_tax",
-                                          0
-                                        ]
-                                      }
-                                    ]
-                                  },
-                                  "t_net"
-                                ]
-                              },
-                              2
-                            ]
-                          }
+                          0
                         ]
                       },
-                      0
+                      "tax_rest"
                     ]
                   }
                 ]
@@ -9371,6 +9590,22 @@
               "ar-EG": "الاسترداد إلى الدفعة",
               "zh-CN": "退回到的付款",
               "zh-TW": "退回到的付款"
+            },
+            "rules": {
+              "requiredWhen": {
+                "column": "must_name",
+                "in": [
+                  1
+                ]
+              },
+              "linkable": {
+                "same": [
+                  {
+                    "column": "ticket_id",
+                    "as": "ticket_id"
+                  }
+                ]
+              }
             }
           },
           {
@@ -10324,27 +10559,60 @@
                     ]
                   },
                   {
-                    "sub": [
+                    "if": [
                       {
-                        "add": [
+                        "isNull": "exact_at"
+                      },
+                      {
+                        "sub": [
                           {
                             "add": [
-                              "is_own_1",
-                              "is_own_2"
+                              {
+                                "add": [
+                                  "is_own_1",
+                                  "is_own_2"
+                                ]
+                              },
+                              "is_own_3"
                             ]
                           },
-                          "is_own_3"
+                          {
+                            "add": [
+                              {
+                                "add": [
+                                  "was_own_1",
+                                  "was_own_2"
+                                ]
+                              },
+                              "was_own_3"
+                            ]
+                          }
                         ]
                       },
                       {
-                        "add": [
+                        "max": [
+                          0,
                           {
-                            "add": [
-                              "was_own_1",
-                              "was_own_2"
+                            "sub": [
+                              {
+                                "add": [
+                                  {
+                                    "add": [
+                                      "is_own_1",
+                                      "is_own_2"
+                                    ]
+                                  },
+                                  "is_own_3"
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "t_amount_back",
+                                  0
+                                ]
+                              }
                             ]
-                          },
-                          "was_own_3"
+                          }
                         ]
                       }
                     ]
@@ -11733,6 +12001,358 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "exact_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "t_money",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "money_paid",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "must_name",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "exact_at"
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "t_money",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "t_tax_back",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "tax_back",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "back_sub",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "t_mode",
+                      "included"
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "t_amount_back",
+                      0
+                    ]
+                  },
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "t_amount_back",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "t_tax_back",
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tax_now",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              "sub_after",
+                              {
+                                "coalesce": [
+                                  "t_tax",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          "t_net"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tax_rest",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "t_mode",
+                      "included"
+                    ]
+                  },
+                  {
+                    "min": [
+                      "own_sub",
+                      {
+                        "max": [
+                          0,
+                          {
+                            "sub": [
+                              "tax_now",
+                              {
+                                "coalesce": [
+                                  "t_tax_back",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          "tax_now",
+                          {
+                            "coalesce": [
+                              "t_tax_back",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "pieces",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refund_items",
+                "via": "refund_id",
+                "sum": "qty"
+              }
+            }
+          },
+          {
+            "ref": "again",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refund_items",
+                "via": "refund_id",
+                "sum": "again"
+              }
+            }
+          },
+          {
+            "ref": "unsent",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "refund_state",
+                      "not-sent"
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "pieces",
+                      0
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -11861,6 +12481,26 @@
               "ar-EG": "بند الفاتورة",
               "zh-CN": "账单明细",
               "zh-TW": "訂單明細"
+            },
+            "rules": {
+              "linkable": {
+                "where": [
+                  {
+                    "column": "load_ref",
+                    "isNull": true
+                  },
+                  {
+                    "column": "voided_at",
+                    "isNull": true
+                  }
+                ],
+                "same": [
+                  {
+                    "column": "ticket_id",
+                    "as": "refund_id.ticket_id"
+                  }
+                ]
+              }
             }
           },
           {
@@ -11876,6 +12516,11 @@
               "ar-EG": "الكمية",
               "zh-CN": "数量",
               "zh-TW": "數量"
+            },
+            "rules": {
+              "validation": {
+                "min": 1
+              }
             }
           },
           {
@@ -12134,6 +12779,130 @@
                   },
                   "qty",
                   0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "counted_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "line_left",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_item_id",
+                "from": "returnable",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "again",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "isNull": "counted_at"
+                      },
+                      {
+                        "isNull": "line_left"
+                      }
+                    ]
+                  },
+                  0,
+                  {
+                    "min": [
+                      "qty",
+                      {
+                        "max": [
+                          0,
+                          {
+                            "sub": [
+                              "qty",
+                              {
+                                "max": [
+                                  0,
+                                  "line_left"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "counted",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  "qty",
+                  "again"
                 ]
               }
             }

@@ -141,7 +141,8 @@ export function refundRates(sold: SoldAt, before: Readonly<Three>, back: Readonl
   // More back than was sold comes to more than was paid: Adminium refuses it.
   before = before.map((g, i) => Math.min(g, sold.goods[i]!)) as Three;
   const now = before.map((g, i) => g + back[i]!) as Three;
-  const pays = amount ?? sum(ownOf(now)) - sum(ownOf(before));
+  // What is back in all, less what was really paid back: a cent an earlier refund rounded away, or one that failed, is made good.
+  const pays = amount ?? Math.max(0, sum(ownOf(now)) - paidBack);
   const was = place(paidBack, before);
   const is = place(paidBack + pays, now);
   return {

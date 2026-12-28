@@ -469,8 +469,8 @@ INSERT INTO pos_payments (id, ticket_id, method, amount, tip, tendered, change, 
   ('5a3b1e00-0000-4000-8000-00000000001c', 28, 'qr', '6.50', '0.00', DEFAULT, DEFAULT, now() - interval '2040 seconds', 1),
   ('5a3b1e00-0000-4000-8000-00000000001d', 35, 'card', '13.86', '0.00', DEFAULT, DEFAULT, now() - interval '420 seconds', 1);
 
-INSERT INTO pos_refunds (id, ticket_id, method, amount, tax, reason, staff_id, refunded_at) VALUES
-  ('5a3b1e00-0000-4000-8000-000000002329', 11, 'card', '6.10', '0.50', 'Wrong item', 2, (current_date + -1 + time '10:15')::timestamptz);
+INSERT INTO pos_refunds (id, ticket_id, method, amount, tax, reason, staff_id, refunded_at, payment_id) VALUES
+  ('5a3b1e00-0000-4000-8000-000000002329', 11, 'card', '6.10', '0.50', 'Wrong item', 2, (current_date + -1 + time '10:15')::timestamptz, '5a3b1e00-0000-4000-8000-00000000000b');
 
 INSERT INTO pos_refund_items (id, refund_id, ticket_item_id, qty) VALUES
   ('5a3b1e00-0000-4000-8000-00000000238d', '5a3b1e00-0000-4000-8000-000000002329', 20, 1);
