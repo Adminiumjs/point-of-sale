@@ -18662,7 +18662,7 @@
                   "control": "number",
                   "help": {
                     "en-US": "In hundredths of a percent: 700 is 7%, 1900 is 19%. Every item has this rate unless its category or the item itself names another. Ask your tax adviser which rate is right.",
-                    "de-DE": "In Hundertsteln eines Prozents: 700 sind 7 %, 1900 sind 19 %. Diesen Satz hat jeder Artikel, solange seine Kategorie oder der Artikel selbst keinen anderen nennt. Welcher Satz stimmt, sagt Ihre Steuerberatung.",
+                    "de-DE": "In Hundertsteln eines Prozents: 700 sind 7 %, 1900 sind 19 %. Gilt für jeden Artikel, solange er oder seine Kategorie keinen anderen nennt. Welcher Satz stimmt, sagt Ihre Steuerberatung.",
                     "fr-FR": "En centièmes de pour cent : 550 vaut 5,5 %, 2000 vaut 20 %. Chaque article a ce taux, sauf si sa catégorie ou l’article lui-même en indique un autre. Demandez le bon taux à votre conseil fiscal.",
                     "da-DK": "I hundrededele procent: 2500 er 25 %. Alle varer har denne sats, medmindre kategorien eller varen selv angiver en anden. Spørg din revisor, hvilken sats der er rigtig.",
                     "cs-CZ": "V setinách procenta: 1200 je 12 %, 2100 je 21 %. Tuto sazbu má každá položka, pokud kategorie nebo sama položka neuvádí jinou. Správnou sazbu vám řekne daňový poradce.",
