@@ -11,12 +11,13 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { estimate, type EstimateLine } from '../state/calc';
 import { RATE_NOS, ratesOfRow, refundRates, taxOfRow, type RateNo, type TaxSettings } from '../state/tax';
 import { appBundle, ENGINES, missing, ok, until, type Caller, type Engine } from './harness';
 import { cents, standUp, type Row, type Stand } from './stand';
+import { openTill } from './till';
 
 const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
@@ -44,15 +45,15 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
       let cashier: Doors;
       let manager: Doors;
       let owner: Doors;
-      let managerCaller: Caller;
+      let cashierCaller: Caller;
       let food: unknown;
       const menu: Record<string, Row> = {};
 
       const shop = async (addOns: string[]) => {
         s = await standUp(engine as Engine, PORT, `pos_tax_${String(addOns.length)}_${engine}`, { addOns, now: NOON });
-        cashier = s.as(await s.member('cashier', 'Maya Ortiz'));
-        managerCaller = await s.member('manager', 'Tom Reyes');
-        manager = s.as(managerCaller);
+        cashierCaller = await s.member('cashier', 'Maya Ortiz');
+        cashier = s.as(cashierCaller);
+        manager = s.as(await s.member('manager', 'Tom Reyes'));
         owner = s.as(await s.member('owner', 'Ada Lind'));
         settings = (await owner.insert('settings', { venue_name: 'Café Morgenrot', tax_rate_bp: 1900 }))['id'];
         person = (await manager.insert('staff', { name: 'Maya Ortiz', active: true }))['id'];
@@ -62,6 +63,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
       };
       beforeAll(() => shop([]), 600_000);
       afterAll(async () => {
+        vi.unstubAllEnvs();
         await s?.server.stop();
       });
 
@@ -152,6 +154,32 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         const refund = await giveBack(id, [{ line: lines[0]!['id'], qty: 1 }]);
         expect([cents(refund['amount']), three(refund, 'net'), three(refund, 'tax')]).toEqual([1335, [0, 1248, 0], [0, 87, 0]]);
         await manager.update('settings', settings, { tax_mode: 'added' });
+      }, 120_000);
+
+      it('the till itself: rung up, one to take away, paid, printed, found again and given back, all by rate', async () => {
+        const till = await openTill(cashierCaller);
+        expect(till.s().ticket.items).toEqual([]);
+        for (const name of ['Stew', 'Latte', 'Beer']) till.s().tapTile(String(menu[name]!['id']));
+        await till.calm();
+        const rates = () => (till.s().ticket.server?.rates ?? []).map((one) => [one.bp, cents(one.net), cents(one.tax)]);
+        expect(rates()).toEqual([[1900, 910, 173], [700, 1335, 93]]);
+        till.s().setLineAway(till.s().ticket.items.find((x) => x.id === String(menu['Latte']!['id']))!.key, true);
+        await till.calm();
+        expect(rates()).toEqual([[1900, 420, 80], [700, 1825, 128]]);
+        const { sale, id } = await till.pay();
+        expect(sale.rates?.map((one) => [one.bp, cents(one.net), cents(one.tax)])).toEqual([[1900, 420, 80], [700, 1825, 128]]);
+        expect(sale.items.map((one) => [one.name, one.rateBp])).toEqual([['Stew', 700], ['Latte', 700], ['Beer', 1900]]);
+        // Found again, as Refund finds it: each line with the rate it was sold at.
+        const number = String((await cashier.one('tickets', id))['number']);
+        const [found] = await till.past.find(number);
+        expect(found!.lines.map((one) => [one.name, one.rateNo])).toEqual([['Stew', 2], ['Latte', 2], ['Beer', 1]]);
+        till.s().pickRefundSale(found!);
+        till.s().toggleRefundLine(2);
+        const quote = await until(async () => till.s().refundQuote ?? undefined, 'the refund’s figures', 30_000);
+        expect([cents(quote.amount), quote.rates?.map((one) => [one.bp, cents(one.net), cents(one.tax)])]).toEqual([500, [[1900, 420, 80]]]);
+        // A shift's sums by rate come from Adminium's own figures, and name the ticket with two.
+        const day = await till.past.taxes(NOON - DAY);
+        expect(day.mixed).toContain(number);
       }, 120_000);
 
       it('two hundred made-up tickets: the till’s estimate is Adminium’s figure, rate by rate; and what goes back never passes what a rate took', async () => {
