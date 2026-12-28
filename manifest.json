@@ -5059,10 +5059,7 @@
                 "from": "ticket_items",
                 "via": "ticket_id",
                 "sum": "goods_amount",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 2
-                }
+                "times": "at_2"
               }
             }
           },
@@ -5087,10 +5084,7 @@
                 "from": "ticket_items",
                 "via": "ticket_id",
                 "sum": "goods_amount",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 3
-                }
+                "times": "at_3"
               }
             }
           },
@@ -5160,10 +5154,7 @@
                 "from": "ticket_items",
                 "via": "ticket_id",
                 "sum": "discount",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 2
-                }
+                "times": "at_2"
               }
             }
           },
@@ -5188,10 +5179,7 @@
                 "from": "ticket_items",
                 "via": "ticket_id",
                 "sum": "discount",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 3
-                }
+                "times": "at_3"
               }
             }
           },
@@ -5630,10 +5618,7 @@
                 "from": "ticket_items",
                 "via": "ticket_id",
                 "sum": "back_goods",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 1
-                }
+                "times": "at_1"
               }
             },
             "default": 0
@@ -5658,10 +5643,7 @@
                 "from": "ticket_items",
                 "via": "ticket_id",
                 "sum": "back_goods",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 2
-                }
+                "times": "at_2"
               }
             },
             "default": 0
@@ -5686,10 +5668,7 @@
                 "from": "ticket_items",
                 "via": "ticket_id",
                 "sum": "back_goods",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 3
-                }
+                "times": "at_3"
               }
             },
             "default": 0
@@ -6964,6 +6943,96 @@
               }
             },
             "default": 1
+          },
+          {
+            "ref": "at_1",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "rate_no",
+                      1
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "at_2",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "rate_no",
+                      2
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "at_3",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "rate_no",
+                      3
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
           },
           {
             "ref": "tax_rate",
@@ -10018,11 +10087,7 @@
                 "from": "refund_items",
                 "via": "refund_id",
                 "sum": "line_unit",
-                "times": "qty",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 1
-                }
+                "times": "qty_1"
               }
             }
           },
@@ -10046,11 +10111,7 @@
                 "from": "refund_items",
                 "via": "refund_id",
                 "sum": "line_unit",
-                "times": "qty",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 2
-                }
+                "times": "qty_2"
               }
             }
           },
@@ -10074,11 +10135,7 @@
                 "from": "refund_items",
                 "via": "refund_id",
                 "sum": "line_unit",
-                "times": "qty",
-                "where": {
-                  "column": "rate_no",
-                  "eq": 3
-                }
+                "times": "qty_3"
               }
             }
           },
@@ -11861,6 +11918,96 @@
               }
             },
             "default": 1
+          },
+          {
+            "ref": "qty_1",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "rate_no",
+                      1
+                    ]
+                  },
+                  "qty",
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "qty_2",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "rate_no",
+                      2
+                    ]
+                  },
+                  "qty",
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "qty_3",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "rate_no",
+                      3
+                    ]
+                  },
+                  "qty",
+                  0
+                ]
+              }
+            }
           }
         ],
         "label": {

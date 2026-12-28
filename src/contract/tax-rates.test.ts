@@ -345,9 +345,10 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         const lists = ok(await admin.get<{ accounts: { id: string; use: string }[]; taxCodes: { id: string; rateBp: number | null }[] }>(`${at}/lists`));
         for (let round = 0; round < 3; round += 1) {
           const { lines } = ok(await admin.get<{ lines: { line: string; group: string; taxed: boolean; rateBp: number | null; account: string | null }[] }>(`${at}/lines`));
-          const unset = lines.filter((one) => one.account === null);
+          // A rate of an earlier day (10.5%) has no code in the demo books, and is not asked for on this one.
+          const unset = lines.filter((one) => one.account === null && (!one.taxed || lists.taxCodes.some((x) => x.rateBp === one.rateBp)));
           if (unset.length === 0) break;
-          ok(await admin.put(`${at}/lines`, { lines: unset.map((one) => ({ line: one.line, account: (lists.accounts.find((x) => x.use === (one.group === 'money' ? 'money' : 'income')) ?? lists.accounts[0]!).id, taxCode: one.taxed ? (lists.taxCodes.find((x) => x.rateBp === one.rateBp) ?? lists.taxCodes[0]!).id : null })) }));
+          ok(await admin.put(`${at}/lines`, { lines: unset.map((one) => ({ line: one.line, account: (lists.accounts.find((x) => x.use === (one.group === 'money' ? 'money' : 'income')) ?? lists.accounts[0]!).id, taxCode: one.taxed ? lists.taxCodes.find((x) => x.rateBp === one.rateBp)!.id : null })) }));
         }
         const state = ok(await admin.get<{ company: Record<string, unknown> }>('/api/v1/books')).company;
         for (const question of (state['questions'] ?? []) as { question: string; options?: string[]; about: string | null }[]) ok(await admin.put(`${at}/answers/${question.question}`, { answer: question.options?.includes('yes') === false ? question.options[0]! : 'yes', about: question.about }));

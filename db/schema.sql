@@ -366,6 +366,9 @@ CREATE TABLE pos_ticket_items (
   t_rate_3 INTEGER,
   rate_asked INTEGER,
   rate_no INTEGER NOT NULL DEFAULT 1,
+  at_1 INTEGER,
+  at_2 INTEGER,
+  at_3 INTEGER,
   tax_rate NUMERIC(12, 2),
   back_qty INTEGER,
   back_goods NUMERIC(12, 2)
@@ -505,7 +508,10 @@ CREATE TABLE pos_refund_items (
   menu_item_id INTEGER REFERENCES pos_menu_items (id),
   back_to TEXT DEFAULT 'shelf' CHECK (back_to IN ('shelf', 'damaged', 'none')),
   not_back_at TIMESTAMPTZ,
-  rate_no INTEGER NOT NULL DEFAULT 1
+  rate_no INTEGER NOT NULL DEFAULT 1,
+  qty_1 INTEGER,
+  qty_2 INTEGER,
+  qty_3 INTEGER
 );
 
 CREATE TABLE pos_tip_changes (
