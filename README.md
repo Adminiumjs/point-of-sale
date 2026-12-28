@@ -257,11 +257,12 @@ A shop has one tax rate, or up to three: food at one, drinks at another.
 
 **Bookkeeping can't take a ticket with several rates yet, and holds back the whole day it is in.** A day goes to your
 books by itself when each of its tickets has one rate; the tickets may have different ones. One ticket with two or three
-rates keeps its day back: Adminium's bookkeeping page and, for a manager, End of day name the ticket. Adminium keeps that
-day and sends it by itself once a later version of Adminium and of this app can, so don't enter it by hand as well. If
-you can't wait, enter it by hand and leave that day out on the bookkeeping page. The day itself is then not sent. But
-if you let Adminium send corrections by itself, switch that off before you install the version that can send such days:
-it may otherwise send the difference for a day you left out.
+rates keeps its day back: Adminium's bookkeeping page and, for a manager, End of day name the ticket. **Money given back
+later on such a ticket keeps the day of the refund back too.** Adminium keeps each such day and sends it by itself
+once a later version of Adminium and of this app can, so don't enter it by hand as well. If you can't wait, enter it
+by hand and leave that day out on the bookkeeping page. The day itself is then not sent. But if you let Adminium send
+corrections by itself, switch that off before you install the version that can send such days: it may otherwise send
+the difference for a day you left out.
 **If you sell at several rates every day, automatic bookkeeping has to wait for that version.**
 
 ### Updating to 0.3.12
@@ -271,7 +272,8 @@ every total and every open ticket; a shift may stay open. **Reload each till aft
 
 **Nothing changes until you choose it.** Your shop goes on with its one rate, added to the price. To sell at several
 rates, fill in **Tax rate 2** in Settings, then choose it on a category or an item (see
-[Several tax rates](#several-tax-rates-from-0312), also for what bookkeeping can't do with them yet).
+[Several tax rates](#several-tax-rates-from-0312)). Bookkeeping holds back a day with a ticket at several rates, and the
+day such a ticket is refunded on.
 
 ### Updating to 0.3.11
 
