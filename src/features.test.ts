@@ -63,7 +63,8 @@ describe('the manifest and the till name the same features', () => {
           { addOn: 'offers', table: 'applied', match: { table: 'source_table', row: 'source_row' }, columns: { desc: 'name', rate: 'amount' }, takenOff: ['rate'] },
         ],
       },
-      subtotal: { column: 'subtotal' },
+      // Without a tax the prices contain, so the rows add up to the total.
+      subtotal: { column: 'paper_subtotal' },
       tax: { column: 'tax' },
       total: { column: 'total' },
       tip: { column: 'tip_now' },
