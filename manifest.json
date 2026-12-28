@@ -14240,6 +14240,10 @@
                   "zh-CN": "积分给了非小票顾客",
                   "zh-TW": "點數給了非帳單顧客"
                 },
+                "limit": 6,
+                "secondary": [
+                  "staff_name"
+                ],
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14250,7 +14254,6 @@
                   "select": [
                     "number",
                     "closed_at",
-                    "points_member",
                     "total"
                   ],
                   "lookups": [
@@ -14272,7 +14275,7 @@
                       "dir": "desc"
                     }
                   ],
-                  "limit": 12
+                  "limit": 6
                 }
               }
             },
@@ -14295,6 +14298,11 @@
                   "zh-CN": "手工折扣",
                   "zh-TW": "手動折扣"
                 },
+                "limit": 6,
+                "secondary": [
+                  "discounted_by",
+                  "discount_reason"
+                ],
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14304,10 +14312,10 @@
                   "shape": "record-list",
                   "select": [
                     "number",
+                    "discounted_at",
                     "own_discount",
                     "discount_reason",
-                    "discounted_by",
-                    "discounted_at"
+                    "discounted_by"
                   ],
                   "filters": [
                     {
@@ -14321,7 +14329,7 @@
                       "dir": "desc"
                     }
                   ],
-                  "limit": 12
+                  "limit": 6
                 }
               }
             },
@@ -14344,6 +14352,12 @@
                   "zh-CN": "付款后的小费",
                   "zh-TW": "付款後的小費"
                 },
+                "limit": 6,
+                "secondary": [
+                  "ticket_number",
+                  "written_by",
+                  "staff_name"
+                ],
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14366,7 +14380,7 @@
                       "dir": "desc"
                     }
                   ],
-                  "limit": 12
+                  "limit": 6
                 }
               }
             },
@@ -14389,6 +14403,11 @@
                   "zh-CN": "事后录入的工时",
                   "zh-TW": "事後輸入的工時"
                 },
+                "limit": 6,
+                "secondary": [
+                  "staff_name",
+                  "written_by"
+                ],
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14417,7 +14436,7 @@
                       "dir": "desc"
                     }
                   ],
-                  "limit": 12
+                  "limit": 6
                 }
               }
             },
@@ -14440,6 +14459,11 @@
                   "zh-CN": "等待您处理的更正",
                   "zh-TW": "等待您處理的更正"
                 },
+                "limit": 6,
+                "secondary": [
+                  "staff_name",
+                  "reason"
+                ],
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14468,7 +14492,7 @@
                       "dir": "desc"
                     }
                   ],
-                  "limit": 12
+                  "limit": 6
                 }
               }
             },
@@ -14491,6 +14515,10 @@
                   "zh-CN": "未扣积分的免费奖励",
                   "zh-TW": "未扣點數的免費獎勵"
                 },
+                "limit": 6,
+                "secondary": [
+                  "staff_name"
+                ],
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14524,7 +14552,7 @@
                       "dir": "desc"
                     }
                   ],
-                  "limit": 12
+                  "limit": 6
                 }
               }
             },
@@ -14547,6 +14575,11 @@
                   "zh-CN": "在收银台为有积分的顾客录入的邮箱",
                   "zh-TW": "在收銀台為有點數的顧客輸入的電子郵件"
                 },
+                "limit": 6,
+                "secondary": [
+                  "email",
+                  "reach_by"
+                ],
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14556,10 +14589,10 @@
                   "shape": "record-list",
                   "select": [
                     "name",
-                    "email",
                     "points",
-                    "reach_by",
-                    "addressed_at"
+                    "addressed_at",
+                    "email",
+                    "reach_by"
                   ],
                   "filters": [
                     {
@@ -14578,7 +14611,7 @@
                       "dir": "desc"
                     }
                   ],
-                  "limit": 12
+                  "limit": 6
                 }
               }
             }
