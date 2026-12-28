@@ -99,6 +99,24 @@ describe('what the till saves', () => {
     expect(calls()).not.toContain('remove ticket_items');
   });
 
+  it('to take away: every line of the ticket says so, one alone can be switched, and the same item for here is a line of its own', async () => {
+    s().tapTile('croissant');
+    s().setAway(true);
+    s().tapTile('banana');
+    await settled();
+    expect(calls()).toEqual(['insert tickets', 'insert ticket_items', 'update ticket_items', 'insert ticket_items']);
+    expect(sink.calls[2]!.values).toEqual({ takeaway: true });
+    expect(sink.calls[3]!.values).toMatchObject({ menu_item_id: 'banana', takeaway: true });
+    s().setLineAway(s().ticket.items.find((x) => x.id === 'banana')!.key, false);
+    await settled();
+    expect(sink.calls.at(-1)!.values).toEqual({ takeaway: false });
+    // The ticket is still to take away: a second banana is, and joins no line that stays here.
+    s().tapTile('banana');
+    await settled();
+    expect(s().ticket.items.map((x) => [x.id, x.qty, x.away === true])).toEqual([['croissant', 1, true], ['banana', 1, false], ['banana', 1, true]]);
+    expect(new Set(s().ticket.items.map((x) => x.key)).size).toBe(3);
+  });
+
   it('sends: the lines are stamped, and the ticket goes to the kitchen', async () => {
     s().tapTile('croissant');
     s().send();

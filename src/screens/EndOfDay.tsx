@@ -113,7 +113,7 @@ function TaxByRate({ taxes, manager }: { taxes: DayTaxes; manager: boolean }) {
           </tr>
         </thead>
         <tbody>
-          {taxes.rates.map((one) => (
+          {taxes.rates.filter((one) => one.net !== 0 || one.tax !== 0).map((one) => (
             <tr key={one.bp}>
               <th scope="row" style={css(cell + 'text-align:start;')}>{`${pctOf(one.bp)}%`}</th>
               <td style={css(cell)}>{money(one.net)}</td>

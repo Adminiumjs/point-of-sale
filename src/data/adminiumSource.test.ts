@@ -401,6 +401,33 @@ describe('closed sales, read when Refund asks', () => {
   });
 });
 
+describe('tax by rate for a shift', () => {
+  it('adds up Adminium’s own figures, takes refunds off at the rates of their ticket, and names the tickets with several', async () => {
+    const sold = [
+      { id: 1, number: '6301', tax_rate_bp: 1900, tax_rate_2_bp: 700, net_1: '4.20', tax_1: '0.80', net_2: '13.35', tax_2: '0.93' },
+      { id: 2, number: '6302', tax_rate_bp: 1900, tax_rate_2_bp: 700, net_1: '9.80', tax_1: '1.86', net_2: '0.00', tax_2: '0.00' },
+    ];
+    // One from the shift's own ticket, one of a ticket paid the week before, under another second rate.
+    const back = [{ id: 'a', ticket_id: 1, net_2: '13.35', tax_2: '0.93' }, { id: 'b', ticket_id: 9, net_2: '1.00', tax_2: '0.05' }];
+    const asked: { ref: string; where: unknown }[] = [];
+    const port = {
+      list: async (ref: string, opts: { where?: { column?: string } }) => {
+        asked.push({ ref, where: opts.where });
+        return { data: ref === 'refunds' ? back : opts.where?.column === 'id' ? [{ id: 9, number: '6001', tax_rate_bp: 1900, tax_rate_2_bp: 500 }] : sold };
+      },
+    } as never;
+    const since = Date.UTC(2026, 11, 28, 8);
+    const day = await portHistory(port, { optionName: () => null, tableLabel: () => null }).taxes(since);
+    expect(day.rates).toEqual([
+      { no: 1, bp: 1900, net: 14, tax: 2.66 },
+      { no: 2, bp: 500, net: -1, tax: -0.05 },
+      { no: 2, bp: 700, net: 0, tax: 0 },
+    ]);
+    expect(day.mixed).toEqual(['6301']);
+    expect(asked[1]).toEqual({ ref: 'refunds', where: { column: 'refunded_at', op: 'gte', value: new Date(since).toISOString() } });
+  });
+});
+
 describe('the seam', () => {
   it('reports demo mode until a real source is installed', () => {
     expect(isConnected()).toBe(false);
