@@ -14198,7 +14198,7 @@
                     },
                     {
                       "column": "customer_id",
-                      "op": "is_not_null"
+                      "op": "not_null"
                     }
                   ],
                   "window": {
@@ -14248,7 +14248,7 @@
                   "filters": [
                     {
                       "column": "points_member",
-                      "op": "is_not_null"
+                      "op": "not_null"
                     },
                     {
                       "column": "customer_id",
@@ -14301,7 +14301,7 @@
                   "filters": [
                     {
                       "column": "discount_kind",
-                      "op": "is_not_null"
+                      "op": "not_null"
                     }
                   ],
                   "orderBy": [
@@ -14553,7 +14553,7 @@
                   "filters": [
                     {
                       "column": "reach_by",
-                      "op": "is_not_null"
+                      "op": "not_null"
                     },
                     {
                       "column": "points",

@@ -66,3 +66,20 @@ describe("the ticket, its lines, its codes and its payments fit Offers' parts, c
     expect(said(changed).join('\n')).toContain('typed');
   });
 });
+
+/** What a page's query may ask of a column. Adminium's validator reads a page's filters as they are: an unknown word shows on the page as "Invalid input". */
+const FILTER_WORDS = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'like', 'ilike', 'is_null', 'not_null', 'between'];
+
+it("every filter on every page is a word Adminium's queries know", () => {
+  const found: string[] = [];
+  const walk = (node: unknown, path: string): void => {
+    if (Array.isArray(node)) return node.forEach((one, i) => walk(one, `${path}.${String(i)}`));
+    if (node === null || typeof node !== 'object') return;
+    const { column, op } = node as { column?: unknown; op?: unknown };
+    if (typeof column === 'string' && typeof op === 'string') found.push(op);
+    for (const [key, value] of Object.entries(node)) walk(value, `${path}.${key}`);
+  };
+  walk(manifest.pages, 'pages');
+  expect(found.length).toBeGreaterThan(20);
+  expect(found.filter((op) => !FILTER_WORDS.includes(op))).toEqual([]);
+});

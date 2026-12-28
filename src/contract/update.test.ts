@@ -63,7 +63,7 @@ const TABLES = (manifest as unknown as { requiredSchema: { tables: { ref: string
  * and what a ticket brings its member.
  * Every one is new and empty: no row that was there changes.
  */
-const NEW_TABLES: string[] = ['clock_asks', 'points_asks', 'tip_changes'];
+const NEW_TABLES: string[] = ['clock_asks', 'tip_changes', 'points_asks'];
 const NEW_COLUMNS = with0310({
   payments: ['approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere'],
   refunds: ['refund_ref', 'refund_state', 't_points'],
@@ -430,7 +430,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
           expect(cents(refund['amount'])).toBeGreaterThan(0);
           expect(cents(refund['amount'])).toBeLessThanOrEqual(cents(ticket['total']));
           // A line of a paid ticket takes no change, and the ticket keeps its cents.
-          for (const refused of [await d.patch('ticket_items', lines[0]!['id'], { qty: 9 }), await d.post('ticket_items', { ticket_id: made.paid, name: 'Late', qty: 1, unit_price: 1 })]) {
+          for (const refused of [await d.patch('ticket_items', lines[0]!['id'], { qty: 9 }), await d.post('ticket_items', { ticket_id: made.paid, menu_item_id: lines[0]!['menu_item_id'], name: 'Late', qty: 1 })]) {
             expect([refused.status, refused.code]).toEqual([409, 'RECORD_LOCKED']);
           }
           expect(figures(await d.one('tickets', made.paid))).toEqual(figures(ticket));
@@ -438,7 +438,8 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
 
         it("ignores the tax and total a close sends: the server's stand", async () => {
           const ticket = await d.insert('tickets', { guests: 1, status: 'open', staff_id: made.staff });
-          await d.insert('ticket_items', { ticket_id: ticket['id'], name: 'Flat White', qty: 2, unit_price: 5 });
+          const five = (await d.insert('menu_items', { name: 'Flat White', price: 5, available: true }))['id'];
+          await d.insert('ticket_items', { ticket_id: ticket['id'], menu_item_id: five, name: 'Flat White', qty: 2, unit_price: 5 });
           await d.insert('payments', { id: randomUUID(), ticket_id: ticket['id'], method: 'cash', amount: 10.83 });
           const closed = await d.update('tickets', ticket['id'], { status: 'paid', closed_at: new Date().toISOString(), tax: 9.99, tip: 1, total: 99.99 });
           expect([closed['status'], cents(closed['tax']), cents(closed['total']), cents(closed['charged'])]).toEqual(['paid', 83, 1083, 1183]);

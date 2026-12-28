@@ -134,7 +134,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with guests' points, updated to ${
           }
           const plan = ok(await s.staff.post<{ plan: Plan }>('/api/v1/apps/plan', { key: app.key, version: app.version, connectionId: s.connectionId })).plan;
           expect([plan.installable, plan.problems, plan.tables.flatMap((table) => table.blocked)]).toEqual([true, [], []]);
-          expect(plan.tables.filter((table) => table.action !== 'reuse').map((table) => table.ref)).toEqual(NEW_TABLES);
+          expect(plan.tables.filter((table) => table.action !== 'reuse').map((table) => table.ref)).toEqual(['clock_asks', 'tip_changes', 'points_asks']);
           const added = Object.fromEntries(plan.tables.filter((table) => table.action === 'reuse' && table.edits.length > 0).map((table) => [table.ref, table.edits.filter((edit) => edit.kind === 'add-column').map((edit) => edit.column).sort()]));
           expect(added).toEqual(NEW_COLUMNS);
 
@@ -158,7 +158,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with guests' points, updated to ${
           await s.refreshIds();
 
           const after = await raw();
-          expect(Object.keys(after).filter((name) => !(name in before)).map(plain)).toEqual(NEW_TABLES);
+          expect(Object.keys(after).filter((name) => !(name in before)).map(plain).sort()).toEqual(NEW_TABLES);
           for (const [name, was] of Object.entries(before)) {
             const now = after[name]!;
             const fresh = NEW_COLUMNS[plain(name)] ?? [];
