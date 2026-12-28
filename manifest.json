@@ -5615,10 +5615,10 @@
             },
             "rules": {
               "rollup": {
-                "from": "ticket_items",
+                "from": "refunds",
                 "via": "ticket_id",
-                "sum": "back_goods",
-                "times": "at_1"
+                "sum": "gross_1",
+                "times": "sent_back"
               }
             },
             "default": 0
@@ -5640,10 +5640,10 @@
             },
             "rules": {
               "rollup": {
-                "from": "ticket_items",
+                "from": "refunds",
                 "via": "ticket_id",
-                "sum": "back_goods",
-                "times": "at_2"
+                "sum": "gross_2",
+                "times": "sent_back"
               }
             },
             "default": 0
@@ -5665,10 +5665,10 @@
             },
             "rules": {
               "rollup": {
-                "from": "ticket_items",
+                "from": "refunds",
                 "via": "ticket_id",
-                "sum": "back_goods",
-                "times": "at_3"
+                "sum": "gross_3",
+                "times": "sent_back"
               }
             },
             "default": 0
@@ -5692,7 +5692,8 @@
               "rollup": {
                 "from": "refunds",
                 "via": "ticket_id",
-                "sum": "amount"
+                "sum": "amount",
+                "times": "sent_back"
               }
             },
             "default": 0
@@ -7095,63 +7096,6 @@
                         ]
                       },
                       100
-                    ]
-                  }
-                ]
-              }
-            }
-          },
-          {
-            "ref": "back_qty",
-            "type": "int",
-            "nullable": true,
-            "hidden": true,
-            "label": {
-              "en-US": "Worked out for the tax rates",
-              "de-DE": "Berechnet für die Steuersätze",
-              "fr-FR": "Calculé pour les taux de taxe",
-              "da-DK": "Beregnet til momssatserne",
-              "cs-CZ": "Vypočteno pro sazby daně",
-              "ar-EG": "محسوب لنِسب الضريبة",
-              "zh-CN": "为各税率计算",
-              "zh-TW": "為各稅率計算"
-            },
-            "rules": {
-              "rollup": {
-                "from": "refund_items",
-                "via": "ticket_item_id",
-                "sum": "qty"
-              }
-            }
-          },
-          {
-            "ref": "back_goods",
-            "type": "money",
-            "nullable": true,
-            "hidden": true,
-            "label": {
-              "en-US": "Worked out for the tax rates",
-              "de-DE": "Berechnet für die Steuersätze",
-              "fr-FR": "Calculé pour les taux de taxe",
-              "da-DK": "Beregnet til momssatserne",
-              "cs-CZ": "Vypočteno pro sazby daně",
-              "ar-EG": "محسوب لنِسب الضريبة",
-              "zh-CN": "为各税率计算",
-              "zh-TW": "為各稅率計算"
-            },
-            "rules": {
-              "formula": {
-                "mul": [
-                  {
-                    "coalesce": [
-                      "price",
-                      0
-                    ]
-                  },
-                  {
-                    "coalesce": [
-                      "back_qty",
-                      0
                     ]
                   }
                 ]
@@ -9692,6 +9636,36 @@
             }
           },
           {
+            "ref": "sent_back",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "refund_state",
+                      "not-sent"
+                    ]
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          {
             "ref": "t_mode",
             "type": "enum",
             "enum": [
@@ -10263,19 +10237,19 @@
                                 ]
                               },
                               {
-                                "min": [
+                                "add": [
                                   {
-                                    "add": [
+                                    "min": [
                                       "goods_before",
-                                      {
-                                        "coalesce": [
-                                          "gross",
-                                          0
-                                        ]
-                                      }
+                                      "t_goods"
                                     ]
                                   },
-                                  "t_goods"
+                                  {
+                                    "coalesce": [
+                                      "gross",
+                                      0
+                                    ]
+                                  }
                                 ]
                               }
                             ]
@@ -11032,24 +11006,24 @@
                                 ]
                               },
                               {
-                                "min": [
+                                "add": [
                                   {
-                                    "add": [
+                                    "min": [
                                       {
                                         "coalesce": [
                                           "t_back_1",
                                           0
                                         ]
                                       },
-                                      {
-                                        "coalesce": [
-                                          "gross_1",
-                                          0
-                                        ]
-                                      }
+                                      "t_goods_1"
                                     ]
                                   },
-                                  "t_goods_1"
+                                  {
+                                    "coalesce": [
+                                      "gross_1",
+                                      0
+                                    ]
+                                  }
                                 ]
                               }
                             ]
@@ -11106,24 +11080,24 @@
                                 ]
                               },
                               {
-                                "min": [
+                                "add": [
                                   {
-                                    "add": [
+                                    "min": [
                                       {
                                         "coalesce": [
                                           "t_back_2",
                                           0
                                         ]
                                       },
-                                      {
-                                        "coalesce": [
-                                          "gross_2",
-                                          0
-                                        ]
-                                      }
+                                      "t_goods_2"
                                     ]
                                   },
-                                  "t_goods_2"
+                                  {
+                                    "coalesce": [
+                                      "gross_2",
+                                      0
+                                    ]
+                                  }
                                 ]
                               }
                             ]
@@ -11180,24 +11154,24 @@
                                 ]
                               },
                               {
-                                "min": [
+                                "add": [
                                   {
-                                    "add": [
+                                    "min": [
                                       {
                                         "coalesce": [
                                           "t_back_3",
                                           0
                                         ]
                                       },
-                                      {
-                                        "coalesce": [
-                                          "gross_3",
-                                          0
-                                        ]
-                                      }
+                                      "t_goods_3"
                                     ]
                                   },
-                                  "t_goods_3"
+                                  {
+                                    "coalesce": [
+                                      "gross_3",
+                                      0
+                                    ]
+                                  }
                                 ]
                               }
                             ]

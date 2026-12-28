@@ -293,7 +293,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
           await never(await cashier.post('tickets', { guests: 1, status: 'open', [column]: typed }), column, typed, 'tickets');
           await never(await cashier.patch('tickets', id, { [column]: typed }), column, typed, 'tickets');
         }
-        for (const [column, typed] of [['rate_no', 3], ['tax_rate', 1], ['t_rate_2', 1], ['m_rate', 3], ['rate_asked', 3], ['back_goods', 7.77]] as const) {
+        for (const [column, typed] of [['rate_no', 3], ['tax_rate', 1], ['t_rate_2', 1], ['m_rate', 3], ['rate_asked', 3]] as const) {
           await never(await cashier.post('ticket_items', { ticket_id: id, menu_item_id: menu['Beer']!['id'], name: 'Beer', qty: 1, unit_price: 4.2, voided_at: new Date(NOON).toISOString(), [column]: typed }), column, typed, 'ticket_items');
           await never(await cashier.patch('ticket_items', stew!['id'], { [column]: typed }), column, typed, 'ticket_items');
         }

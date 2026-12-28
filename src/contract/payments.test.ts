@@ -42,7 +42,7 @@ import { SinkError, type RowId } from '../data/sink';
 import { realTables } from '../data/tableOfRef';
 import { WRITE_TABLES } from '../state/writes';
 import { appBundle, boot, Caller, ENGINES, missing, ok, taggedBundle, until, type Engine } from './harness';
-import { ADMIN, cents, doors, FROM_0310, onMenu, readIds, standUp, with0310, type Row, type Stand } from './stand';
+import { ADMIN, cents, doors, onMenu, readIds, standUp, with0310, WORKED_OUT, type Row, type Stand } from './stand';
 
 const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
@@ -244,6 +244,41 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
         expect((given.body as { data: Row }).data['refund_state'] ?? null).toBeNull();
       }, 120_000);
 
+      it('a refund that could not be sent gives nothing back: the next one of the same lines is worth as much, at each rate', async () => {
+        const settings = (await s.rows('settings'))[0]!['id'];
+        const croissant = (await s.rows('menu_items')).find((one) => one['name'] === 'Croissant')!['id'];
+        const mine = doors(manager, s.connectionId, s.ids);
+        for (const several of [false, true]) {
+          if (several) {
+            await s.update('settings', settings, { tax_rate_2_bp: 700 });
+            await s.update('menu_items', croissant, { tax_class: 'rate_2' });
+          }
+          const t = await ticket();
+          const paid = await s.insert('payments', { id: randomUUID(), ticket_id: t['id'], method: 'cash', amount: cents(t['due']) / 100, tip: 0 });
+          await s.update('tickets', t['id'], { status: 'paid', closed_at: new Date().toISOString(), tip: 0 });
+          const lines = await s.rows('ticket_items', `where=${encodeURIComponent(JSON.stringify({ column: 'ticket_id', op: 'eq', value: t['id'] }))}`);
+          const back = (method: string) => mine.post('refunds', { id: randomUUID(), ticket_id: t['id'], method, payment_id: paid['id'], reason: 'wrong-item' }, { refund_items: lines.map((line) => ({ id: randomUUID(), ticket_item_id: line['id'], qty: line['qty'] })) });
+          const said = (row: Row) => ['amount', 'tax', 'net_1', 'net_2', 'net_3', 'tax_1', 'tax_2', 'tax_3'].map((column) => cents(row[column]));
+          // The payment was not taken online: Adminium can send nothing back online, and stamps the row so.
+          const first = await back('online');
+          expect(first.status, JSON.stringify(first.body).slice(0, 600)).toBe(201);
+          const id = (first.body as { data: Row }).data['id'];
+          await until(async () => ((await s.one('refunds', id))['refund_state'] === 'not-sent' ? true : undefined), 'the refund to be stamped', 120_000);
+          expect([cents((await s.one('tickets', t['id']))['amount_back']), cents((await s.one('payments', paid['id']))['refunded'])]).toEqual([0, 0]);
+          const second = await back('cash');
+          expect(second.status, JSON.stringify(second.body).slice(0, 600)).toBe(201);
+          const given = (second.body as { data: Row }).data;
+          expect(said(given)).toEqual(said(await s.one('refunds', id)));
+          expect(said(given)).toEqual(['total', 'tax', 'net_1', 'net_2', 'net_3', 'tax_1', 'tax_2', 'tax_3'].map((column) => cents(t[column])));
+          expect(cents(t['tax_2']) > 0).toBe(several);
+          // All of it is back now: once more is refused.
+          const third = await back('cash');
+          expect([third.status, third.code]).toEqual([409, 'BALANCE_EXCEEDED']);
+        }
+        await s.update('menu_items', croissant, { tax_class: null });
+        await s.update('settings', settings, { tax_rate_2_bp: null });
+      }, 300_000);
+
       it('the ticket’s pay link is made, read back as the current one, and closed by a cashier', async () => {
         const t = await ticket();
         const link = await cash.pay.payLink(t['id'] as RowId);
@@ -323,7 +358,7 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
           expect(updated.body.to).toBe(app.version);
 
           const fresh = ['points_due', 'points_member', 't_points', 'approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere', 'refund_ref', 'refund_state'];
-          const old = (row: Row) => Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'points_total' && !fresh.includes(column) && !Object.values(FROM_0310).some((columns) => columns.includes(column))));
+          const old = (row: Row) => Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'points_total' && !fresh.includes(column) && !Object.values(WORKED_OUT).some((columns) => columns.includes(column))));
           for (const ref of ['payments', 'refunds', 'tickets'] as const) {
             const now = await d.rows(ref);
             const byId = (rows: Row[]) => [...rows].sort((a, b) => String(a['id']).localeCompare(String(b['id'])));

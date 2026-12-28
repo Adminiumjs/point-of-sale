@@ -122,7 +122,7 @@ export interface SoldAt {
  */
 export function refundRates(sold: SoldAt, before: Readonly<Three>, back: Readonly<Three>, paidBack: number, amount?: number): { amount: number; rates: { no: RateNo; net: number; tax: number }[] } {
   const cap = RATE_NOS.map((no) => sold.net[no - 1]! + sold.tax[no - 1]!) as Three;
-  const ownOf = (goods: Readonly<Three>): Three => goods.map((g, i) => divRound(cap[i]! * Math.min(g, sold.goods[i]!), sold.goods[i]!)) as Three;
+  const ownOf = (goods: Readonly<Three>): Three => goods.map((g, i) => divRound(cap[i]! * g, sold.goods[i]!)) as Three;
   const place = (paid: number, goods: Readonly<Three>): Three => {
     const own = ownOf(goods);
     const room = cap.map((c, i) => (goods[i]! > 0 ? c : 0));
@@ -132,6 +132,8 @@ export function refundRates(sold: SoldAt, before: Readonly<Three>, back: Readonl
     const second = Math.min(cap[1], p2 + Math.max(0, paid - first - p2 - cap[2]));
     return [first, second, paid - first - second];
   };
+  // More back than was sold comes to more than was paid: Adminium refuses it.
+  before = before.map((g, i) => Math.min(g, sold.goods[i]!)) as Three;
   const now = before.map((g, i) => g + back[i]!) as Three;
   const pays = amount ?? sum(ownOf(now)) - sum(ownOf(before));
   const was = place(paidBack, before);

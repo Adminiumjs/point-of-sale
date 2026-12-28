@@ -369,9 +369,7 @@ CREATE TABLE pos_ticket_items (
   at_1 INTEGER,
   at_2 INTEGER,
   at_3 INTEGER,
-  tax_rate NUMERIC(12, 2),
-  back_qty INTEGER,
-  back_goods NUMERIC(12, 2)
+  tax_rate NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_ticket_item_modifiers (
@@ -458,6 +456,7 @@ CREATE TABLE pos_refunds (
   to_card NUMERIC(12, 2),
   split_at TIMESTAMPTZ,
   is_split INTEGER,
+  sent_back INTEGER,
   t_mode TEXT CHECK (t_mode IN ('added', 'included')),
   t_only INTEGER,
   t_goods_1 NUMERIC(12, 2),
