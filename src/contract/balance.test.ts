@@ -37,7 +37,7 @@ import { OFFERS_KEY, OFFERS_LINK_KEY, cardsRef, publicBalanceDoor, type BalanceD
 import { MESSAGES } from '../i18n/messages';
 import { resolveSurfaceConfig } from '../publicConfig';
 import { Caller, ENGINES, mailbox, missing, ok, until, type Engine } from './harness';
-import { cents, standUp, type Row, type Stand } from './stand';
+import { cents, onMenu, standUp, type Row, type Stand } from './stand';
 
 const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
@@ -210,7 +210,7 @@ describe.skipIf(why !== null)(`a gift card's balance on the Guests side, on a bu
       it('a card with nothing left on it is still a balance: $0.00', async () => {
         // Spent to the cent at the till: a ticket of more than it holds, paid from it.
         const ticket = await s.insert('tickets', { guests: 1, status: 'open' });
-        await s.insert('ticket_items', { ticket_id: ticket['id'], name: 'Hamper', qty: 1, unit_price: 40, seat: 1 });
+        await s.insert('ticket_items', { ticket_id: ticket['id'], menu_item_id: await onMenu(s, 'Hamper', 40), name: 'Hamper', qty: 1, unit_price: 40, seat: 1 });
         const paid = await s.post('payments', { id: randomUUID(), ticket_id: ticket['id'], method: 'gift_card', card_code: SAMPLE });
         expect(paid.status, JSON.stringify(paid.body).slice(0, 400)).toBe(201);
         const kept = await card(SAMPLE);

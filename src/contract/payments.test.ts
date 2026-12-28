@@ -42,7 +42,7 @@ import { SinkError, type RowId } from '../data/sink';
 import { realTables } from '../data/tableOfRef';
 import { WRITE_TABLES } from '../state/writes';
 import { appBundle, boot, Caller, ENGINES, missing, ok, taggedBundle, until, type Engine } from './harness';
-import { ADMIN, cents, doors, readIds, FROM_0310, standUp, with0310, type Row, type Stand } from './stand';
+import { ADMIN, cents, doors, FROM_0310, onMenu, readIds, standUp, with0310, type Row, type Stand } from './stand';
 
 const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
@@ -92,8 +92,8 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
       /** A ticket of two flat whites and a croissant: 12.80 + 8.25 % = 13.86 owing. */
       const ticket = async (): Promise<Row> => {
         const made = await s.insert('tickets', { guests: 1, status: 'open' });
-        await s.insert('ticket_items', { ticket_id: made['id'], name: 'Flat White', qty: 2, unit_price: 4.5, seat: 1 });
-        await s.insert('ticket_items', { ticket_id: made['id'], name: 'Croissant', qty: 1, unit_price: 3.8, seat: 1 });
+        await s.insert('ticket_items', { ticket_id: made['id'], menu_item_id: await onMenu(s, 'Flat White', 4.5), name: 'Flat White', qty: 2, unit_price: 4.5, seat: 1 });
+        await s.insert('ticket_items', { ticket_id: made['id'], menu_item_id: await onMenu(s, 'Croissant', 3.8), name: 'Croissant', qty: 1, unit_price: 3.8, seat: 1 });
         return s.one('tickets', made['id']);
       };
       /** Follow a charge, as the till does, until it ends. */

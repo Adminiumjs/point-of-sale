@@ -26,7 +26,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { featuresOf } from '../features';
 import { MoveRefused, cardsToMove, runCardMove, type MoveDoor, type MoveOutcome, type MoveRow, type MoveTable } from '../state/move';
 import { Caller, ENGINES, missing, ok, releasedMissing, type Engine } from './harness';
-import { cents, doors, standUpFromRelease, type Row, type UpdatedShop } from './stand';
+import { cents, doors, onMenu, standUpFromRelease, type Row, type UpdatedShop } from './stand';
 
 const why = missing() ?? releasedMissing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
@@ -248,7 +248,7 @@ describe.skipIf(why !== null)(`the till's gift cards brought into Offers & gift 
 
       it('the moved card pays a ticket through Offers under its old code: $38.50, then $27.67 left', async () => {
         const ticket = await shop.d.insert('tickets', { guests: 1, status: 'open' });
-        await shop.d.insert('ticket_items', { ticket_id: ticket['id'], name: 'Flat White', qty: 2, unit_price: 5 });
+        await shop.d.insert('ticket_items', { ticket_id: ticket['id'], menu_item_id: await onMenu(shop.d, 'Flat White', 5), name: 'Flat White', qty: 2, unit_price: 5 });
         const pay = await shop.d.post('payments', { id: randomUUID(), ticket_id: ticket['id'], method: 'gift_card', card_code: 'gc-48219930' });
         expect(pay.status, JSON.stringify(pay.body).slice(0, 500)).toBe(201);
         expect([cents(pay.body.data['card_amount']), pay.body.data['card_last4'], cents(pay.body.data['card_balance_after'])]).toEqual([1083, '9930', 2767]);

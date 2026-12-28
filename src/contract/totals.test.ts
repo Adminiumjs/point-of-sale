@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { estimate, type EstimateLine } from '../state/calc';
 import type { Discount } from '../data/types';
 import { ENGINES, missing, type Engine } from './harness';
-import { cents, standUp, type Row, type Stand } from './stand';
+import { cents, onMenu, standUp, type Row, type Stand } from './stand';
 
 const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
@@ -52,7 +52,7 @@ describe.skipIf(why !== null)(`a ticket's cents on a built Adminium${why === nul
       const ticketOf = async (lines: readonly (EstimateLine & { name: string })[]): Promise<{ id: unknown; lines: Row[] }> => {
         const ticket = await s.insert('tickets', { guests: 1, status: 'open', staff_id: person['id'] });
         const made: Row[] = [];
-        for (const line of lines) made.push(await s.insert('ticket_items', { ticket_id: ticket['id'], name: line.name, qty: line.qty, unit_price: line.unit, seat: 1, ...(line.load === true ? { gift_card_id: oldCard['id'] } : {}) }));
+        for (const line of lines) made.push(await s.insert('ticket_items', { ticket_id: ticket['id'], ...(line.load === true ? {} : { menu_item_id: await onMenu(s, line.name, line.unit) }), name: line.name, qty: line.qty, unit_price: line.unit, seat: 1, ...(line.load === true ? { gift_card_id: oldCard['id'] } : {}) }));
         return { id: ticket['id'], lines: made };
       };
       const figures = (ticket: Row) => ({ subtotal: cents(ticket['subtotal']), discount: cents(ticket['own_discount']), net: cents(ticket['net']), tax: cents(ticket['tax']), total: cents(ticket['total']) });
@@ -101,8 +101,8 @@ describe.skipIf(why !== null)(`a ticket's cents on a built Adminium${why === nul
         const caller = await s.member('cashier', 'Sam Okafor');
         const cashier = s.as(caller);
         const ticket = await cashier.insert('tickets', { guests: 1, status: 'open', staff_id: person['id'] });
-        const kept = await cashier.insert('ticket_items', { ticket_id: ticket['id'], name: 'Flat White', qty: 1, unit_price: 5, seat: 1 });
-        const off = await cashier.insert('ticket_items', { ticket_id: ticket['id'], name: 'Breakfast Bowl', qty: 1, unit_price: 12, seat: 1 });
+        const kept = await cashier.insert('ticket_items', { ticket_id: ticket['id'], menu_item_id: await onMenu(s, 'Flat White', 5), name: 'Flat White', qty: 1, unit_price: 5, seat: 1 });
+        const off = await cashier.insert('ticket_items', { ticket_id: ticket['id'], menu_item_id: await onMenu(s, 'Breakfast Bowl', 12), name: 'Breakfast Bowl', qty: 1, unit_price: 12, seat: 1 });
         expect(cents((await cashier.one('tickets', ticket['id']))['due'])).toBe(1840);
         expect((await caller.send('DELETE', `${s.data('ticket_items')}/${String(off['id'])}?confirm=true`)).status).toBe(403);
         // What the till sends for a line taken off (`removeLine` in state/store.ts).
@@ -145,12 +145,12 @@ describe.skipIf(why !== null)(`a ticket's cents on a built Adminium${why === nul
         for (const to of ['open', 'void']) expect([(await s.patch('tickets', id, { status: to })).status, to]).toEqual([409, to]);
       }, 60_000);
 
-      it("a paid ticket's figures never move: its lines and payments are closed, the tip and the receipt columns still write", async () => {
+      it("a paid ticket's figures never move: its lines and payments are closed, only the receipt columns still write", async () => {
         const { id, lines } = await ticketOf(GOODS);
         await s.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: 58.02 });
         const paid = await s.update('tickets', id, { status: 'paid', closed_at: new Date().toISOString(), tip: 1 });
         const refusals = [
-          await s.post('ticket_items', { ticket_id: id, name: 'Late', qty: 1, unit_price: 1 }),
+          await s.post('ticket_items', { ticket_id: id, menu_item_id: await onMenu(s, 'Late', 1), name: 'Late', qty: 1, unit_price: 1 }),
           await s.patch('ticket_items', lines[0]!['id'], { qty: 1 }),
           await s.post('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: 0 }),
           await s.patch('tickets', id, { discount_kind: 'comp' }),
@@ -158,11 +158,13 @@ describe.skipIf(why !== null)(`a ticket's cents on a built Adminium${why === nul
         ];
         expect(refusals.map((r) => r.status)).toEqual([409, 409, 409, 409, 409]);
         // What the till writes after the sale.
-        const after = await s.update('tickets', id, { tip: 2, kitchen_status: 'served', held: false, pickup_code: 'A12', pickup_stage: 'collected', ready_at: new Date().toISOString(), notified_at: new Date().toISOString(), signed_at: new Date().toISOString(), receipt_via: 'email', receipt_to: 'guest@tillmail.net' });
+        const after = await s.update('tickets', id, { kitchen_status: 'served', held: false, pickup_code: 'A12', pickup_stage: 'collected', ready_at: new Date().toISOString(), notified_at: new Date().toISOString(), signed_at: new Date().toISOString(), receipt_via: 'email', receipt_to: 'guest@tillmail.net' });
         expect(figures(after)).toEqual(figures(paid));
-        expect(cents(after['charged'])).toBe(6002);
+        expect(cents(after['charged'])).toBe(5902);
+        // A tip entered later is a line of its own.
+        expect((await s.patch('tickets', id, { tip: 2 })).status).toBe(409);
         // Money a writer names is never what is kept.
-        const named = await s.update('tickets', id, { tax: 0, total: 1, due: 5, paid: 0, tip: 2 });
+        const named = await s.update('tickets', id, { tax: 0, total: 1, due: 5, paid: 0 });
         expect(figures(named)).toEqual(figures(paid));
       }, 60_000);
 
@@ -190,13 +192,13 @@ describe.skipIf(why !== null)(`a ticket's cents on a built Adminium${why === nul
           expect([ref, column, kept === typed || Number(kept) === Number(typed)], JSON.stringify(reply.body.data).slice(0, 200)).toEqual([ref, column, false]);
         };
         const ticket = await cashier.insert('tickets', { guests: 1, status: 'open', staff_id: person['id'] });
-        const line = await cashier.insert('ticket_items', { ticket_id: ticket['id'], name: 'Flat White', qty: 2, unit_price: 5, seat: 1 });
+        const line = await cashier.insert('ticket_items', { ticket_id: ticket['id'], menu_item_id: await onMenu(s, 'Flat White', 5), name: 'Flat White', qty: 2, unit_price: 5, seat: 1 });
         for (const [column, typed] of [['discount', 7.77], ['discount_by', 'someone'], ['customer_proved', true], ['paid', 7.77], ['due', 7.77], ['goods', 7.77], ['net', 7.77], ['own_discount', 7.77], ['tax', 7.77], ['total', 7.77], ['subtotal', 7.77], ['charged', 7.77]] as const) {
           await never(await cashier.post('tickets', { guests: 1, status: 'open', [column]: typed }), column, typed, 'tickets');
           await never(await cashier.patch('tickets', ticket['id'], { [column]: typed }), column, typed, 'tickets');
         }
         for (const [column, typed] of [['discount', 1.11], ['goods_amount', 1.11], ['load_ref', 1], ['category_id', 999]] as const) {
-          await never(await cashier.post('ticket_items', { ticket_id: ticket['id'], name: 'Flat White', qty: 1, unit_price: 5, seat: 1, voided_at: new Date().toISOString(), [column]: typed }), column, typed, 'ticket_items');
+          await never(await cashier.post('ticket_items', { ticket_id: ticket['id'], menu_item_id: await onMenu(s, 'Flat White', 5), name: 'Flat White', qty: 1, unit_price: 5, seat: 1, voided_at: new Date().toISOString(), [column]: typed }), column, typed, 'ticket_items');
           await never(await cashier.patch('ticket_items', line['id'], { [column]: typed }), column, typed, 'ticket_items');
         }
         for (const [column, typed] of [['card_amount', 3.33], ['card_balance_after', 3.33], ['took', 3.33], ['refunded', 3.33], ['refundable', 3.33], ['card_id', 1], ['card_last4', 'ABCD']] as const) {
@@ -223,7 +225,7 @@ describe.skipIf(why !== null)(`a ticket's cents on a built Adminium${why === nul
         // The rate changes; the open ticket keeps the one it has.
         const settings = (await s.rows('settings'))[0]!;
         await s.update('settings', settings['id'], { tax_rate_bp: 1000 });
-        await cashier.insert('ticket_items', { ticket_id: ticket['id'], name: 'Flat White', qty: 2, unit_price: 5 });
+        await cashier.insert('ticket_items', { ticket_id: ticket['id'], menu_item_id: await onMenu(s, 'Flat White', 5), name: 'Flat White', qty: 2, unit_price: 5 });
         expect(cents((await s.one('tickets', ticket['id']))['tax'])).toBe(83);
         await s.update('settings', settings['id'], { tax_rate_bp: 825 });
       }, 90_000);

@@ -15,7 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ENGINES, missing, ok, type Caller, type Engine } from './harness';
-import { cents, standUp, type Row, type Stand } from './stand';
+import { cents, onMenu, standUp, type Row, type Stand } from './stand';
 
 const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
@@ -56,7 +56,7 @@ describe.skipIf(why !== null)(`gift cards through Offers & gift cards on a built
       const card = async (id: unknown) => (await s.rows('offers_gift_cards')).find((one) => one['id'] === id)!;
       const ticketOf = async (lines: Row[]): Promise<unknown> => {
         const ticket = await cashier.insert('tickets', { guests: 1, status: 'open', staff_id: person['id'] });
-        for (const line of lines) await cashier.insert('ticket_items', { ticket_id: ticket['id'], seat: 1, qty: 1, ...line });
+        for (const line of lines) await cashier.insert('ticket_items', { ticket_id: ticket['id'], seat: 1, qty: 1, ...(line['gift_card_id'] === undefined && line['card_id'] === undefined ? { menu_item_id: await onMenu(s, String(line['name']), Number(line['unit_price'])) } : {}), ...line });
         return ticket['id'];
       };
       const due = async (ticket: unknown) => Number((await cashier.one('tickets', ticket))['due']);
@@ -153,7 +153,7 @@ describe.skipIf(why !== null)(`gift cards through Offers & gift cards on a built
       it('back to the card it came from, never more than it took; a cash refund fires no card posting; the browser sends no money', async () => {
         const ten = await soldCard(10);
         const ticket = await cashier.insert('tickets', { guests: 1, status: 'open', staff_id: person['id'] });
-        const mugs = await cashier.insert('ticket_items', { ticket_id: ticket['id'], name: 'Mug', qty: 2, unit_price: 14, seat: 1 });
+        const mugs = await cashier.insert('ticket_items', { ticket_id: ticket['id'], menu_item_id: await onMenu(s, 'Mug', 14), name: 'Mug', qty: 2, unit_price: 14, seat: 1 });
         // $30.31 in all: the card pays its $10.00, cash the rest.
         const byCard = await payCard(ticket['id'], ten.code);
         expect([cents(byCard.body.data['card_amount']), cents(byCard.body.data['card_balance_after'])]).toEqual([1000, 0]);

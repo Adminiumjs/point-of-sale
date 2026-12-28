@@ -65,14 +65,15 @@ describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' :
         };
         const due = async (id: unknown) => cents((await d.one('tickets', id))['due']) / 100;
         const pay = async (id: unknown, method: string, amount?: number, tip = 0) => (await d.insert('payments', { id: randomUUID(), ticket_id: id, method, amount: amount ?? (await due(id)), tip, staff_id: maya }))['id'];
-        const close = (id: unknown, tip = 0) => d.update('tickets', id, { status: 'paid', tip });
+        const close = (id: unknown, tip = 0, at = NOON) => d.update('tickets', id, { status: 'paid', closed_at: new Date(at).toISOString(), tip });
         const plain = { menu_item_id: stew, name: 'Stew' };
 
         // The first day.
         const cash = await ticket([plain, { menu_item_id: tea, name: 'Tea', qty: 3 }]);
         await pay(cash, 'cash');
-        // The till's own hour left out: Adminium says when it was paid.
-        expect(await close(cash)).toMatchObject({ closed_at: expect.anything() });
+        // A sale says when it was: without its hour it would be on no day of the books.
+        expect((await d.patch('tickets', cash, { status: 'paid' })).code).toBe('STATE_MOVE_REFUSED');
+        await close(cash);
         const tipped = await ticket([plain], { discount_kind: 'percent', discount_value: 15 });
         await pay(tipped, 'card', undefined, 2);
         await close(tipped, 2);
@@ -94,23 +95,23 @@ describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' :
         await d.insert('gift_card_ledger', { id: randomUUID(), card_id: card, kind: 'redeem', amount: -25, ticket_id: byCard, staff_id: maya });
         await pay(byCard, 'gift_card', 25);
         await pay(byCard, 'cash');
-        await close(byCard);
+        await close(byCard, 0, NOON + DAY);
         const lower = await ticket([plain]);
         const line = (await d.rows('ticket_items')).find((row) => row['ticket_id'] === lower)!;
         await manager.update('ticket_items', line['id'], { set_price: 9.99 });
         await pay(lower, 'cash');
-        await close(lower);
+        await close(lower, 0, NOON + DAY);
         const paidLine = (await d.rows('ticket_items')).find((row) => row['ticket_id'] === cash && row['menu_item_id'] === tea)!;
-        const back = (await d.insert('refunds', { id: randomUUID(), ticket_id: cash, method: 'cash', amount: 3.54, tax: 0.59, reason: 'Quality', staff_id: maya }))['id'];
-        await d.insert('refund_items', { refund_id: back, ticket_item_id: paidLine['id'], qty: 1 });
+        const refund = await d.insert('refunds', { id: randomUUID(), ticket_id: cash, method: 'cash', reason: 'Quality', staff_id: maya }, { refund_items: [{ id: randomUUID(), ticket_item_id: paidLine['id'], qty: 1 }] });
+        expect([cents(refund['amount']), cents(refund['tax'])]).toEqual([354, 59]);
         await d.update('shifts', shift, { ended_at: new Date(NOON + DAY).toISOString(), closed_by: maya, counted_cash: 160.25, expected_cash: 161, over_short: -0.75 });
 
         // Three days on, the owner switches the books on, from the first day.
         await s.server.setClock(NOON + 4 * DAY);
         const owner = s.staff;
         const app = appBundle();
-        const install = ok(await owner.get<{ apps: { id: string; key?: string; manifestKey?: string }[] }>('/api/v1/apps')).apps.find((one) => (one.key ?? one.manifestKey) === app.key)!;
-        const { accountId } = ok(await owner.post<{ accountId: string }>('/api/v1/books/demo', { install: install.id, company: 'acme', name: 'Acme Ltd' }));
+        const install = ok(await owner.get<{ apps: { key: string; installId: string }[] }>('/api/v1/apps')).apps.find((one) => one.key === app.key)!;
+        const { accountId } = ok(await owner.post<{ accountId: string }>('/api/v1/books/demo', { install: install.installId, company: 'acme', name: 'Acme Ltd' }));
         const { id } = ok(await owner.post<{ id: string }>('/api/v1/books/company', { accountId, company: 'acme', name: 'Acme Ltd', startDay: isoDay(NOON) }));
         const lists = ok(await owner.get<{ accounts: { id: string; use: string }[]; taxCodes: { id: string; rateBp: number | null }[] }>(`/api/v1/books/company/${id}/lists`));
         const at = `/api/v1/books/company/${id}`;

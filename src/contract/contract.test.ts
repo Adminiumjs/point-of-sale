@@ -48,6 +48,7 @@ import { GuestError, publicGuestsPort, type GuestBooking, type GuestsPort, type 
 import { resolveSurfaceConfig } from '../publicConfig';
 import type { AttachedAddOn } from '../staffConnection';
 import { addOnBundle, appBundle, attachedFiles, packedFloor, boot, Caller, ENGINES, mailbox, missing, ok, packedVersion, until, type Engine, type Server } from './harness';
+import { onMenu } from './stand';
 
 type Row = Record<string, unknown>;
 
@@ -195,9 +196,9 @@ describe.skipIf(why !== null)(`the contract with a built Adminium${why === null 
         ticketId = ticket['id'];
         ticketNumber = String(ticket['number']);
         // As the till writes a sale: two flat whites and a croissant, a muffin voided before it was paid.
-        await insert('ticket_items', { ticket_id: ticketId, name: 'Flat White', qty: 2, unit_price: 4.5, seat: 1 });
-        await insert('ticket_items', { ticket_id: ticketId, name: 'Croissant', qty: 1, unit_price: 3.8, seat: 1 });
-        await insert('ticket_items', { ticket_id: ticketId, name: 'Blueberry Muffin', qty: 1, unit_price: 3.9, seat: 1, voided_at: new Date().toISOString(), void_reason: 'Dropped' });
+        await insert('ticket_items', { ticket_id: ticketId, menu_item_id: await onMenu({ insert }, 'Flat White', 4.5), name: 'Flat White', qty: 2, unit_price: 4.5, seat: 1 });
+        await insert('ticket_items', { ticket_id: ticketId, menu_item_id: await onMenu({ insert }, 'Croissant', 3.8), name: 'Croissant', qty: 1, unit_price: 3.8, seat: 1 });
+        await insert('ticket_items', { ticket_id: ticketId, menu_item_id: await onMenu({ insert }, 'Blueberry Muffin', 3.9), name: 'Blueberry Muffin', qty: 1, unit_price: 3.9, seat: 1, voided_at: new Date().toISOString(), void_reason: 'Dropped' });
         // Subtotal 12.80 (the rollup leaves the voided line out), 1.00 off the ticket, tax 0.97, tip 1.50:
         // Adminium works the tax and the total out, and the ticket closes once nothing is owing.
         const priced = await update('tickets', ticketId, { discount_kind: 'amount', discount_value: 1 });

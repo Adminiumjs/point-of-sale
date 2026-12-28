@@ -320,3 +320,16 @@ export async function standUpFromRelease(
     throw error;
   }
 }
+
+const MENU = new WeakMap<object, Map<string, unknown>>();
+/**
+ * Something the shop sells: the till rings up what is on the menu, at the
+ * menu's price. Written once for a name and a price, by whoever may write the menu.
+ */
+export async function onMenu(shop: Pick<Stand, 'insert'>, name: string, price: number): Promise<unknown> {
+  const made = MENU.get(shop) ?? new Map<string, unknown>();
+  MENU.set(shop, made);
+  const key = `${name} ${String(price)}`;
+  if (!made.has(key)) made.set(key, (await shop.insert('menu_items', { name, price, available: true }))['id']);
+  return made.get(key);
+}

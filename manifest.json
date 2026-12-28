@@ -3297,17 +3297,6 @@
               "ar-EG": "أُغلقت",
               "zh-CN": "结账时间",
               "zh-TW": "結帳時間"
-            },
-            "rules": {
-              "stamp": {
-                "set": "now",
-                "on": {
-                  "column": "status",
-                  "values": [
-                    "paid"
-                  ]
-                }
-              }
             }
           },
           {
@@ -4101,6 +4090,10 @@
                     {
                       "column": "card_gap",
                       "lte": 0
+                    },
+                    {
+                      "column": "closed_at",
+                      "isNull": false
                     }
                   ]
                 }
@@ -4123,6 +4116,10 @@
                     {
                       "column": "card_gap",
                       "lte": 0
+                    },
+                    {
+                      "column": "closed_at",
+                      "isNull": false
                     }
                   ]
                 }
