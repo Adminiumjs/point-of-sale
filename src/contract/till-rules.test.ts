@@ -171,6 +171,9 @@ describe.skipIf(why !== null)(`what a till's staff may write${why === null ? '' 
         const other = await sold({ shift_id: shift }, { staff_id: id['sam'] });
         expect(no(await tip(d.cashier, { amount: 1, payment_id: other.payment, staff_id: id['sam'] }))).toEqual([409, 'STATE_MOVE_REFUSED', 'fits']);
         expect((await d.cashier.post('tip_changes', { id: randomUUID(), ticket_id: other.ticket, payment_id: other.payment, amount: 1, staff_id: id['sam'] })).status).toBe(201);
+        // A till worked without names takes over a ticket somebody opened: the payment is its own.
+        const taken = await sold({ shift_id: shift }, { staff_id: null });
+        expect((await d.cashier.post('tip_changes', { id: randomUUID(), ticket_id: taken.ticket, payment_id: taken.payment, amount: 1 })).status).toBe(201);
         const still = await open(d.cashier);
         expect((await d.cashier.post('tip_changes', { id: randomUUID(), ticket_id: still, amount: 1, staff_id: id['maya'] })).status).toBe(409);
 

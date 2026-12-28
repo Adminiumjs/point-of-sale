@@ -3411,7 +3411,8 @@ export const usePos = create<PosState>()((set, get) => {
       const by = round2(tip - sale.tip);
       if (sale.rid === undefined || by === 0) return null;
       const staff = staffKey();
-      const own = sale.payments.find((x) => x.staffId !== undefined && staff !== null && x.staffId === String(staff));
+      // The payment they took themselves: also where the till is worked without a name of its own.
+      const own = [...sale.payments].reverse().find((x) => x.id !== undefined && x.staffId === (staff === null ? undefined : String(staff)));
       let refusal: string | null = null;
       const row = await outbox().insert(
         sale.rid,

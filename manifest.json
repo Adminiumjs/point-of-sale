@@ -7591,9 +7591,23 @@
                                     ]
                                   },
                                   {
-                                    "same": [
-                                      "staff_id",
-                                      "p_staff"
+                                    "or": [
+                                      {
+                                        "same": [
+                                          "staff_id",
+                                          "p_staff"
+                                        ]
+                                      },
+                                      {
+                                        "and": [
+                                          {
+                                            "isNull": "staff_id"
+                                          },
+                                          {
+                                            "isNull": "p_staff"
+                                          }
+                                        ]
+                                      }
                                     ]
                                   }
                                 ]
