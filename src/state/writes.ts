@@ -27,6 +27,8 @@ export const WRITE_TABLES: Readonly<Record<string, string>> = Object.fromEntries
     'shifts',
     'reservations',
     'time_clock',
+    'clock_asks',
+    'tip_changes',
     'menu_items',
     'staff',
     'customers',

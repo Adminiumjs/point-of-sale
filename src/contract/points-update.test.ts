@@ -31,7 +31,7 @@ const TO = versionAfter(FROM);
 const n = (value: unknown) => Number(value ?? 0);
 
 /** What this build adds to the tables of 0.3.8. */
-const NEW_TABLES = ['points_asks'];
+const NEW_TABLES = ['clock_asks', 'points_asks', 'tip_changes'];
 const NEW_COLUMNS = with0310({
   customers: ['ever_kept', 'kept_at', 'points_kept', 'points_said'],
   loyalty_ledger: ['taken_at', 'taken_member', 'taken_reason'],

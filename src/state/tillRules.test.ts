@@ -89,7 +89,7 @@ describe('a tip after payment', () => {
     usePos.setState({ access: access('pos-cashier'), sales: [{ rid: '7', number: 7, tip: 2 } as PastSale] });
     const tips = s().shiftTotals.tips;
     expect(await s().changeTip(sale, 5.5)).toBeNull();
-    expect(rows('tip_changes')[0]!.values).toMatchObject({ ticket_id: 7, amount: 3.5 });
+    expect(rows('tip_changes')[0]!.values).toMatchObject({ ticket_id: '7', amount: 3.5 });
     expect(rows('tip_changes')[0]!.values).toHaveProperty('staff_id');
     expect(rows('tip_changes')[0]!.values).not.toHaveProperty('by_manager');
     expect(rows('tip_changes')[0]!.values).not.toHaveProperty('payment_id');

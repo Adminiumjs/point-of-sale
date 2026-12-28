@@ -85,15 +85,22 @@ export async function importRows(caller: Caller, connectionId: string, table: st
  * out about a points row or a gift card row (the paid ticket behind it), what
  * waiting points are brought to, and what the owner has decided. None of it is
  * typed by an update; most of it Adminium works out at once from what is there.
+ * With them, what 0.3.11 adds: what a line costs, how far a discount goes, the
+ * tip as it stands, what a card's payment took off the card, and hours.
  */
 export const FROM_0310: Readonly<Record<string, readonly string[]>> = {
-  tickets: ['cards_back', 'cards_back_open', 'cards_loaded', 'cards_open', 'cards_returned', 'cards_sold', 'points_back', 'points_given', 'points_missed', 'points_open', 'points_seen_at', 'points_shut', 'points_worth', 'visit_since'],
-  ticket_items: ['card_value'],
-  refunds: ['to_card'],
-  customers: ['email_key', 'ever_good', 'has', 'kept_late', 'keyed_at', 'keys', 'mobile_key', 'points_good', 'reach_at', 'visits_before', 'visits_since', 'waits'],
-  loyalty_ledger: ['counts', 'doubled', 'fits', 'review', 'seen_at', 'seen_by', 't_customer', 't_points', 't_status', 'written_by'],
-  gift_card_ledger: ['fits', 'given_back', 'put_on', 'standing', 't_status', 'written_by'],
-  settings: ['points_checked', 'points_shut'],
+  tickets: ['cards_back', 'cards_back_open', 'cards_loaded', 'cards_open', 'cards_returned', 'cards_sold', 'points_back', 'points_given', 'points_missed', 'points_open', 'points_seen_at', 'points_shut', 'points_worth', 'visit_since',
+    'books_cards', 'books_rate', 'card_gap', 'cards_paid', 'cards_taken', 'discount_allowed', 'discount_cap', 'discount_limit', 'discount_staff_id', 'discounted_at', 'discounted_by', 'free_lines', 'rewards_open', 'rewards_taken', 'tip_less', 'tip_now'],
+  ticket_items: ['card_value', 'free_line', 'known', 'menu_price', 'options_price', 'price', 'rung_at', 'set_price', 'set_price_by', 't_shut'],
+  ticket_item_modifiers: ['menu_delta'],
+  payments: ['own_card'],
+  shifts: ['changed_at', 'changed_by', 'closed'],
+  time_clock: ['corrected', 'ended', 'hours', 'in_typed_at', 'looked_at', 'out_typed_at', 'to_check', 'written_by'],
+  refunds: ['refund_done_at', 'to_card'],
+  customers: ['addressed', 'addressed_at', 'reach_by', 'email_key', 'ever_good', 'has', 'kept_late', 'keyed_at', 'keys', 'mobile_key', 'points_good', 'reach_at', 'visits_before', 'visits_since', 'waits'],
+  loyalty_ledger: ['took_one', 'counts', 'doubled', 'fits', 'review', 'seen_at', 'seen_by', 't_customer', 't_points', 't_status', 'written_by'],
+  gift_card_ledger: ['taken_off', 'fits', 'given_back', 'put_on', 'standing', 't_status', 'written_by'],
+  settings: ['discount_max', 'points_checked', 'points_shut'],
 };
 /** The columns of an earlier update, with those of 0.3.10. */
 export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> =>

@@ -10,15 +10,18 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { type Caller, ENGINES, missing, type Engine } from './harness';
-import { cents, standUp, type Row, type Stand } from './stand';
+import { appBundle, type Caller, ENGINES, missing, ok, taggedBundle, versionAfter, type Engine } from './harness';
+import { cents, FROM_0310, standUp, type Row, type Stand } from './stand';
+import { openTill } from './till';
 
 const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
 const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 64;
 type Role = 'cashier' | 'manager' | 'owner';
+const FROM = '0.3.10';
+const TO = versionAfter(FROM);
 const ROLES = ['cashier', 'manager', 'owner'] as const;
 type As = ReturnType<Stand['as']>;
 const no = (reply: { status: number; code?: string | undefined; details?: Record<string, unknown> }) => [reply.status, reply.code ?? null, reply.details?.['requires'] ?? reply.details?.['column'] ?? null];
@@ -245,6 +248,144 @@ describe.skipIf(why !== null)(`what a till's staff may write${why === null ? '' 
         const right = await d.manager.update('customers', guest['id'], { email: 'richard@example.com' });
         expect([right['email'], right['reach_by']]).toEqual(['richard@example.com', 'Tom Reyes']);
       }, 120_000);
+
+      it('the till itself: a changed price, a limit, a card that holds less, a tip afterwards, hours', async () => {
+        const settings = (await d.owner.rows('settings'))[0]!['id'];
+        await d.owner.update('settings', settings, { discount_max: 20 });
+        const till = await openTill(who.cashier);
+        // The menu changes under a till that has read it.
+        await d.manager.update('menu_items', id['water'], { price: 2.5 });
+        till.s().tapTile(String(id['water']));
+        await till.calm();
+        expect([till.s().ticket.items[0]!.price, till.s().ticket.server?.subtotal]).toEqual([2.5, 2.5]);
+        expect(till.said.at(-1)).toContain('price has changed');
+        till.s().applyDiscount('pct', 50, '50 %');
+        await till.calm();
+        expect(till.s().ticket.server?.discount).toBe(0.5);
+        const manager = s.as(who.manager);
+        const row = till.key(till.s().ticket.rid!);
+        expect(await manager.update('tickets', row, { discount_allowed: 50 })).toMatchObject({ discounted_by: 'Tom Reyes' });
+        await till.s().refreshTicket();
+        expect(till.s().ticket.server?.discount).toBe(1.25);
+
+        // A card this till believes to be full.
+        const card = (await d.cashier.rows('gift_cards')).find((one) => cents(one['balance']) === 2900)!;
+        const known = { id: String(card['id']), code: String(card['code']), status: 'active' as const, balance: 500, issuedAt: 0 };
+        till.usePos.setState({ cards: { [known.id]: known as never }, giftSel: known.id });
+        for (let i = 0; i < 30; i += 1) till.s().tapTile(String(id['water']));
+        await till.calm();
+        till.s().openPay();
+        till.s().payWithGiftCard();
+        await vi.waitFor(() => expect(till.said.at(-1)).toContain('29'), 20_000);
+        expect((await d.owner.rows('payments')).filter((one) => String(one['ticket_id']) === String(row))).toEqual([]);
+
+        const { id: paid } = await till.pay();
+        expect(String(paid)).toBe(String(row));
+        const sale = till.s().lastSale!;
+        expect(await till.s().changeTip({ rid: sale.rid, number: sale.number, tip: sale.tip, payments: [] }, 7.5)).toBeNull();
+        expect(cents((await d.owner.one('tickets', paid))['tip_now'])).toBe(750);
+        expect((await till.past.today()).find((one) => one.rid === String(paid))).toMatchObject({ tip: 7.5 });
+        // Read again, the shift's tips have it too.
+        expect((await openTill(who.cashier)).s().shiftTotals.tips).toBeCloseTo(till.s().shiftTotals.tips, 2);
+
+        const entry = await d.cashier.insert('time_clock', { staff_id: id['sam'], clock_in: new Date().toISOString() });
+        expect(await till.s().askHours({ clockId: String(entry['id']), from: Date.now() - HOUR, to: null, reason: 'Late' })).toBeNull();
+        expect((await d.manager.rows('clock_asks')).at(-1)).toMatchObject({ clock_id: entry['id'], state: 'asked', reason: 'Late' });
+        expect(till.refusals.filter((one) => !one.includes('BALANCE_EXCEEDED'))).toEqual([]);
+        await d.owner.update('settings', settings, { discount_max: null });
+      }, 240_000);
+
+      it('a menu item that was sold can go, and what was sold keeps its price', async () => {
+        const gone = (await d.manager.insert('menu_items', { name: 'Seasonal', price: 9, available: true }))['id'];
+        const ticket = await open(d.cashier);
+        const sold = await line(d.cashier, ticket, { menu_item_id: gone, name: 'Seasonal', unit_price: 9 });
+        await pay(d.cashier, ticket);
+        expect((await close(d.cashier, ticket)).status).toBe(200);
+        const removed = await who.owner.send('DELETE', `${s.data('menu_items')}/${String(gone)}`);
+        console.info(`[${engine}] a sold item is removed: ${String(removed.status)}`);
+        expect(cents((await d.owner.one('ticket_items', sold['id']))['price'])).toBe(900);
+        expect(await of(ticket, 'subtotal', 'total')).toEqual([900, 990]);
+      }, 60_000);
     });
+  });
+});
+
+const tagHere = missing() === null && taggedBundle(FROM) !== null;
+if (missing() === null && !tagHere && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1' && process.env['CI'] !== undefined) throw new Error(`the tag v${FROM} is not in this clone`);
+
+describe.skipIf(!tagHere)(`a ${FROM} shop, updated to ${TO} in the middle of a shift${tagHere ? '' : ` — skipped: the tag v${FROM} is not here`}`, () => {
+  ENGINES.forEach(([engine, available]) => {
+    it.skipIf(!available)(`keeps every ticket to the cent, and the shift goes on, on ${engine}`, async () => {
+      const s = await standUp(engine as Engine, PORT + 3, `pos_rulesup_${engine}`, { app: taggedBundle(FROM)!, sample: true });
+      try {
+        const who = { cashier: await s.member('cashier', 'Maya Ortiz'), manager: await s.member('manager', 'Tom Reyes') };
+        const d = { cashier: s.as(who.cashier), manager: s.as(who.manager) };
+        const staff = (await d.manager.insert('staff', { name: 'Maya Ortiz', active: true }))['id'];
+        for (const open of await d.manager.rows('shifts')) if (open['ended_at'] === null) await d.manager.update('shifts', open['id'], { ended_at: new Date().toISOString() });
+        const shift = (await d.cashier.insert('shifts', { opened_by: staff, started_at: ago(3), opening_float: 100 }))['id'];
+        const item = (await d.manager.insert('menu_items', { name: 'Stew', price: 12, available: true }))['id'];
+        const group = (await d.manager.insert('modifier_groups', { item_id: item, name: 'Side', kind: 'check', min: 0, max: 2 }))['id'];
+        const side = (await d.manager.insert('modifiers', { group_id: group, name: 'Bread', price_delta: 1.5 }))['id'];
+        const clock = (await d.cashier.insert('time_clock', { staff_id: staff, clock_in: ago(3) }))['id'];
+        const ticket = async (discount: Row = {}) => {
+          const made = (await d.cashier.insert('tickets', { guests: 1, status: 'open', staff_id: staff, shift_id: shift, ...discount }))['id'];
+          await d.cashier.insert('ticket_items', { ticket_id: made, menu_item_id: item, name: 'Stew', unit_price: 13.5, qty: 2 }, { ticket_item_modifiers: [{ modifier_id: side, price_delta: 1.5 }] });
+          return made;
+        };
+        const waiting = await ticket({ discount_kind: 'percent', discount_value: 50 });
+        const half = await ticket();
+        await d.cashier.insert('payments', { id: randomUUID(), ticket_id: half, method: 'cash', amount: 5, staff_id: staff });
+        const paid = await ticket();
+        await d.cashier.insert('payments', { id: randomUUID(), ticket_id: paid, method: 'card', amount: (await d.cashier.one('tickets', paid))['due'], tip: 2, staff_id: staff });
+        await d.cashier.update('tickets', paid, { status: 'paid', closed_at: new Date().toISOString(), tip: 2 });
+        // From here the menu says something else: nothing that was rung up may follow it.
+        await d.manager.update('menu_items', item, { price: 20 });
+
+        const plain = ['tickets', 'ticket_items', 'ticket_item_modifiers', 'payments', 'refunds', 'refund_items', 'shifts', 'time_clock', 'customers', 'gift_cards', 'gift_card_ledger', 'loyalty_ledger', 'settings'];
+        const before = Object.fromEntries(await Promise.all(plain.map(async (ref) => [ref, await s.rows(ref)] as const)));
+        expect(before['tickets']!.length).toBeGreaterThan(30);
+
+        const app = appBundle(TO);
+        const staged = await s.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer);
+        expect([200, 201], JSON.stringify(staged.body).slice(0, 800)).toContain(staged.status);
+        const plan = ok(await s.staff.post<{ plan: { checksum: string; installable: boolean; problems: unknown[] } }>('/api/v1/apps/plan', { key: app.key, version: app.version, connectionId: s.connectionId })).plan;
+        expect([plan.installable, plan.problems]).toEqual([true, []]);
+        const reply = await s.staff.post<{ app: { rules?: { skipped: unknown[] } } }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleGrants: true, roleTables: true });
+        expect(reply.status, JSON.stringify(reply.body).slice(0, 2000)).toBe(200);
+        expect(reply.body.app.rules?.skipped ?? []).toEqual([]);
+        await s.refreshIds();
+
+        for (const ref of plain) {
+          const now = new Map((await s.rows(ref)).map((row) => [String(row['id']), row]));
+          for (const was of before[ref]!) {
+            const row = now.get(String(was['id']))!;
+            expect([ref, was['id'], Object.fromEntries(Object.keys(was).map((key) => [key, row[key]]))]).toEqual([ref, was['id'], was]);
+          }
+        }
+        // What is new says what was: the price that was charged, the tip that was given, nobody's hours in doubt.
+        for (const row of await s.rows('ticket_items')) expect([row['id'], cents(row['price'])]).toEqual([row['id'], cents(row['unit_price'])]);
+        for (const row of await s.rows('tickets')) expect([row['number'], cents(row['tip_now'] ?? 0), cents(row['card_gap'] ?? 0), row['discounted_by']]).toEqual([row['number'], cents(row['tip'] ?? 0), 0, null]);
+        for (const row of await s.rows('time_clock')) expect([row['id'], Number(row['to_check'] ?? 0)]).toEqual([row['id'], 0]);
+        expect(Object.keys(FROM_0310)).toContain('tickets');
+
+        // The shift goes on, on a till that still runs the version before: it sends its prices, and they stand.
+        await d.cashier.update('tickets', waiting, { discount_kind: 'percent', discount_value: 10, discount_reason: '10% off' });
+        await d.cashier.insert('ticket_items', { ticket_id: waiting, menu_item_id: item, name: 'Stew', unit_price: 20, qty: 1 });
+        for (const id of [waiting, half]) {
+          const row = await d.cashier.one('tickets', id);
+          expect([cents(row['subtotal']), cents(row['own_discount'])]).toEqual(id === waiting ? [4700, 470] : [2700, 0]);
+          await d.cashier.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: row['due'], tip: 1, tendered: 60, change: 0, staff_id: staff });
+          expect((await d.cashier.patch('tickets', id, { status: 'paid', closed_at: new Date().toISOString(), tip: 1 })).status).toBe(200);
+        }
+        // The late tip of a ticket from before, the shift closed as ever, and the hours.
+        expect((await d.cashier.post('tip_changes', { id: randomUUID(), ticket_id: paid, amount: 3, staff_id: staff })).status).toBe(201);
+        expect(cents((await d.cashier.one('tickets', paid))['tip_now'])).toBe(500);
+        await d.cashier.update('time_clock', clock, { clock_out: new Date().toISOString() });
+        await d.cashier.update('shifts', shift, { ended_at: new Date().toISOString(), counted_cash: 150, expected_cash: 150, over_short: 0, closed_by: staff });
+        expect((await d.cashier.patch('shifts', shift, { over_short: -5 })).status).toBeGreaterThanOrEqual(403);
+      } finally {
+        await s.server.stop();
+      }
+    }, 900_000);
   });
 });

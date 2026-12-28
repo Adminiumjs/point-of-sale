@@ -63,7 +63,7 @@ const TABLES = (manifest as unknown as { requiredSchema: { tables: { ref: string
  * and what a ticket brings its member.
  * Every one is new and empty: no row that was there changes.
  */
-const NEW_TABLES: string[] = ['points_asks'];
+const NEW_TABLES: string[] = ['clock_asks', 'points_asks', 'tip_changes'];
 const NEW_COLUMNS = with0310({
   payments: ['approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere'],
   refunds: ['refund_ref', 'refund_state', 't_points'],
@@ -360,7 +360,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
             expect([name, stands.filter((c) => stood.includes(c) || !linkIndex(c))]).toEqual([name, stood]);
             // The sample's own list notes each row whose table has a new column again, under the same key.
             const listed = name === `${PREFIX}sample_data`;
-            const noted = (row: Record<string, string | null>) => (listed && /^'?(customers|tickets|ticket_items|loyalty_ledger|gift_card_ledger|refunds|settings)'?$/.test(String(row['table_ref'])) ? { ...row, row_hash: null, col_hashes: null } : row);
+            const noted = (row: Record<string, string | null>) => (listed && /^'?(customers|tickets|ticket_items|ticket_item_modifiers|payments|shifts|time_clock|loyalty_ledger|gift_card_ledger|refunds|settings)'?$/.test(String(row['table_ref'])) ? { ...row, row_hash: null, col_hashes: null } : row);
             expect(now.rows.map(old).map(noted), `the rows of ${name}`).toEqual(was.rows.map(noted));
             // (A sum of nothing reads 0; `points_total` repeats the ticket's total, less the cards it sold.)
             // What 0.3.10 works out about each row (its writer, the ticket behind it, what counts) is not empty, and is held in `points-hands.test.ts`.
