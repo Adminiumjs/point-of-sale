@@ -238,6 +238,25 @@ describe.skipIf(why !== null)(`what a till's staff may write${why === null ? '' 
         const now = await d.owner.one('time_clock', entry['id']);
         expect([Math.round(Number(now['hours']) * 100), Number(now['to_check'])]).toEqual([500, 0]);
         expect((await d.manager.patch('clock_asks', ask, { state: 'refused' })).status).toBe(409);
+
+        // One time alone is wrong, somebody is still at work, or nobody clocked them out: each is put right by the same yes.
+        const minutes = async (row: unknown) => {
+          const { clock_in: from, clock_out: to } = await d.owner.one('time_clock', row);
+          return [from, to].map((at) => (at === null ? null : Math.round((Date.now() - Date.parse(String(at))) / 60_000)));
+        };
+        const put = async (row: unknown, times: Record<string, unknown>) => {
+          const { id: one } = await d.cashier.insert('clock_asks', { clock_id: row, reason: 'Forgot', ...times });
+          const said = await who.manager.post(`/api/v1/data/${s.connectionId}/${encodeURIComponent(s.ids['clock_asks']!)}/${String(one)}/actions/confirm`, {});
+          expect(said.status, JSON.stringify(said.body)).toBe(200);
+          return minutes(row);
+        };
+        const held = await d.owner.one('time_clock', entry['id']);
+        expect(await put(entry['id'], { wants_in: held['clock_in'], wants_out: ago(2) })).toEqual([360, 120]);
+        expect(await put(early['id'], { wants_in: ago(4) })).toEqual([240, null]);
+        expect(await put(early['id'], { wants_in: ago(4), wants_out: ago(1) })).toEqual([240, 60]);
+        const left = await d.cashier.insert('time_clock', { staff_id: id['sam'], clock_in: new Date().toISOString() });
+        const since = (await d.owner.one('time_clock', left['id']))['clock_in'];
+        expect((await put(left['id'], { wants_in: since, wants_out: new Date().toISOString() }))[1]).toBe(0);
       }, 120_000);
 
       it('a cashier fills in a guest’s missing email and changes none', async () => {

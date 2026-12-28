@@ -1606,6 +1606,122 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "new_in",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Start changes",
+              "de-DE": "Beginn ändert sich",
+              "fr-FR": "Le début change",
+              "da-DK": "Start ændres",
+              "cs-CZ": "Začátek se mění",
+              "ar-EG": "تتغير البداية",
+              "zh-CN": "上班时间有变",
+              "zh-TW": "上班時間有變"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "gt": [
+                          {
+                            "hoursBetween": [
+                              "was_in",
+                              "wants_in"
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "gt": [
+                          {
+                            "hoursBetween": [
+                              "wants_in",
+                              "was_in"
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  1,
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "new_out",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "End changes",
+              "de-DE": "Ende ändert sich",
+              "fr-FR": "La fin change",
+              "da-DK": "Slut ændres",
+              "cs-CZ": "Konec se mění",
+              "ar-EG": "تتغير النهاية",
+              "zh-CN": "下班时间有变",
+              "zh-TW": "下班時間有變"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "wants_out"
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "isNull": "was_out"
+                      },
+                      1,
+                      {
+                        "if": [
+                          {
+                            "or": [
+                              {
+                                "gt": [
+                                  {
+                                    "hoursBetween": [
+                                      "was_out",
+                                      "wants_out"
+                                    ]
+                                  },
+                                  0
+                                ]
+                              },
+                              {
+                                "gt": [
+                                  {
+                                    "hoursBetween": [
+                                      "wants_out",
+                                      "was_out"
+                                    ]
+                                  },
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          2,
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
           }
         ],
         "states": {
@@ -1656,8 +1772,8 @@
               },
               "where": [
                 {
-                  "column": "state",
-                  "eq": "confirmed"
+                  "column": "new_in",
+                  "eq": 1
                 }
               ],
               "hand": {
@@ -1673,8 +1789,25 @@
               },
               "where": [
                 {
-                  "column": "state",
-                  "eq": "confirmed"
+                  "column": "new_out",
+                  "eq": 1
+                }
+              ],
+              "hand": {
+                "via": "clock_id",
+                "column": "clock_out",
+                "holds": null,
+                "gives": "wants_out"
+              }
+            },
+            {
+              "on": {
+                "to": "confirmed"
+              },
+              "where": [
+                {
+                  "column": "new_out",
+                  "eq": 2
                 }
               ],
               "hand": {

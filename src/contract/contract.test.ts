@@ -204,15 +204,14 @@ describe.skipIf(why !== null)(`the contract with a built Adminium${why === null 
         const priced = await update('tickets', ticketId, { discount_kind: 'amount', discount_value: 1 });
         expect([money(priced['tax']), money(priced['total']), money(priced['due'])]).toEqual([0.97, 12.77, 12.77]);
         await insert('payments', { id: randomUUID(), ticket_id: ticketId, method: 'card', amount: 12.77, tip: 1.5, staff_id: server['id'] });
-        const paid = await update('tickets', ticketId, { status: 'paid', closed_at: new Date().toISOString(), tip: 1.5 });
+        // A value a writer sends for what was charged is not what is kept: the rule decides it.
+        const paid = await update('tickets', ticketId, { status: 'paid', closed_at: new Date().toISOString(), tip: 1.5, charged: 99 });
         expect([money(paid['tax']), money(paid['total'])]).toEqual([0.97, 12.77]);
         expect(money(paid['subtotal'])).toBe(12.8);
         expect(money(paid['charged'])).toBe(14.27);
         expect(money((await one('tickets', ticketId))['charged'])).toBe(14.27);
-        // A value a writer sends is not what is kept: the rule decides it.
-        const again = await update('tickets', ticketId, { charged: 99, tip: 2 });
-        expect(money(again['charged'])).toBe(14.77);
-        await update('tickets', ticketId, { tip: 1.5 });
+        // Paid, the ticket's own tip is closed: a later one is a line of its own.
+        expect((await staff.patch(`${data('tickets')}/${String(ticketId)}`, { values: { tip: 2 } })).status).toBe(409);
       }, 60_000);
 
       /** A cashier holding the till's role and nothing else, signed in: who presses Email at the till. */

@@ -126,7 +126,9 @@ CREATE TABLE pos_clock_asks (
   written_by VARCHAR(120),
   decided_by VARCHAR(120),
   decided_at TIMESTAMPTZ,
-  fits INTEGER
+  fits INTEGER,
+  new_in INTEGER,
+  new_out INTEGER
 );
 
 CREATE TABLE pos_shifts (

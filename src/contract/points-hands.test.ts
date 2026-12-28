@@ -174,7 +174,9 @@ describe.skipIf(why !== null)(`a guest's points and who may write them${why === 
         const brought = (await d.manager.rows('points_asks')).find((row) => row['kind'] === 'bring')!;
         const rich = (await memberBy(d.owner, 'email', 'rich@example.com'))!;
         expect((await d.cashier.patch('points_asks', brought['id'], { state: 'undone', undone_member: rich['id'], undone_reason: 'x' })).status).toBe(403);
-        expect(no(await d.manager.patch('points_asks', brought['id'], { state: 'undone', undone_member: rich['id'] }))).toEqual([409, 'STATE_MOVE_REFUSED', 'undone_reason']);
+        // Without a reason: Offers asks for one, and so does the till.
+        expect([409, 422]).toContain((await d.manager.patch('points_asks', brought['id'], { state: 'undone', undone_member: rich['id'] })).status);
+        expect((await d.manager.one('points_asks', brought['id']))['state']).not.toBe('undone');
 
         const manager = await openTill(who.manager);
         manager.s().pickGuest({ customerId: String(guest['Rich']), memberId: null, name: 'Rich', mobile: null, email: null });

@@ -77,8 +77,10 @@ export function AskHours({ person, onClose }: { person: Staff; onClose: () => vo
   const time = (at: number) => date(new Date(at), { hour: 'numeric', minute: '2-digit' });
   const day = (at: number) => date(new Date(at), { weekday: 'short', month: 'short', day: 'numeric' });
   const span = (e: Entry) => `${time(e.from)} – ${e.to === null ? t('staff.askStill') : time(e.to)}`;
-  const wantsFrom = fromField(from);
-  const wantsTo = fromField(to);
+  // A time nobody touched stays to the second: the field shows minutes.
+  const meant = (field: string, was: number | null | undefined) => (typeof was === 'number' && field === toField(was) ? was : fromField(field));
+  const wantsFrom = meant(from, chosen?.from);
+  const wantsTo = meant(to, chosen?.to);
   const wrong = wantsFrom !== null && wantsTo !== null && wantsTo < wantsFrom;
   const can = chosen !== null && wantsFrom !== null && (wantsTo !== null || (chosen.to === null && to === '')) && !wrong && !busy;
   const pick = (entry: Entry) => {
