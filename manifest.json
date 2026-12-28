@@ -18822,19 +18822,29 @@
                   "column": "tax_rate_2_bp",
                   "control": "number",
                   "help": {
-                    "en-US": "Empty: not used. Then choose it on a category or an item. Days with a ticket that has several rates aren’t sent to your accounting yet: Adminium keeps them and sends them once it can.",
-                    "de-DE": "Leer: unbenutzt. Danach bei Kategorie oder Artikel auswählen. Tage mit einem Bon mit mehreren Sätzen gehen noch nicht an Ihre Buchhaltung: Adminium behält sie und sendet sie, sobald es geht.",
-                    "fr-FR": "Vide : pas utilisé. À choisir ensuite sur une catégorie ou un article. Les jours avec un ticket à plusieurs taux ne partent pas encore en comptabilité : Adminium les garde et les enverra.",
-                    "da-DK": "Tom: bruges ikke. Vælg den så på en kategori eller vare. Dage med en bon med flere satser sendes endnu ikke til bogholderiet: Adminium gemmer dem og sender dem, når det kan.",
-                    "cs-CZ": "Prázdné: nepoužívá se. Potom ji vyberte u kategorie nebo položky. Dny s účtem s více sazbami se zatím do účetnictví neposílají: Adminium je podrží a pošle, jakmile to půjde.",
-                    "ar-EG": "فارغ: غير مستخدمة. اخترها بعد ذلك لفئة أو لصنف. الأيام التي فيها فاتورة بنسب متعددة لا تُرسل إلى محاسبتك بعد: يحتفظ بها Adminium ويرسلها حين يصبح ذلك ممكنًا.",
-                    "zh-CN": "留空：不使用。填写后，可在分类或菜品上选用。只要当天有含多种税率的账单，这一天目前就不会发送到您的会计系统：Adminium 会先保留，等可以发送时自动发送。",
-                    "zh-TW": "留空：不使用。填寫後，可在分類或菜品上選用。只要當天有含多種稅率的帳單，這一天目前就不會傳送到您的會計系統：Adminium 會先保留，等可以傳送時自動傳送。"
+                    "en-US": "7% is 700. Empty: not used. Choose it on a category or an item. Days with a ticket that has several rates aren’t sent to your accounting yet: Adminium keeps them and sends them once it can.",
+                    "de-DE": "7 % sind 700. Leer: unbenutzt. Bei Kategorie oder Artikel auswählen. Tage mit einem Bon mit mehreren Sätzen gehen noch nicht an Ihre Buchhaltung: Adminium behält sie und sendet sie, sobald es geht.",
+                    "fr-FR": "5,5 % s’écrit 550. Vide : pas utilisé. À choisir sur une catégorie ou un article. Les jours avec un ticket à plusieurs taux ne partent pas encore en comptabilité : Adminium les garde et les enverra.",
+                    "da-DK": "25 % er 2500. Tom: bruges ikke. Vælg den på en kategori eller vare. Dage med en bon med flere satser sendes endnu ikke til bogholderiet: Adminium gemmer dem og sender dem, når det kan.",
+                    "cs-CZ": "12 % je 1200. Prázdné: nepoužívá se. Vyberte ji u kategorie nebo položky. Dny s účtem s více sazbami se zatím do účetnictví neposílají: Adminium je podrží a pošle, jakmile to půjde.",
+                    "ar-EG": "5٪ تُكتب 500. فارغ: غير مستخدمة. اخترها لفئة أو لصنف. الأيام التي فيها فاتورة بنسب متعددة لا تُرسل إلى محاسبتك بعد: يحتفظ بها Adminium ويرسلها حين يصبح ذلك ممكنًا.",
+                    "zh-CN": "6% 写作 600。留空：不使用。填写后，可在分类或菜品上选用。只要当天有含多种税率的账单，这一天目前就不会发送到您的会计系统：Adminium 会先保留，等可以发送时自动发送。",
+                    "zh-TW": "5% 寫作 500。留空：不使用。填寫後，可在分類或菜品上選用。只要當天有含多種稅率的帳單，這一天目前就不會傳送到您的會計系統：Adminium 會先保留，等可以傳送時自動傳送。"
                   }
                 },
                 {
                   "column": "tax_rate_3_bp",
-                  "control": "number"
+                  "control": "number",
+                  "help": {
+                    "en-US": "7% is written as 700. Empty: not used.",
+                    "de-DE": "7 % schreiben Sie als 700. Leer: unbenutzt.",
+                    "fr-FR": "5,5 % s’écrit 550. Vide : pas utilisé.",
+                    "da-DK": "25 % skrives som 2500. Tom: bruges ikke.",
+                    "cs-CZ": "12 % se píše jako 1200. Prázdné: nepoužívá se.",
+                    "ar-EG": "5٪ تُكتب 500. فارغ: غير مستخدمة.",
+                    "zh-CN": "6% 写作 600。留空：不使用。",
+                    "zh-TW": "5% 寫作 500。留空：不使用。"
+                  }
                 },
                 {
                   "column": "tax_mode",
