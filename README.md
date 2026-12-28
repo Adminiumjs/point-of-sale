@@ -255,9 +255,10 @@ A shop has one tax rate, or up to three: food at one, drinks at another.
 
 **Bookkeeping can't take a ticket with several rates yet, and holds back the whole day it is in.** A day goes to your
 books by itself when each of its tickets has one rate; the tickets may have different ones. One ticket with two or three
-rates keeps its day back: Adminium's bookkeeping page and, for a manager, End of day name the ticket. Enter that day in
-your books by hand. **If you sell at several rates every day, automatic bookkeeping is not for you yet.** This goes away
-with a later version of Adminium.
+rates keeps its day back: Adminium's bookkeeping page and, for a manager, End of day name the ticket. Adminium keeps that
+day and sends it by itself once a later version of Adminium and of this app can, so don't enter it by hand as well. If
+you can't wait, enter it by hand and choose **Leave out** for that day on the bookkeeping page: then it is never sent.
+**If you sell at several rates every day, automatic bookkeeping has to wait for that version.**
 
 ### Updating to 0.3.12
 

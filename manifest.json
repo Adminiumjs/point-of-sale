@@ -18822,14 +18822,14 @@
                   "column": "tax_rate_2_bp",
                   "control": "number",
                   "help": {
-                    "en-US": "Empty: not used. Then choose it on a category or an item. A day with a ticket at several rates can’t go to your bookkeeping yet: Adminium holds the whole day back. Book it by hand.",
-                    "de-DE": "Leer: unbenutzt. Danach bei Kategorie oder Artikel auswählen. Ein Tag mit einem Bon mit mehreren Sätzen geht noch nicht in die Buchhaltung: Adminium hält den ganzen Tag zurück. Von Hand buchen.",
-                    "fr-FR": "Vide : pas utilisé. À choisir ensuite sur une catégorie ou un article. Un jour avec un ticket à plusieurs taux ne part pas encore en comptabilité : Adminium retient tout le jour. Saisissez-le.",
-                    "da-DK": "Tom: bruges ikke. Vælg den så på en kategori eller vare. En dag med en bon med flere satser går endnu ikke til bogholderiet: Adminium holder hele dagen tilbage. Bogfør den i hånden.",
-                    "cs-CZ": "Prázdné: nepoužívá se. Potom ji vyberte u kategorie nebo položky. Den s účtem s více sazbami zatím nejde do účetnictví: Adminium zadrží celý den a vy ho zaúčtujete ručně.",
-                    "ar-EG": "فارغ: غير مستخدمة. اخترها بعد ذلك لفئة أو لصنف. اليوم الذي فيه فاتورة بنسب متعددة لا ينتقل إلى المحاسبة بعد: يحتجز Adminium اليوم كله، وتقيّده أنت يدويًا.",
-                    "zh-CN": "留空：不使用。填写后，可在分类或菜品上选用。只要当天有一张含多种税率的账单，这一天目前就不能自动记账：Adminium 会留下整天的数据，由您手工入账。",
-                    "zh-TW": "留空：不使用。填寫後，可在分類或菜品上選用。只要當天有一張含多種稅率的帳單，這一天目前就不能自動記帳：Adminium 會留下整天的資料，由您手動入帳。"
+                    "en-US": "Empty: not used. Then choose it on a category or an item. Days with a ticket that has several rates aren’t sent to your accounting yet: Adminium keeps them and sends them once it can.",
+                    "de-DE": "Leer: unbenutzt. Danach bei Kategorie oder Artikel auswählen. Tage mit einem Bon mit mehreren Sätzen gehen noch nicht an Ihre Buchhaltung: Adminium behält sie und sendet sie, sobald es geht.",
+                    "fr-FR": "Vide : pas utilisé. À choisir ensuite sur une catégorie ou un article. Les jours avec un ticket à plusieurs taux ne partent pas encore en comptabilité : Adminium les garde et les enverra.",
+                    "da-DK": "Tom: bruges ikke. Vælg den så på en kategori eller vare. Dage med en bon med flere satser sendes endnu ikke til bogholderiet: Adminium gemmer dem og sender dem, når det kan.",
+                    "cs-CZ": "Prázdné: nepoužívá se. Potom ji vyberte u kategorie nebo položky. Dny s účtem s více sazbami se zatím do účetnictví neposílají: Adminium je podrží a pošle, jakmile to půjde.",
+                    "ar-EG": "فارغ: غير مستخدمة. اخترها بعد ذلك لفئة أو لصنف. الأيام التي فيها فاتورة بنسب متعددة لا تُرسل إلى محاسبتك بعد: يحتفظ بها Adminium ويرسلها حين يصبح ذلك ممكنًا.",
+                    "zh-CN": "留空：不使用。填写后，可在分类或菜品上选用。只要当天有含多种税率的账单，这一天目前就不会发送到您的会计系统：Adminium 会先保留，等可以发送时自动发送。",
+                    "zh-TW": "留空：不使用。填寫後，可在分類或菜品上選用。只要當天有含多種稅率的帳單，這一天目前就不會傳送到您的會計系統：Adminium 會先保留，等可以傳送時自動傳送。"
                   }
                 },
                 {

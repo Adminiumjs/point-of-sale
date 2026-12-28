@@ -854,5 +854,5 @@
   "eod.taxTitle": "Taxe par taux, après remboursements",
   "eod.taxFailed": "Les totaux par taux n’ont pas pu être lus. Vérifiez la connexion et rouvrez le rapport.",
   "eod.mixed": "{count} ticket a plusieurs taux de taxe|{count} tickets ont plusieurs taux de taxe|{count} tickets ont plusieurs taux de taxe",
-  "eod.mixedWhy": "La comptabilité automatique ne peut pas encore les prendre. Tout le jour attend donc : Adminium le retient et nomme les tickets. Saisissez ce jour à la main dans vos comptes."
+  "eod.mixedWhy": "Si vos journées partent en comptabilité : un jour avec un tel ticket n’est pas encore envoyé. Adminium le garde et l’enverra de lui-même dès que possible. Ne le saisissez pas aussi à la main, il serait compté deux fois."
 }
