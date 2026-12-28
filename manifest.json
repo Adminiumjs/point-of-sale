@@ -14306,16 +14306,16 @@
               "w": 4,
               "h": 8,
               "config": {
-                "title": "Guests on the most tickets, 30 days",
+                "title": "Most tickets, 30 days",
                 "titles": {
-                  "en-US": "Guests on the most tickets, 30 days",
-                  "de-DE": "Gäste auf den meisten Bons, 30 Tage",
-                  "fr-FR": "Clients sur le plus de tickets, 30 jours",
-                  "da-DK": "Gæster på flest boner, 30 dage",
-                  "cs-CZ": "Hosté na nejvíce účtenkách, 30 dní",
-                  "ar-EG": "الضيوف الأكثر ظهورًا على التذاكر، 30 يومًا",
-                  "zh-CN": "30 天内小票最多的顾客",
-                  "zh-TW": "30 天內帳單最多的顧客"
+                  "en-US": "Most tickets, 30 days",
+                  "de-DE": "Meiste Bons, 30 Tage",
+                  "fr-FR": "Le plus de tickets, 30 j",
+                  "da-DK": "Flest boner, 30 dage",
+                  "cs-CZ": "Nejvíc účtenek, 30 dní",
+                  "ar-EG": "الأكثر تذاكر، 30 يومًا",
+                  "zh-CN": "30 天内小票最多",
+                  "zh-TW": "30 天內帳單最多"
                 },
                 "binding": {
                   "kind": "table-query",
@@ -14373,10 +14373,67 @@
                   "zh-CN": "积分给了非小票顾客",
                   "zh-TW": "點數給了非帳單顧客"
                 },
+                "columns": [
+                  {
+                    "name": "number",
+                    "label": "Ticket",
+                    "labels": {
+                      "de-DE": "Bon",
+                      "fr-FR": "Ticket",
+                      "da-DK": "Bon",
+                      "cs-CZ": "Účtenka",
+                      "ar-EG": "التذكرة",
+                      "zh-CN": "小票",
+                      "zh-TW": "帳單"
+                    },
+                    "format": "mono"
+                  },
+                  {
+                    "name": "closed_at",
+                    "label": "Paid",
+                    "labels": {
+                      "de-DE": "Bezahlt",
+                      "fr-FR": "Payé",
+                      "da-DK": "Betalt",
+                      "cs-CZ": "Zaplaceno",
+                      "ar-EG": "مدفوع",
+                      "zh-CN": "已付款",
+                      "zh-TW": "已付款"
+                    },
+                    "logicalType": "timestamptz"
+                  },
+                  {
+                    "name": "total",
+                    "label": "Total",
+                    "labels": {
+                      "de-DE": "Summe",
+                      "fr-FR": "Total",
+                      "da-DK": "Total",
+                      "cs-CZ": "Celkem",
+                      "ar-EG": "الإجمالي",
+                      "zh-CN": "合计",
+                      "zh-TW": "合計"
+                    },
+                    "logicalType": "decimal",
+                    "semantic": "money"
+                  }
+                ],
                 "limit": 6,
                 "secondary": [
                   "staff_name"
                 ],
+                "emptyState": {
+                  "titleKey": "Nothing to look at",
+                  "titles": {
+                    "de-DE": "Nichts zum Durchsehen",
+                    "fr-FR": "Rien à vérifier",
+                    "da-DK": "Intet at se på",
+                    "cs-CZ": "Nic k prověření",
+                    "ar-EG": "لا شيء للمراجعة",
+                    "zh-CN": "没有需要查看的内容",
+                    "zh-TW": "沒有需要查看的內容"
+                  }
+                },
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14431,11 +14488,68 @@
                   "zh-CN": "手工折扣",
                   "zh-TW": "手動折扣"
                 },
+                "columns": [
+                  {
+                    "name": "number",
+                    "label": "Ticket",
+                    "labels": {
+                      "de-DE": "Bon",
+                      "fr-FR": "Ticket",
+                      "da-DK": "Bon",
+                      "cs-CZ": "Účtenka",
+                      "ar-EG": "التذكرة",
+                      "zh-CN": "小票",
+                      "zh-TW": "帳單"
+                    },
+                    "format": "mono"
+                  },
+                  {
+                    "name": "discounted_at",
+                    "label": "When",
+                    "labels": {
+                      "de-DE": "Wann",
+                      "fr-FR": "Quand",
+                      "da-DK": "Hvornår",
+                      "cs-CZ": "Kdy",
+                      "ar-EG": "متى",
+                      "zh-CN": "时间",
+                      "zh-TW": "時間"
+                    },
+                    "logicalType": "timestamptz"
+                  },
+                  {
+                    "name": "own_discount",
+                    "label": "Discount",
+                    "labels": {
+                      "de-DE": "Rabatt",
+                      "fr-FR": "Remise",
+                      "da-DK": "Rabat",
+                      "cs-CZ": "Sleva",
+                      "ar-EG": "الخصم",
+                      "zh-CN": "折扣",
+                      "zh-TW": "折扣"
+                    },
+                    "logicalType": "decimal",
+                    "semantic": "money"
+                  }
+                ],
                 "limit": 6,
                 "secondary": [
                   "discounted_by",
                   "discount_reason"
                 ],
+                "emptyState": {
+                  "titleKey": "Nothing to look at",
+                  "titles": {
+                    "de-DE": "Nichts zum Durchsehen",
+                    "fr-FR": "Rien à vérifier",
+                    "da-DK": "Intet at se på",
+                    "cs-CZ": "Nic k prověření",
+                    "ar-EG": "لا شيء للمراجعة",
+                    "zh-CN": "没有需要查看的内容",
+                    "zh-TW": "沒有需要查看的內容"
+                  }
+                },
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14485,12 +14599,55 @@
                   "zh-CN": "付款后的小费",
                   "zh-TW": "付款後的小費"
                 },
+                "columns": [
+                  {
+                    "name": "at",
+                    "label": "When",
+                    "labels": {
+                      "de-DE": "Wann",
+                      "fr-FR": "Quand",
+                      "da-DK": "Hvornår",
+                      "cs-CZ": "Kdy",
+                      "ar-EG": "متى",
+                      "zh-CN": "时间",
+                      "zh-TW": "時間"
+                    },
+                    "logicalType": "timestamptz"
+                  },
+                  {
+                    "name": "amount",
+                    "label": "Tip",
+                    "labels": {
+                      "de-DE": "Trinkgeld",
+                      "fr-FR": "Pourboire",
+                      "da-DK": "Drikkepenge",
+                      "cs-CZ": "Spropitné",
+                      "ar-EG": "البقشيش",
+                      "zh-CN": "小费",
+                      "zh-TW": "小費"
+                    },
+                    "logicalType": "decimal",
+                    "semantic": "money"
+                  }
+                ],
                 "limit": 6,
                 "secondary": [
                   "ticket_number",
                   "written_by",
                   "staff_name"
                 ],
+                "emptyState": {
+                  "titleKey": "Nothing to look at",
+                  "titles": {
+                    "de-DE": "Nichts zum Durchsehen",
+                    "fr-FR": "Rien à vérifier",
+                    "da-DK": "Intet at se på",
+                    "cs-CZ": "Nic k prověření",
+                    "ar-EG": "لا شيء للمراجعة",
+                    "zh-CN": "没有需要查看的内容",
+                    "zh-TW": "沒有需要查看的內容"
+                  }
+                },
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14536,11 +14693,53 @@
                   "zh-CN": "事后录入的工时",
                   "zh-TW": "事後輸入的工時"
                 },
+                "columns": [
+                  {
+                    "name": "clock_in",
+                    "label": "Start",
+                    "labels": {
+                      "de-DE": "Beginn",
+                      "fr-FR": "Début",
+                      "da-DK": "Start",
+                      "cs-CZ": "Začátek",
+                      "ar-EG": "البداية",
+                      "zh-CN": "上班",
+                      "zh-TW": "上班"
+                    },
+                    "logicalType": "timestamptz"
+                  },
+                  {
+                    "name": "clock_out",
+                    "label": "End",
+                    "labels": {
+                      "de-DE": "Ende",
+                      "fr-FR": "Fin",
+                      "da-DK": "Slut",
+                      "cs-CZ": "Konec",
+                      "ar-EG": "النهاية",
+                      "zh-CN": "下班",
+                      "zh-TW": "下班"
+                    },
+                    "logicalType": "timestamptz"
+                  }
+                ],
                 "limit": 6,
                 "secondary": [
                   "staff_name",
                   "written_by"
                 ],
+                "emptyState": {
+                  "titleKey": "Nothing to look at",
+                  "titles": {
+                    "de-DE": "Nichts zum Durchsehen",
+                    "fr-FR": "Rien à vérifier",
+                    "da-DK": "Intet at se på",
+                    "cs-CZ": "Nic k prověření",
+                    "ar-EG": "لا شيء للمراجعة",
+                    "zh-CN": "没有需要查看的内容",
+                    "zh-TW": "沒有需要查看的內容"
+                  }
+                },
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14592,11 +14791,53 @@
                   "zh-CN": "等待您处理的更正",
                   "zh-TW": "等待您處理的更正"
                 },
+                "columns": [
+                  {
+                    "name": "wants_in",
+                    "label": "Right start",
+                    "labels": {
+                      "de-DE": "Richtiger Beginn",
+                      "fr-FR": "Début exact",
+                      "da-DK": "Rigtig start",
+                      "cs-CZ": "Správný začátek",
+                      "ar-EG": "البداية الصحيحة",
+                      "zh-CN": "正确的上班时间",
+                      "zh-TW": "正確的上班時間"
+                    },
+                    "logicalType": "timestamptz"
+                  },
+                  {
+                    "name": "wants_out",
+                    "label": "Right end",
+                    "labels": {
+                      "de-DE": "Richtiges Ende",
+                      "fr-FR": "Fin exacte",
+                      "da-DK": "Rigtig slut",
+                      "cs-CZ": "Správný konec",
+                      "ar-EG": "النهاية الصحيحة",
+                      "zh-CN": "正确的下班时间",
+                      "zh-TW": "正確的下班時間"
+                    },
+                    "logicalType": "timestamptz"
+                  }
+                ],
                 "limit": 6,
                 "secondary": [
                   "staff_name",
                   "reason"
                 ],
+                "emptyState": {
+                  "titleKey": "Nothing to look at",
+                  "titles": {
+                    "de-DE": "Nichts zum Durchsehen",
+                    "fr-FR": "Rien à vérifier",
+                    "da-DK": "Intet at se på",
+                    "cs-CZ": "Nic k prověření",
+                    "ar-EG": "لا شيء للمراجعة",
+                    "zh-CN": "没有需要查看的内容",
+                    "zh-TW": "沒有需要查看的內容"
+                  }
+                },
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14648,10 +14889,66 @@
                   "zh-CN": "未扣积分的免费奖励",
                   "zh-TW": "未扣點數的免費獎勵"
                 },
+                "columns": [
+                  {
+                    "name": "number",
+                    "label": "Ticket",
+                    "labels": {
+                      "de-DE": "Bon",
+                      "fr-FR": "Ticket",
+                      "da-DK": "Bon",
+                      "cs-CZ": "Účtenka",
+                      "ar-EG": "التذكرة",
+                      "zh-CN": "小票",
+                      "zh-TW": "帳單"
+                    },
+                    "format": "mono"
+                  },
+                  {
+                    "name": "closed_at",
+                    "label": "Paid",
+                    "labels": {
+                      "de-DE": "Bezahlt",
+                      "fr-FR": "Payé",
+                      "da-DK": "Betalt",
+                      "cs-CZ": "Zaplaceno",
+                      "ar-EG": "مدفوع",
+                      "zh-CN": "已付款",
+                      "zh-TW": "已付款"
+                    },
+                    "logicalType": "timestamptz"
+                  },
+                  {
+                    "name": "rewards_open",
+                    "label": "Rewards",
+                    "labels": {
+                      "de-DE": "Prämien",
+                      "fr-FR": "Récompenses",
+                      "da-DK": "Belønninger",
+                      "cs-CZ": "Odměny",
+                      "ar-EG": "المكافآت",
+                      "zh-CN": "奖励",
+                      "zh-TW": "獎勵"
+                    },
+                    "logicalType": "integer"
+                  }
+                ],
                 "limit": 6,
                 "secondary": [
                   "staff_name"
                 ],
+                "emptyState": {
+                  "titleKey": "Nothing to look at",
+                  "titles": {
+                    "de-DE": "Nichts zum Durchsehen",
+                    "fr-FR": "Rien à vérifier",
+                    "da-DK": "Intet at se på",
+                    "cs-CZ": "Nic k prověření",
+                    "ar-EG": "لا شيء للمراجعة",
+                    "zh-CN": "没有需要查看的内容",
+                    "zh-TW": "沒有需要查看的內容"
+                  }
+                },
                 "binding": {
                   "kind": "table-query",
                   "source": {
@@ -14708,11 +15005,66 @@
                   "zh-CN": "在收银台为有积分的顾客录入的邮箱",
                   "zh-TW": "在收銀台為有點數的顧客輸入的電子郵件"
                 },
+                "columns": [
+                  {
+                    "name": "name",
+                    "label": "Guest",
+                    "labels": {
+                      "de-DE": "Gast",
+                      "fr-FR": "Client",
+                      "da-DK": "Gæst",
+                      "cs-CZ": "Host",
+                      "ar-EG": "الضيف",
+                      "zh-CN": "顾客",
+                      "zh-TW": "顧客"
+                    }
+                  },
+                  {
+                    "name": "points",
+                    "label": "Points",
+                    "labels": {
+                      "de-DE": "Punkte",
+                      "fr-FR": "Points",
+                      "da-DK": "Point",
+                      "cs-CZ": "Body",
+                      "ar-EG": "النقاط",
+                      "zh-CN": "积分",
+                      "zh-TW": "點數"
+                    },
+                    "logicalType": "integer"
+                  },
+                  {
+                    "name": "addressed_at",
+                    "label": "When",
+                    "labels": {
+                      "de-DE": "Wann",
+                      "fr-FR": "Quand",
+                      "da-DK": "Hvornår",
+                      "cs-CZ": "Kdy",
+                      "ar-EG": "متى",
+                      "zh-CN": "时间",
+                      "zh-TW": "時間"
+                    },
+                    "logicalType": "timestamptz"
+                  }
+                ],
                 "limit": 6,
                 "secondary": [
                   "email",
                   "reach_by"
                 ],
+                "emptyState": {
+                  "titleKey": "Nothing to look at",
+                  "titles": {
+                    "de-DE": "Nichts zum Durchsehen",
+                    "fr-FR": "Rien à vérifier",
+                    "da-DK": "Intet at se på",
+                    "cs-CZ": "Nic k prověření",
+                    "ar-EG": "لا شيء للمراجعة",
+                    "zh-CN": "没有需要查看的内容",
+                    "zh-TW": "沒有需要查看的內容"
+                  }
+                },
                 "binding": {
                   "kind": "table-query",
                   "source": {
