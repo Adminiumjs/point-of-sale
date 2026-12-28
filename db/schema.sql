@@ -11,6 +11,7 @@ DROP TABLE IF EXISTS pos_booking_rules CASCADE;
 DROP TABLE IF EXISTS pos_gift_card_ledger CASCADE;
 DROP TABLE IF EXISTS pos_points_asks CASCADE;
 DROP TABLE IF EXISTS pos_loyalty_ledger CASCADE;
+DROP TABLE IF EXISTS pos_tip_changes CASCADE;
 DROP TABLE IF EXISTS pos_refund_items CASCADE;
 DROP TABLE IF EXISTS pos_refunds CASCADE;
 DROP TABLE IF EXISTS pos_payments CASCADE;
@@ -23,6 +24,7 @@ DROP TABLE IF EXISTS pos_tickets CASCADE;
 DROP TABLE IF EXISTS pos_customers CASCADE;
 DROP TABLE IF EXISTS pos_reservations CASCADE;
 DROP TABLE IF EXISTS pos_shifts CASCADE;
+DROP TABLE IF EXISTS pos_clock_asks CASCADE;
 DROP TABLE IF EXISTS pos_time_clock CASCADE;
 DROP TABLE IF EXISTS pos_staff CASCADE;
 DROP TABLE IF EXISTS pos_restaurant_tables CASCADE;
@@ -99,7 +101,32 @@ CREATE TABLE pos_time_clock (
   id SERIAL PRIMARY KEY,
   staff_id INTEGER NOT NULL REFERENCES pos_staff (id),
   clock_in TIMESTAMPTZ NOT NULL DEFAULT now(),
-  clock_out TIMESTAMPTZ
+  clock_out TIMESTAMPTZ,
+  hours NUMERIC(12, 2),
+  written_by VARCHAR(120),
+  in_typed_at TIMESTAMPTZ,
+  out_typed_at TIMESTAMPTZ,
+  ended INTEGER NOT NULL DEFAULT 0,
+  corrected INTEGER,
+  looked_at BOOLEAN NOT NULL DEFAULT FALSE,
+  to_check INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE pos_clock_asks (
+  id SERIAL PRIMARY KEY,
+  clock_id INTEGER NOT NULL REFERENCES pos_time_clock (id),
+  staff_id INTEGER REFERENCES pos_staff (id),
+  was_in TIMESTAMPTZ,
+  was_out TIMESTAMPTZ,
+  wants_in TIMESTAMPTZ NOT NULL,
+  wants_out TIMESTAMPTZ,
+  reason VARCHAR(200),
+  state TEXT NOT NULL DEFAULT 'asked' CHECK (state IN ('asked', 'confirmed', 'refused')),
+  asked_at TIMESTAMPTZ,
+  written_by VARCHAR(120),
+  decided_by VARCHAR(120),
+  decided_at TIMESTAMPTZ,
+  fits INTEGER
 );
 
 CREATE TABLE pos_shifts (
@@ -112,7 +139,10 @@ CREATE TABLE pos_shifts (
   counted_cash NUMERIC(12, 2),
   expected_cash NUMERIC(12, 2),
   over_short NUMERIC(12, 2),
-  closed_by INTEGER REFERENCES pos_staff (id)
+  closed_by INTEGER REFERENCES pos_staff (id),
+  closed INTEGER NOT NULL DEFAULT 0,
+  changed_by VARCHAR(120),
+  changed_at TIMESTAMPTZ
 );
 
 CREATE TABLE pos_reservations (
@@ -159,7 +189,10 @@ CREATE TABLE pos_customers (
   keyed_at TIMESTAMPTZ,
   has INTEGER,
   kept_late INTEGER,
-  waits INTEGER NOT NULL DEFAULT 0
+  waits INTEGER NOT NULL DEFAULT 0,
+  addressed INTEGER NOT NULL DEFAULT 0,
+  addressed_at TIMESTAMPTZ,
+  reach_by VARCHAR(120)
 );
 
 CREATE TABLE pos_tickets (
@@ -176,6 +209,10 @@ CREATE TABLE pos_tickets (
   discount_kind TEXT CHECK (discount_kind IN ('percent', 'amount', 'comp')),
   discount_value NUMERIC(12, 2),
   discount_reason VARCHAR(120),
+  discount_allowed INTEGER,
+  discount_staff_id INTEGER REFERENCES pos_staff (id),
+  discounted_by VARCHAR(120),
+  discounted_at TIMESTAMPTZ,
   subtotal NUMERIC(12, 2) NOT NULL DEFAULT 0,
   tax_rate_bp INTEGER,
   goods NUMERIC(12, 2),
@@ -186,6 +223,7 @@ CREATE TABLE pos_tickets (
   net NUMERIC(12, 2),
   tax NUMERIC(12, 2) NOT NULL DEFAULT 0,
   tip NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  tip_now NUMERIC(12, 2),
   total NUMERIC(12, 2) NOT NULL DEFAULT 0,
   charged NUMERIC(12, 2),
   paid NUMERIC(12, 2),
@@ -220,7 +258,16 @@ CREATE TABLE pos_tickets (
   cards_back NUMERIC(12, 2),
   cards_returned NUMERIC(12, 2),
   cards_back_open NUMERIC(12, 2),
-  visit_since INTEGER NOT NULL DEFAULT 0
+  visit_since INTEGER NOT NULL DEFAULT 0,
+  discount_limit INTEGER,
+  discount_cap INTEGER,
+  tip_less NUMERIC(12, 2),
+  cards_paid NUMERIC(12, 2),
+  cards_taken NUMERIC(12, 2),
+  card_gap NUMERIC(12, 2),
+  free_lines INTEGER,
+  rewards_taken INTEGER,
+  rewards_open INTEGER
 );
 
 CREATE TABLE pos_rewards (
@@ -251,6 +298,9 @@ CREATE TABLE pos_ticket_items (
   name VARCHAR(80) NOT NULL DEFAULT '',
   qty INTEGER NOT NULL DEFAULT 1,
   unit_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  price NUMERIC(12, 2),
+  set_price NUMERIC(12, 2),
+  set_price_by VARCHAR(120),
   seat INTEGER NOT NULL DEFAULT 1,
   notes VARCHAR(280),
   sent_at TIMESTAMPTZ,
@@ -264,14 +314,21 @@ CREATE TABLE pos_ticket_items (
   load_ref INTEGER,
   goods_amount NUMERIC(12, 2),
   discount NUMERIC(12, 2),
-  card_value NUMERIC(12, 2)
+  card_value NUMERIC(12, 2),
+  rung_at TIMESTAMPTZ,
+  menu_price NUMERIC(12, 2),
+  options_price NUMERIC(12, 2),
+  t_shut INTEGER,
+  free_line INTEGER,
+  known INTEGER
 );
 
 CREATE TABLE pos_ticket_item_modifiers (
   id SERIAL PRIMARY KEY,
   ticket_item_id INTEGER NOT NULL REFERENCES pos_ticket_items (id),
   modifier_id INTEGER REFERENCES pos_modifiers (id),
-  price_delta NUMERIC(12, 2) NOT NULL DEFAULT 0
+  price_delta NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  menu_delta NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_ticket_codes (
@@ -310,7 +367,8 @@ CREATE TABLE pos_payments (
   card_balance_after NUMERIC(12, 2),
   refunded NUMERIC(12, 2),
   refundable NUMERIC(12, 2),
-  held_until TIMESTAMPTZ
+  held_until TIMESTAMPTZ,
+  own_card NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_refunds (
@@ -353,6 +411,27 @@ CREATE TABLE pos_refund_items (
   not_back_at TIMESTAMPTZ
 );
 
+CREATE TABLE pos_tip_changes (
+  id UUID PRIMARY KEY,
+  ticket_id INTEGER NOT NULL REFERENCES pos_tickets (id),
+  payment_id UUID REFERENCES pos_payments (id),
+  amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  staff_id INTEGER REFERENCES pos_staff (id),
+  at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  by_manager BOOLEAN NOT NULL DEFAULT FALSE,
+  written_by VARCHAR(120),
+  less NUMERIC(12, 2),
+  t_status TEXT CHECK (t_status IN ('open', 'sent', 'paid', 'void')),
+  t_staff INTEGER REFERENCES pos_staff (id),
+  t_closed TIMESTAMPTZ,
+  p_ticket INTEGER REFERENCES pos_tickets (id),
+  p_staff INTEGER REFERENCES pos_staff (id),
+  shift_id INTEGER REFERENCES pos_shifts (id),
+  shift_closed INTEGER,
+  fits INTEGER,
+  standing TEXT NOT NULL DEFAULT 'kept' CHECK (standing IN ('kept'))
+);
+
 CREATE TABLE pos_loyalty_ledger (
   id UUID PRIMARY KEY,
   customer_id INTEGER NOT NULL REFERENCES pos_customers (id),
@@ -376,7 +455,8 @@ CREATE TABLE pos_loyalty_ledger (
   t_status TEXT CHECK (t_status IN ('open', 'sent', 'paid', 'void')),
   t_points INTEGER,
   fits INTEGER,
-  counts INTEGER NOT NULL DEFAULT 0
+  counts INTEGER NOT NULL DEFAULT 0,
+  took_one INTEGER
 );
 
 CREATE TABLE pos_points_asks (
@@ -431,7 +511,8 @@ CREATE TABLE pos_gift_card_ledger (
   t_status TEXT CHECK (t_status IN ('open', 'sent', 'paid', 'void')),
   put_on NUMERIC(12, 2),
   given_back NUMERIC(12, 2),
-  fits INTEGER
+  fits INTEGER,
+  taken_off NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_booking_rules (
@@ -455,6 +536,7 @@ CREATE TABLE pos_settings (
   phone VARCHAR(32),
   tax_rate_bp INTEGER NOT NULL DEFAULT 825,
   tip_presets JSONB,
+  discount_max INTEGER,
   receipt_footer VARCHAR(200),
   cards_moved BOOLEAN DEFAULT FALSE,
   tagline VARCHAR(60),
@@ -485,6 +567,8 @@ CREATE INDEX idx_menu_items_category_id ON pos_menu_items (category_id);
 CREATE INDEX idx_modifier_groups_item_id ON pos_modifier_groups (item_id);
 CREATE INDEX idx_modifiers_group_id ON pos_modifiers (group_id);
 CREATE INDEX idx_time_clock_staff_id ON pos_time_clock (staff_id);
+CREATE INDEX idx_clock_asks_clock_id ON pos_clock_asks (clock_id);
+CREATE INDEX idx_clock_asks_staff_id ON pos_clock_asks (staff_id);
 CREATE INDEX idx_shifts_opened_by ON pos_shifts (opened_by);
 CREATE INDEX idx_shifts_closed_by ON pos_shifts (closed_by);
 CREATE INDEX idx_reservations_table_id ON pos_reservations (table_id);
@@ -492,6 +576,7 @@ CREATE INDEX idx_tickets_table_id ON pos_tickets (table_id);
 CREATE INDEX idx_tickets_staff_id ON pos_tickets (staff_id);
 CREATE INDEX idx_tickets_shift_id ON pos_tickets (shift_id);
 CREATE INDEX idx_tickets_merged_into_id ON pos_tickets (merged_into_id);
+CREATE INDEX idx_tickets_discount_staff_id ON pos_tickets (discount_staff_id);
 CREATE INDEX idx_tickets_reservation_id ON pos_tickets (reservation_id);
 CREATE INDEX idx_tickets_customer_id ON pos_tickets (customer_id);
 CREATE INDEX idx_rewards_menu_item_id ON pos_rewards (menu_item_id);
@@ -512,6 +597,13 @@ CREATE INDEX idx_refunds_payment_id ON pos_refunds (payment_id);
 CREATE INDEX idx_refund_items_refund_id ON pos_refund_items (refund_id);
 CREATE INDEX idx_refund_items_ticket_item_id ON pos_refund_items (ticket_item_id);
 CREATE INDEX idx_refund_items_menu_item_id ON pos_refund_items (menu_item_id);
+CREATE INDEX idx_tip_changes_ticket_id ON pos_tip_changes (ticket_id);
+CREATE INDEX idx_tip_changes_payment_id ON pos_tip_changes (payment_id);
+CREATE INDEX idx_tip_changes_staff_id ON pos_tip_changes (staff_id);
+CREATE INDEX idx_tip_changes_t_staff ON pos_tip_changes (t_staff);
+CREATE INDEX idx_tip_changes_p_ticket ON pos_tip_changes (p_ticket);
+CREATE INDEX idx_tip_changes_p_staff ON pos_tip_changes (p_staff);
+CREATE INDEX idx_tip_changes_shift_id ON pos_tip_changes (shift_id);
 CREATE INDEX idx_loyalty_ledger_customer_id ON pos_loyalty_ledger (customer_id);
 CREATE INDEX idx_loyalty_ledger_reward_id ON pos_loyalty_ledger (reward_id);
 CREATE INDEX idx_loyalty_ledger_ticket_id ON pos_loyalty_ledger (ticket_id);

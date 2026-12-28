@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "key": "pos",
   "name": "Point of Sale",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -940,6 +940,281 @@
               "zh-CN": "下班打卡",
               "zh-TW": "下班打卡"
             }
+          },
+          {
+            "ref": "hours",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "label": {
+              "en-US": "Hours",
+              "de-DE": "Stunden",
+              "fr-FR": "Heures",
+              "da-DK": "Timer",
+              "cs-CZ": "Hodiny",
+              "ar-EG": "الساعات",
+              "zh-CN": "工时",
+              "zh-TW": "工時"
+            },
+            "rules": {
+              "formula": {
+                "round": [
+                  {
+                    "hoursBetween": [
+                      "clock_in",
+                      "clock_out"
+                    ]
+                  },
+                  2
+                ]
+              }
+            }
+          },
+          {
+            "ref": "written_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Written by",
+              "de-DE": "Gebucht von",
+              "fr-FR": "Écrit par",
+              "da-DK": "Skrevet af",
+              "cs-CZ": "Zapsal(a)",
+              "ar-EG": "كتبها",
+              "zh-CN": "记录人",
+              "zh-TW": "記錄人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "in_typed_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Start entered at",
+              "de-DE": "Beginn eingetragen um",
+              "fr-FR": "Début saisi à",
+              "da-DK": "Start indtastet kl.",
+              "cs-CZ": "Začátek zadán v",
+              "ar-EG": "وقت إدخال البداية",
+              "zh-CN": "上班录入时间",
+              "zh-TW": "上班輸入時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "out_typed_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "End entered at",
+              "de-DE": "Ende eingetragen um",
+              "fr-FR": "Fin saisie à",
+              "da-DK": "Slut indtastet kl.",
+              "cs-CZ": "Konec zadán v",
+              "ar-EG": "وقت إدخال النهاية",
+              "zh-CN": "下班录入时间",
+              "zh-TW": "下班輸入時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "clock_out",
+                  "filled": true
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "ended",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Clocked out",
+              "de-DE": "Ausgestempelt",
+              "fr-FR": "Départ",
+              "da-DK": "Stemplet ud",
+              "cs-CZ": "Odchod",
+              "ar-EG": "وقت الانصراف",
+              "zh-CN": "下班打卡",
+              "zh-TW": "下班打卡"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "clock_out"
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "corrected",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Corrections confirmed",
+              "de-DE": "Bestätigte Korrekturen",
+              "fr-FR": "Corrections confirmées",
+              "da-DK": "Bekræftede rettelser",
+              "cs-CZ": "Potvrzené opravy",
+              "ar-EG": "التصحيحات المؤكدة",
+              "zh-CN": "已确认的更正",
+              "zh-TW": "已確認的更正"
+            },
+            "rules": {
+              "rollup": {
+                "from": "clock_asks",
+                "via": "clock_id",
+                "count": true,
+                "where": {
+                  "column": "state",
+                  "eq": "confirmed"
+                }
+              }
+            }
+          },
+          {
+            "ref": "looked_at",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "Looked at by a manager",
+              "de-DE": "Vom Manager geprüft",
+              "fr-FR": "Vérifié par un responsable",
+              "da-DK": "Gennemgået af en leder",
+              "cs-CZ": "Zkontrolováno vedoucím",
+              "ar-EG": "راجعها المدير",
+              "zh-CN": "经理已核对",
+              "zh-TW": "經理已核對"
+            }
+          },
+          {
+            "ref": "to_check",
+            "type": "int",
+            "default": 0,
+            "label": {
+              "en-US": "Entered later than it says",
+              "de-DE": "Später eingetragen als angegeben",
+              "fr-FR": "Saisi plus tard qu’indiqué",
+              "da-DK": "Indtastet senere end angivet",
+              "cs-CZ": "Zadáno později, než uvádí",
+              "ar-EG": "أُدخل بعد الوقت المذكور",
+              "zh-CN": "录入时间晚于所填时间",
+              "zh-TW": "輸入時間晚於所填時間"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "eq": [
+                          "looked_at",
+                          true
+                        ]
+                      },
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "corrected",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "or": [
+                          {
+                            "gt": [
+                              {
+                                "coalesce": [
+                                  {
+                                    "coalesce": [
+                                      {
+                                        "hoursBetween": [
+                                          "clock_in",
+                                          "in_typed_at"
+                                        ]
+                                      },
+                                      {
+                                        "hoursBetween": [
+                                          "in_typed_at",
+                                          "clock_in"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  0
+                                ]
+                              },
+                              0.25
+                            ]
+                          },
+                          {
+                            "gt": [
+                              {
+                                "coalesce": [
+                                  {
+                                    "coalesce": [
+                                      {
+                                        "hoursBetween": [
+                                          "clock_out",
+                                          "out_typed_at"
+                                        ]
+                                      },
+                                      {
+                                        "hoursBetween": [
+                                          "out_typed_at",
+                                          "clock_out"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  0
+                                ]
+                              },
+                              0.25
+                            ]
+                          }
+                        ]
+                      },
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -961,6 +1236,490 @@
           "ar-EG": "سجل الحضور",
           "zh-CN": "打卡",
           "zh-TW": "打卡"
+        }
+      },
+      {
+        "ref": "clock_asks",
+        "label": {
+          "en-US": "Hours to correct",
+          "de-DE": "Stundenkorrektur",
+          "fr-FR": "Correction d’heures",
+          "da-DK": "Rettelse af timer",
+          "cs-CZ": "Oprava hodin",
+          "ar-EG": "تصحيح ساعات",
+          "zh-CN": "工时更正",
+          "zh-TW": "工時更正"
+        },
+        "labelPlural": {
+          "en-US": "Hours to correct",
+          "de-DE": "Stundenkorrekturen",
+          "fr-FR": "Corrections d’heures",
+          "da-DK": "Rettelser af timer",
+          "cs-CZ": "Opravy hodin",
+          "ar-EG": "تصحيحات الساعات",
+          "zh-CN": "工时更正",
+          "zh-TW": "工時更正"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "int",
+            "role": "pk"
+          },
+          {
+            "ref": "clock_id",
+            "type": "fk",
+            "references": "time_clock",
+            "label": {
+              "en-US": "Entry",
+              "de-DE": "Eintrag",
+              "fr-FR": "Pointage",
+              "da-DK": "Stempling",
+              "cs-CZ": "Záznam",
+              "ar-EG": "القيد",
+              "zh-CN": "打卡记录",
+              "zh-TW": "打卡紀錄"
+            }
+          },
+          {
+            "ref": "staff_id",
+            "type": "fk",
+            "references": "staff",
+            "nullable": true,
+            "label": {
+              "en-US": "Staff member",
+              "de-DE": "Mitarbeiter",
+              "fr-FR": "Membre de l’équipe",
+              "da-DK": "Medarbejder",
+              "cs-CZ": "Zaměstnanec",
+              "ar-EG": "موظف",
+              "zh-CN": "员工",
+              "zh-TW": "員工"
+            },
+            "rules": {
+              "copy": {
+                "via": "clock_id",
+                "from": "staff_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "was_in",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Start as entered",
+              "de-DE": "Beginn wie eingetragen",
+              "fr-FR": "Début saisi",
+              "da-DK": "Start som indtastet",
+              "cs-CZ": "Začátek dle záznamu",
+              "ar-EG": "البداية كما سُجّلت",
+              "zh-CN": "原上班时间",
+              "zh-TW": "原上班時間"
+            },
+            "rules": {
+              "copy": {
+                "via": "clock_id",
+                "from": "clock_in",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "was_out",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "End as entered",
+              "de-DE": "Ende wie eingetragen",
+              "fr-FR": "Fin saisie",
+              "da-DK": "Slut som indtastet",
+              "cs-CZ": "Konec dle záznamu",
+              "ar-EG": "النهاية كما سُجّلت",
+              "zh-CN": "原下班时间",
+              "zh-TW": "原下班時間"
+            },
+            "rules": {
+              "copy": {
+                "via": "clock_id",
+                "from": "clock_out",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "wants_in",
+            "type": "timestamptz",
+            "label": {
+              "en-US": "Right start",
+              "de-DE": "Richtiger Beginn",
+              "fr-FR": "Début exact",
+              "da-DK": "Rigtig start",
+              "cs-CZ": "Správný začátek",
+              "ar-EG": "البداية الصحيحة",
+              "zh-CN": "正确的上班时间",
+              "zh-TW": "正確的上班時間"
+            }
+          },
+          {
+            "ref": "wants_out",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Right end",
+              "de-DE": "Richtiges Ende",
+              "fr-FR": "Fin exacte",
+              "da-DK": "Rigtig slut",
+              "cs-CZ": "Správný konec",
+              "ar-EG": "النهاية الصحيحة",
+              "zh-CN": "正确的下班时间",
+              "zh-TW": "正確的下班時間"
+            }
+          },
+          {
+            "ref": "reason",
+            "type": "text",
+            "maxLength": 200,
+            "nullable": true,
+            "label": {
+              "en-US": "Why",
+              "de-DE": "Warum",
+              "fr-FR": "Pourquoi",
+              "da-DK": "Hvorfor",
+              "cs-CZ": "Proč",
+              "ar-EG": "السبب",
+              "zh-CN": "原因",
+              "zh-TW": "原因"
+            }
+          },
+          {
+            "ref": "state",
+            "type": "enum",
+            "enum": [
+              "asked",
+              "confirmed",
+              "refused"
+            ],
+            "default": "asked",
+            "label": {
+              "en-US": "State",
+              "de-DE": "Status",
+              "fr-FR": "État",
+              "da-DK": "Status",
+              "cs-CZ": "Stav",
+              "ar-EG": "الحالة",
+              "zh-CN": "状态",
+              "zh-TW": "狀態"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "asked": {
+                    "en-US": "Asked",
+                    "de-DE": "Angefragt",
+                    "fr-FR": "Demandé",
+                    "da-DK": "Anmodet",
+                    "cs-CZ": "Vyžádáno",
+                    "ar-EG": "مطلوب",
+                    "zh-CN": "已申请",
+                    "zh-TW": "已申請"
+                  },
+                  "confirmed": {
+                    "en-US": "Confirmed",
+                    "de-DE": "Bestätigt",
+                    "fr-FR": "Confirmée",
+                    "da-DK": "Bekræftet",
+                    "cs-CZ": "Potvrzeno",
+                    "ar-EG": "مؤكد",
+                    "zh-CN": "已确认",
+                    "zh-TW": "已確認"
+                  },
+                  "refused": {
+                    "en-US": "Refused",
+                    "de-DE": "Abgelehnt",
+                    "fr-FR": "Refusée",
+                    "da-DK": "Afvist",
+                    "cs-CZ": "Zamítnuto",
+                    "ar-EG": "مرفوض",
+                    "zh-CN": "已拒绝",
+                    "zh-TW": "已拒絕"
+                  }
+                },
+                "tones": {
+                  "asked": "warning",
+                  "confirmed": "success",
+                  "refused": "neutral"
+                }
+              }
+            }
+          },
+          {
+            "ref": "asked_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Asked at",
+              "de-DE": "Angefragt am",
+              "fr-FR": "Demandée le",
+              "da-DK": "Anmodet den",
+              "cs-CZ": "Požádáno dne",
+              "ar-EG": "وقت الطلب",
+              "zh-CN": "申请时间",
+              "zh-TW": "申請時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "written_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Asked by",
+              "de-DE": "Gefragt von",
+              "fr-FR": "Demandé par",
+              "da-DK": "Spurgt af",
+              "cs-CZ": "Zeptal se",
+              "ar-EG": "سأله",
+              "zh-CN": "询问人",
+              "zh-TW": "詢問人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "decided_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Decided by",
+              "de-DE": "Entschieden von",
+              "fr-FR": "Décidée par",
+              "da-DK": "Afgjort af",
+              "cs-CZ": "Rozhodl(a)",
+              "ar-EG": "قرّرها",
+              "zh-CN": "处理人",
+              "zh-TW": "處理人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "confirmed",
+                    "refused"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "decided_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Decided at",
+              "de-DE": "Entschieden am",
+              "fr-FR": "Décidée le",
+              "da-DK": "Afgjort den",
+              "cs-CZ": "Rozhodnuto dne",
+              "ar-EG": "وقت القرار",
+              "zh-CN": "处理时间",
+              "zh-TW": "處理時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "state",
+                  "values": [
+                    "confirmed",
+                    "refused"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "fits",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Hours fit",
+              "de-DE": "Zeiten passen",
+              "fr-FR": "Heures cohérentes",
+              "da-DK": "Timer passer",
+              "cs-CZ": "Hodiny sedí",
+              "ar-EG": "الساعات متوافقة",
+              "zh-CN": "时间合理",
+              "zh-TW": "時間合理"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "wants_out"
+                  },
+                  {
+                    "if": [
+                      {
+                        "isNull": "was_out"
+                      },
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "gte": [
+                          {
+                            "hoursBetween": [
+                              "wants_in",
+                              "wants_out"
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "states": {
+          "column": "state",
+          "initial": "asked",
+          "moves": {
+            "asked": [
+              {
+                "to": "confirmed",
+                "roles": [
+                  "manager",
+                  "owner"
+                ]
+              },
+              {
+                "to": "refused",
+                "roles": [
+                  "manager",
+                  "owner"
+                ]
+              }
+            ],
+            "confirmed": [],
+            "refused": []
+          },
+          "lock": {
+            "when": [
+              "asked",
+              "confirmed",
+              "refused"
+            ],
+            "except": []
+          },
+          "create": {
+            "requires": {
+              "where": [
+                {
+                  "column": "fits",
+                  "eq": 1
+                }
+              ]
+            }
+          },
+          "effects": [
+            {
+              "on": {
+                "to": "confirmed"
+              },
+              "where": [
+                {
+                  "column": "state",
+                  "eq": "confirmed"
+                }
+              ],
+              "hand": {
+                "via": "clock_id",
+                "column": "clock_in",
+                "holds": "was_in",
+                "gives": "wants_in"
+              }
+            },
+            {
+              "on": {
+                "to": "confirmed"
+              },
+              "where": [
+                {
+                  "column": "state",
+                  "eq": "confirmed"
+                }
+              ],
+              "hand": {
+                "via": "clock_id",
+                "column": "clock_out",
+                "holds": "was_out",
+                "gives": "wants_out"
+              }
+            }
+          ],
+          "actions": [
+            {
+              "id": "confirm",
+              "label": {
+                "en-US": "Confirm",
+                "de-DE": "Bestätigen",
+                "fr-FR": "Confirmer",
+                "da-DK": "Bekræft",
+                "cs-CZ": "Potvrdit",
+                "ar-EG": "تأكيد",
+                "zh-CN": "确认",
+                "zh-TW": "確認"
+              },
+              "move": {
+                "to": "confirmed"
+              },
+              "tone": "primary"
+            },
+            {
+              "id": "refuse",
+              "label": {
+                "en-US": "Refuse",
+                "de-DE": "Ablehnen",
+                "fr-FR": "Refuser",
+                "da-DK": "Afvis",
+                "cs-CZ": "Zamítnout",
+                "ar-EG": "رفض",
+                "zh-CN": "拒绝",
+                "zh-TW": "拒絕"
+              },
+              "move": {
+                "to": "refused"
+              }
+            }
+          ]
         }
       },
       {
@@ -1107,6 +1866,94 @@
               "ar-EG": "أغلقها",
               "zh-CN": "结班人",
               "zh-TW": "結班人"
+            }
+          },
+          {
+            "ref": "closed",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Closed",
+              "de-DE": "Geschlossen",
+              "fr-FR": "Clôturé",
+              "da-DK": "Lukket",
+              "cs-CZ": "Uzavřeno",
+              "ar-EG": "أُغلقت",
+              "zh-CN": "结账时间",
+              "zh-TW": "結帳時間"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "ended_at"
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "changed_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Last changed by",
+              "de-DE": "Zuletzt geändert von",
+              "fr-FR": "Modifié en dernier par",
+              "da-DK": "Sidst ændret af",
+              "cs-CZ": "Naposledy změnil(a)",
+              "ar-EG": "آخر من غيّرها",
+              "zh-CN": "最后更改人",
+              "zh-TW": "最後變更人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "columns": [
+                    "ended_at",
+                    "counted_cash",
+                    "expected_cash",
+                    "over_short",
+                    "opening_float"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "changed_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Last changed at",
+              "de-DE": "Zuletzt geändert am",
+              "fr-FR": "Dernière modification",
+              "da-DK": "Sidst ændret den",
+              "cs-CZ": "Naposledy změněno",
+              "ar-EG": "آخر تغيير",
+              "zh-CN": "最后更改时间",
+              "zh-TW": "最後變更時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "columns": [
+                    "ended_at",
+                    "counted_cash",
+                    "expected_cash",
+                    "over_short",
+                    "opening_float"
+                  ]
+                },
+                "strict": true
+              }
             }
           }
         ],
@@ -1457,6 +2304,11 @@
               "ar-EG": "الخصم",
               "zh-CN": "折扣",
               "zh-TW": "折扣"
+            },
+            "rules": {
+              "validation": {
+                "min": 0
+              }
             }
           },
           {
@@ -1476,6 +2328,100 @@
             }
           },
           {
+            "ref": "discount_allowed",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 100
+              }
+            },
+            "label": {
+              "en-US": "Allowed by a manager (percent)",
+              "de-DE": "Vom Manager erlaubt (Prozent)",
+              "fr-FR": "Autorisé par un responsable (pour cent)",
+              "da-DK": "Tilladt af en leder (procent)",
+              "cs-CZ": "Povoleno vedoucím (procent)",
+              "ar-EG": "سمح به المدير (بالمئة)",
+              "zh-CN": "经理批准（百分比）",
+              "zh-TW": "經理核准（百分比）"
+            }
+          },
+          {
+            "ref": "discount_staff_id",
+            "type": "fk",
+            "references": "staff",
+            "nullable": true,
+            "label": {
+              "en-US": "Discount given by",
+              "de-DE": "Rabatt gegeben von",
+              "fr-FR": "Remise accordée par",
+              "da-DK": "Rabat givet af",
+              "cs-CZ": "Slevu dal(a)",
+              "ar-EG": "الخصم منحه",
+              "zh-CN": "折扣给出人",
+              "zh-TW": "折扣給予人"
+            }
+          },
+          {
+            "ref": "discounted_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Discount saved by",
+              "de-DE": "Rabatt gespeichert von",
+              "fr-FR": "Remise enregistrée par",
+              "da-DK": "Rabat gemt af",
+              "cs-CZ": "Slevu uložil(a)",
+              "ar-EG": "حفظ الخصم",
+              "zh-CN": "折扣保存人",
+              "zh-TW": "折扣儲存人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "columns": [
+                    "discount_kind",
+                    "discount_value",
+                    "discount_allowed"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "discounted_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Discount saved at",
+              "de-DE": "Rabatt gespeichert am",
+              "fr-FR": "Remise enregistrée le",
+              "da-DK": "Rabat gemt den",
+              "cs-CZ": "Sleva uložena",
+              "ar-EG": "وقت حفظ الخصم",
+              "zh-CN": "折扣保存时间",
+              "zh-TW": "折扣儲存時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "columns": [
+                    "discount_kind",
+                    "discount_value",
+                    "discount_allowed"
+                  ]
+                },
+                "strict": true
+              }
+            }
+          },
+          {
             "ref": "subtotal",
             "type": "money",
             "default": 0,
@@ -1483,7 +2429,7 @@
               "rollup": {
                 "from": "ticket_items",
                 "via": "ticket_id",
-                "sum": "unit_price",
+                "sum": "price",
                 "times": "qty",
                 "unlessSet": "voided_at"
               }
@@ -1551,55 +2497,13 @@
             "nullable": true,
             "rules": {
               "formula": {
-                "if": [
-                  {
-                    "eq": [
-                      "discount_kind",
-                      "percent"
-                    ]
-                  },
-                  {
-                    "min": [
-                      {
-                        "coalesce": [
-                          "goods",
-                          0
-                        ]
-                      },
-                      {
-                        "round": [
-                          {
-                            "div": [
-                              {
-                                "mul": [
-                                  {
-                                    "coalesce": [
-                                      "goods",
-                                      0
-                                    ]
-                                  },
-                                  {
-                                    "coalesce": [
-                                      "discount_value",
-                                      0
-                                    ]
-                                  }
-                                ]
-                              },
-                              100
-                            ]
-                          },
-                          2
-                        ]
-                      }
-                    ]
-                  },
+                "min": [
                   {
                     "if": [
                       {
                         "eq": [
                           "discount_kind",
-                          "amount"
+                          "percent"
                         ]
                       },
                       {
@@ -1611,9 +2515,29 @@
                             ]
                           },
                           {
-                            "coalesce": [
-                              "discount_value",
-                              0
+                            "round": [
+                              {
+                                "div": [
+                                  {
+                                    "mul": [
+                                      {
+                                        "coalesce": [
+                                          "goods",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "discount_value",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  100
+                                ]
+                              },
+                              2
                             ]
                           }
                         ]
@@ -1623,18 +2547,65 @@
                           {
                             "eq": [
                               "discount_kind",
-                              "comp"
+                              "amount"
                             ]
                           },
                           {
-                            "coalesce": [
-                              "goods",
-                              0
+                            "min": [
+                              {
+                                "coalesce": [
+                                  "goods",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "discount_value",
+                                  0
+                                ]
+                              }
                             ]
                           },
-                          0
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "discount_kind",
+                                  "comp"
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "goods",
+                                  0
+                                ]
+                              },
+                              0
+                            ]
+                          }
                         ]
                       }
+                    ]
+                  },
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              {
+                                "coalesce": [
+                                  "goods",
+                                  0
+                                ]
+                              },
+                              "discount_cap"
+                            ]
+                          },
+                          100
+                        ]
+                      },
+                      2
                     ]
                   }
                 ]
@@ -1802,6 +2773,26 @@
               "ar-EG": "البقشيش",
               "zh-CN": "小费",
               "zh-TW": "小費"
+            },
+            "rules": {
+              "validation": {
+                "min": 0
+              }
+            }
+          },
+          {
+            "ref": "tip_now",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Tip, all together",
+              "de-DE": "Trinkgeld insgesamt",
+              "fr-FR": "Pourboire au total",
+              "da-DK": "Drikkepenge i alt",
+              "cs-CZ": "Spropitné celkem",
+              "ar-EG": "إجمالي البقشيش",
+              "zh-CN": "小费合计",
+              "zh-TW": "小費合計"
             }
           },
           {
@@ -1883,7 +2874,12 @@
               "formula": {
                 "add": [
                   "total",
-                  "tip"
+                  {
+                    "coalesce": [
+                      "tip_now",
+                      "tip"
+                    ]
+                  }
                 ]
               }
             }
@@ -2739,6 +3735,253 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "discount_limit",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Cashier’s limit (percent)",
+              "de-DE": "Grenze der Kassierer (Prozent)",
+              "fr-FR": "Plafond du caissier (pour cent)",
+              "da-DK": "Kassens grænse (procent)",
+              "cs-CZ": "Limit pokladní (procent)",
+              "ar-EG": "حد الكاشير (بالمئة)",
+              "zh-CN": "收银员上限（百分比）",
+              "zh-TW": "收銀員上限（百分比）"
+            },
+            "rules": {
+              "default": {
+                "from": {
+                  "table": "settings",
+                  "column": "discount_max"
+                }
+              }
+            }
+          },
+          {
+            "ref": "discount_cap",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Discount goes up to (percent)",
+              "de-DE": "Rabatt höchstens (Prozent)",
+              "fr-FR": "Remise plafonnée à (pour cent)",
+              "da-DK": "Rabat højst (procent)",
+              "cs-CZ": "Sleva nejvýše (procent)",
+              "ar-EG": "الخصم حتى (بالمئة)",
+              "zh-CN": "折扣上限（百分比）",
+              "zh-TW": "折扣上限（百分比）"
+            },
+            "rules": {
+              "formula": {
+                "max": [
+                  {
+                    "coalesce": [
+                      "discount_limit",
+                      100
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "discount_allowed",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tip_less",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Tip changed by",
+              "de-DE": "Trinkgeld geändert um",
+              "fr-FR": "Pourboire modifié de",
+              "da-DK": "Drikkepenge ændret med",
+              "cs-CZ": "Spropitné změněno o",
+              "ar-EG": "تغيّر البقشيش بمقدار",
+              "zh-CN": "小费变动",
+              "zh-TW": "小費變動"
+            },
+            "rules": {
+              "rollup": {
+                "from": "tip_changes",
+                "via": "ticket_id",
+                "sum": "less",
+                "balance": {
+                  "column": "tip_now",
+                  "of": "tip"
+                },
+                "cap": true
+              }
+            }
+          },
+          {
+            "ref": "cards_paid",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Paid by the till’s gift cards",
+              "de-DE": "Mit Karten der Kasse bezahlt",
+              "fr-FR": "Payé par les cartes de la caisse",
+              "da-DK": "Betalt med kassens gavekort",
+              "cs-CZ": "Placeno kartami pokladny",
+              "ar-EG": "المدفوع ببطاقات نقطة البيع",
+              "zh-CN": "收银台礼品卡支付额",
+              "zh-TW": "收銀台禮物卡付款額"
+            },
+            "rules": {
+              "rollup": {
+                "from": "payments",
+                "via": "ticket_id",
+                "sum": "own_card"
+              }
+            }
+          },
+          {
+            "ref": "cards_taken",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Taken off the till’s gift cards",
+              "de-DE": "Von Karten der Kasse abgezogen",
+              "fr-FR": "Débité des cartes de la caisse",
+              "da-DK": "Trukket fra kassens gavekort",
+              "cs-CZ": "Odečteno z karet pokladny",
+              "ar-EG": "المخصوم من بطاقات نقطة البيع",
+              "zh-CN": "收银台礼品卡扣除额",
+              "zh-TW": "收銀台禮物卡扣除額"
+            },
+            "rules": {
+              "rollup": {
+                "from": "gift_card_ledger",
+                "via": "ticket_id",
+                "sum": "taken_off"
+              }
+            }
+          },
+          {
+            "ref": "card_gap",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Not taken off any card",
+              "de-DE": "Von keiner Karte abgezogen",
+              "fr-FR": "Débité d’aucune carte",
+              "da-DK": "Ikke trukket fra noget kort",
+              "cs-CZ": "Neodečteno z žádné karty",
+              "ar-EG": "لم يُخصم من أي بطاقة",
+              "zh-CN": "未从礼品卡扣除",
+              "zh-TW": "未從禮物卡扣除"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "cards_paid",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "cards_taken",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "free_lines",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Free rewards",
+              "de-DE": "Gratisprämien",
+              "fr-FR": "Récompenses offertes",
+              "da-DK": "Gratis belønninger",
+              "cs-CZ": "Odměny zdarma",
+              "ar-EG": "المكافآت المجانية",
+              "zh-CN": "免费奖励",
+              "zh-TW": "免費獎勵"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "free_line",
+                "unlessSet": "voided_at"
+              }
+            }
+          },
+          {
+            "ref": "rewards_taken",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Rewards paid with points",
+              "de-DE": "Prämien mit Punkten bezahlt",
+              "fr-FR": "Récompenses payées en points",
+              "da-DK": "Belønninger betalt med point",
+              "cs-CZ": "Odměny zaplacené body",
+              "ar-EG": "مكافآت دُفعت بالنقاط",
+              "zh-CN": "用积分兑换的奖励",
+              "zh-TW": "以點數兌換的獎勵"
+            },
+            "rules": {
+              "rollup": {
+                "from": "loyalty_ledger",
+                "via": "ticket_id",
+                "sum": "took_one"
+              }
+            }
+          },
+          {
+            "ref": "rewards_open",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Rewards without points",
+              "de-DE": "Prämien ohne Punkte",
+              "fr-FR": "Récompenses sans points",
+              "da-DK": "Belønninger uden point",
+              "cs-CZ": "Odměny bez bodů",
+              "ar-EG": "مكافآت بلا نقاط",
+              "zh-CN": "未扣积分的奖励",
+              "zh-TW": "未扣點數的獎勵"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "free_lines",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "rewards_taken",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -2779,6 +4022,10 @@
                     {
                       "column": "due",
                       "lte": 0
+                    },
+                    {
+                      "column": "card_gap",
+                      "lte": 0
                     }
                   ]
                 }
@@ -2797,6 +4044,10 @@
                     {
                       "column": "due",
                       "lte": 0
+                    },
+                    {
+                      "column": "card_gap",
+                      "lte": 0
                     }
                   ]
                 }
@@ -2810,7 +4061,6 @@
               "void"
             ],
             "except": [
-              "tip",
               "kitchen_status",
               "held",
               "pickup_code",
@@ -2846,6 +4096,12 @@
               "createIn": [
                 "paid"
               ]
+            },
+            "tip_changes": {
+              "via": "ticket_id",
+              "createIn": [
+                "paid"
+              ]
             }
           }
         },
@@ -2858,7 +4114,7 @@
             {
               "table": "ticket_items",
               "via": "ticket_id",
-              "price": "unit_price",
+              "price": "price",
               "quantity": "qty",
               "discount": "discount",
               "what": [
@@ -3044,6 +4300,18 @@
               "ar-EG": "الاسم",
               "zh-CN": "名称",
               "zh-TW": "名稱"
+            },
+            "rules": {
+              "changes": [
+                {
+                  "while": {
+                    "column": "known",
+                    "in": [
+                      1
+                    ]
+                  }
+                }
+              ]
             }
           },
           {
@@ -3059,6 +4327,11 @@
               "ar-EG": "الكمية",
               "zh-CN": "数量",
               "zh-TW": "數量"
+            },
+            "rules": {
+              "validation": {
+                "min": 1
+              }
             }
           },
           {
@@ -3072,14 +4345,128 @@
               }
             },
             "label": {
-              "en-US": "Unit price",
-              "de-DE": "Stückpreis",
-              "fr-FR": "Prix unitaire",
-              "da-DK": "Enhedspris",
-              "cs-CZ": "Jednotková cena",
-              "ar-EG": "سعر الوحدة",
-              "zh-CN": "单价",
-              "zh-TW": "單價"
+              "en-US": "Price sent by the till",
+              "de-DE": "Preis, von der Kasse gesendet",
+              "fr-FR": "Prix envoyé par la caisse",
+              "da-DK": "Pris sendt fra kassen",
+              "cs-CZ": "Cena odeslaná pokladnou",
+              "ar-EG": "السعر المرسل من نقطة البيع",
+              "zh-CN": "收银台发送的价格",
+              "zh-TW": "收銀台送出的價格"
+            }
+          },
+          {
+            "ref": "price",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Price",
+              "de-DE": "Preis",
+              "fr-FR": "Prix",
+              "da-DK": "Pris",
+              "cs-CZ": "Cena",
+              "ar-EG": "السعر",
+              "zh-CN": "价格",
+              "zh-TW": "價格"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "rung_at"
+                  },
+                  "unit_price",
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "load_ref",
+                          1
+                        ]
+                      },
+                      {
+                        "max": [
+                          0,
+                          "unit_price"
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "set_price",
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "free_line",
+                                  1
+                                ]
+                              },
+                              0,
+                              {
+                                "coalesce": [
+                                  {
+                                    "add": [
+                                      "menu_price",
+                                      {
+                                        "coalesce": [
+                                          "options_price",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "set_price",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Another price (manager)",
+              "de-DE": "Anderer Preis (Manager)",
+              "fr-FR": "Autre prix (responsable)",
+              "da-DK": "Anden pris (leder)",
+              "cs-CZ": "Jiná cena (vedoucí)",
+              "ar-EG": "سعر آخر (المدير)",
+              "zh-CN": "其他价格（经理）",
+              "zh-TW": "其他價格（經理）"
+            }
+          },
+          {
+            "ref": "set_price_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Other price set by",
+              "de-DE": "Anderer Preis von",
+              "fr-FR": "Autre prix fixé par",
+              "da-DK": "Anden pris sat af",
+              "cs-CZ": "Jinou cenu zadal(a)",
+              "ar-EG": "حدّد السعر الآخر",
+              "zh-CN": "其他价格设定人",
+              "zh-TW": "其他價格設定人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "column": "set_price",
+                  "filled": true
+                },
+                "strict": true
+              }
             }
           },
           {
@@ -3303,7 +4690,7 @@
                       },
                       {
                         "mul": [
-                          "unit_price",
+                          "price",
                           "qty"
                         ]
                       },
@@ -3370,13 +4757,183 @@
                       },
                       {
                         "mul": [
-                          "unit_price",
+                          "price",
                           "qty"
                         ]
                       },
                       0
                     ]
                   }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "rung_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Rung up at",
+              "de-DE": "Gebucht um",
+              "fr-FR": "Saisi à",
+              "da-DK": "Slået ind kl.",
+              "cs-CZ": "Namarkováno v",
+              "ar-EG": "وقت التسجيل",
+              "zh-CN": "录入时间",
+              "zh-TW": "輸入時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "menu_price",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Price on the menu",
+              "de-DE": "Preis auf der Karte",
+              "fr-FR": "Prix à la carte",
+              "da-DK": "Pris på menuen",
+              "cs-CZ": "Cena v nabídce",
+              "ar-EG": "السعر في القائمة",
+              "zh-CN": "菜单价格",
+              "zh-TW": "菜單價格"
+            },
+            "rules": {
+              "copy": {
+                "via": "menu_item_id",
+                "from": "price",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "options_price",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Extras together",
+              "de-DE": "Extras zusammen",
+              "fr-FR": "Suppléments au total",
+              "da-DK": "Tilvalg i alt",
+              "cs-CZ": "Doplňky celkem",
+              "ar-EG": "مجموع الإضافات",
+              "zh-CN": "加料合计",
+              "zh-TW": "加料合計"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_item_modifiers",
+                "via": "ticket_item_id",
+                "sum": "menu_delta"
+              }
+            }
+          },
+          {
+            "ref": "t_shut",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Ticket after the points moved",
+              "de-DE": "Bon nach dem Punkteumzug",
+              "fr-FR": "Ticket après le déplacement des points",
+              "da-DK": "Bon efter pointene flyttede",
+              "cs-CZ": "Účtenka po převodu bodů",
+              "ar-EG": "تذكرة بعد نقل النقاط",
+              "zh-CN": "积分转移后的小票",
+              "zh-TW": "點數轉移後的帳單"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "points_shut",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "free_line",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Free reward",
+              "de-DE": "Gratisprämie",
+              "fr-FR": "Récompense offerte",
+              "da-DK": "Gratis belønning",
+              "cs-CZ": "Odměna zdarma",
+              "ar-EG": "مكافأة مجانية",
+              "zh-CN": "免费奖励",
+              "zh-TW": "免費獎勵"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "reward_id"
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "t_shut",
+                          1
+                        ]
+                      },
+                      0,
+                      1
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "known",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Names something for sale",
+              "de-DE": "Nennt etwas aus dem Verkauf",
+              "fr-FR": "Désigne un article vendu",
+              "da-DK": "Nævner noget til salg",
+              "cs-CZ": "Označuje něco z prodeje",
+              "ar-EG": "يذكر شيئًا للبيع",
+              "zh-CN": "对应在售商品",
+              "zh-TW": "對應在售商品"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "isNull": "menu_item_id"
+                      },
+                      {
+                        "isNull": "load_ref"
+                      },
+                      {
+                        "isNull": "set_price"
+                      },
+                      {
+                        "isNull": "reward_id"
+                      }
+                    ]
+                  },
+                  0,
+                  1
                 ]
               }
             }
@@ -3453,7 +5010,7 @@
             },
             "map": {
               "card": "card_id",
-              "amount": "unit_price"
+              "amount": "price"
             },
             "unlessSet": "voided_at"
           }
@@ -3517,6 +5074,29 @@
               "ar-EG": "رسوم إضافية",
               "zh-CN": "加价",
               "zh-TW": "加價"
+            }
+          },
+          {
+            "ref": "menu_delta",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Extra charge on the menu",
+              "de-DE": "Aufpreis auf der Karte",
+              "fr-FR": "Supplément à la carte",
+              "da-DK": "Tillæg på menuen",
+              "cs-CZ": "Příplatek v nabídce",
+              "ar-EG": "الإضافة في القائمة",
+              "zh-CN": "菜单加价",
+              "zh-TW": "菜單加價"
+            },
+            "rules": {
+              "copy": {
+                "via": "modifier_id",
+                "from": "price_delta",
+                "mode": "always"
+              }
             }
           }
         ],
@@ -3816,6 +5396,11 @@
               "ar-EG": "المبلغ",
               "zh-CN": "金额",
               "zh-TW": "金額"
+            },
+            "rules": {
+              "validation": {
+                "min": 0
+              }
             }
           },
           {
@@ -3831,6 +5416,11 @@
               "ar-EG": "البقشيش",
               "zh-CN": "小费",
               "zh-TW": "小費"
+            },
+            "rules": {
+              "validation": {
+                "min": 0
+              }
             }
           },
           {
@@ -4211,6 +5801,41 @@
               "ar-EG": "مبلغ البطاقة محجوز حتى",
               "zh-CN": "卡款保留至",
               "zh-TW": "卡款保留至"
+            }
+          },
+          {
+            "ref": "own_card",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Paid with a card of the till",
+              "de-DE": "Mit Karte der Kasse bezahlt",
+              "fr-FR": "Payé avec une carte de la caisse",
+              "da-DK": "Betalt med kassens kort",
+              "cs-CZ": "Placeno kartou pokladny",
+              "ar-EG": "دُفع ببطاقة نقطة البيع",
+              "zh-CN": "用收银台礼品卡支付",
+              "zh-TW": "以收銀台禮物卡付款"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "method",
+                      "gift_card"
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "amount",
+                      0
+                    ]
+                  },
+                  0
+                ]
+              }
             }
           }
         ],
@@ -5288,7 +6913,7 @@
             "rules": {
               "copy": {
                 "via": "ticket_item_id",
-                "from": "unit_price",
+                "from": "price",
                 "mode": "always"
               }
             },
@@ -5445,6 +7070,500 @@
             }
           }
         ]
+      },
+      {
+        "ref": "tip_changes",
+        "label": {
+          "en-US": "Tip after payment",
+          "de-DE": "Trinkgeld nach dem Bezahlen",
+          "fr-FR": "Pourboire après paiement",
+          "da-DK": "Drikkepenge efter betaling",
+          "cs-CZ": "Spropitné po zaplacení",
+          "ar-EG": "بقشيش بعد الدفع",
+          "zh-CN": "付款后的小费",
+          "zh-TW": "付款後的小費"
+        },
+        "labelPlural": {
+          "en-US": "Tips after payment",
+          "de-DE": "Trinkgelder nach dem Bezahlen",
+          "fr-FR": "Pourboires après paiement",
+          "da-DK": "Drikkepenge efter betaling",
+          "cs-CZ": "Spropitné po zaplacení",
+          "ar-EG": "بقشيش بعد الدفع",
+          "zh-CN": "付款后的小费",
+          "zh-TW": "付款後的小費"
+        },
+        "columns": [
+          {
+            "ref": "id",
+            "type": "uuid",
+            "role": "pk"
+          },
+          {
+            "ref": "ticket_id",
+            "type": "fk",
+            "references": "tickets",
+            "label": {
+              "en-US": "Ticket",
+              "de-DE": "Bon",
+              "fr-FR": "Ticket",
+              "da-DK": "Bon",
+              "cs-CZ": "Účet",
+              "ar-EG": "فاتورة",
+              "zh-CN": "账单",
+              "zh-TW": "訂單"
+            }
+          },
+          {
+            "ref": "payment_id",
+            "type": "fk",
+            "references": "payments",
+            "nullable": true,
+            "label": {
+              "en-US": "Payment",
+              "de-DE": "Zahlung",
+              "fr-FR": "Paiement",
+              "da-DK": "Betaling",
+              "cs-CZ": "Platba",
+              "ar-EG": "دفعة",
+              "zh-CN": "付款",
+              "zh-TW": "付款"
+            }
+          },
+          {
+            "ref": "amount",
+            "type": "money",
+            "default": 0,
+            "label": {
+              "en-US": "More or less tip",
+              "de-DE": "Mehr oder weniger Trinkgeld",
+              "fr-FR": "Pourboire en plus ou en moins",
+              "da-DK": "Mere eller mindre drikkepenge",
+              "cs-CZ": "Spropitné navíc nebo méně",
+              "ar-EG": "زيادة أو نقص البقشيش",
+              "zh-CN": "小费增减",
+              "zh-TW": "小費增減"
+            }
+          },
+          {
+            "ref": "staff_id",
+            "type": "fk",
+            "references": "staff",
+            "nullable": true,
+            "label": {
+              "en-US": "Entered by",
+              "de-DE": "Eingetragen von",
+              "fr-FR": "Saisi par",
+              "da-DK": "Indtastet af",
+              "cs-CZ": "Zadal(a)",
+              "ar-EG": "أدخله",
+              "zh-CN": "录入人",
+              "zh-TW": "輸入人"
+            }
+          },
+          {
+            "ref": "at",
+            "type": "timestamptz",
+            "default": "now",
+            "label": {
+              "en-US": "When",
+              "de-DE": "Zeitpunkt",
+              "fr-FR": "Date",
+              "da-DK": "Tidspunkt",
+              "cs-CZ": "Kdy",
+              "ar-EG": "الوقت",
+              "zh-CN": "时间",
+              "zh-TW": "時間"
+            }
+          },
+          {
+            "ref": "by_manager",
+            "type": "bool",
+            "default": false,
+            "label": {
+              "en-US": "By a manager",
+              "de-DE": "Durch einen Manager",
+              "fr-FR": "Par un responsable",
+              "da-DK": "Af en leder",
+              "cs-CZ": "Vedoucím",
+              "ar-EG": "من المدير",
+              "zh-CN": "经理录入",
+              "zh-TW": "經理輸入"
+            }
+          },
+          {
+            "ref": "written_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "label": {
+              "en-US": "Written by",
+              "de-DE": "Gebucht von",
+              "fr-FR": "Écrit par",
+              "da-DK": "Skrevet af",
+              "cs-CZ": "Zapsal(a)",
+              "ar-EG": "كتبها",
+              "zh-CN": "记录人",
+              "zh-TW": "記錄人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "less",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Less tip",
+              "de-DE": "Weniger Trinkgeld",
+              "fr-FR": "Pourboire en moins",
+              "da-DK": "Mindre drikkepenge",
+              "cs-CZ": "Méně spropitného",
+              "ar-EG": "نقص البقشيش",
+              "zh-CN": "减少的小费",
+              "zh-TW": "減少的小費"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  0,
+                  "amount"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "t_status",
+            "type": "enum",
+            "enum": [
+              "open",
+              "sent",
+              "paid",
+              "void"
+            ],
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "The ticket’s state",
+              "de-DE": "Status des Bons",
+              "fr-FR": "État du ticket",
+              "da-DK": "Bonens status",
+              "cs-CZ": "Stav účtenky",
+              "ar-EG": "حالة التذكرة",
+              "zh-CN": "小票状态",
+              "zh-TW": "帳單狀態"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "status",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_staff",
+            "type": "fk",
+            "references": "staff",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Who took the ticket",
+              "de-DE": "Wer den Bon aufnahm",
+              "fr-FR": "Qui a pris le ticket",
+              "da-DK": "Hvem der tog bonen",
+              "cs-CZ": "Kdo účtenku přijal",
+              "ar-EG": "من أخذ التذكرة",
+              "zh-CN": "开单人",
+              "zh-TW": "開單人"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "staff_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_closed",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Ticket paid at",
+              "de-DE": "Bon bezahlt am",
+              "fr-FR": "Ticket payé le",
+              "da-DK": "Bon betalt den",
+              "cs-CZ": "Účtenka zaplacena",
+              "ar-EG": "وقت دفع التذكرة",
+              "zh-CN": "小票付款时间",
+              "zh-TW": "帳單付款時間"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "closed_at",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "p_ticket",
+            "type": "fk",
+            "references": "tickets",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "The payment’s ticket",
+              "de-DE": "Bon der Zahlung",
+              "fr-FR": "Ticket du paiement",
+              "da-DK": "Betalingens bon",
+              "cs-CZ": "Účtenka platby",
+              "ar-EG": "تذكرة الدفعة",
+              "zh-CN": "付款的小票",
+              "zh-TW": "付款的帳單"
+            },
+            "rules": {
+              "copy": {
+                "via": "payment_id",
+                "from": "ticket_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "p_staff",
+            "type": "fk",
+            "references": "staff",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Who took the payment",
+              "de-DE": "Wer kassiert hat",
+              "fr-FR": "Qui a encaissé",
+              "da-DK": "Hvem der tog betalingen",
+              "cs-CZ": "Kdo přijal platbu",
+              "ar-EG": "من استلم الدفعة",
+              "zh-CN": "收款人",
+              "zh-TW": "收款人"
+            },
+            "rules": {
+              "copy": {
+                "via": "payment_id",
+                "from": "staff_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "shift_id",
+            "type": "fk",
+            "references": "shifts",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Shift",
+              "de-DE": "Schicht",
+              "fr-FR": "Service",
+              "da-DK": "Vagt",
+              "cs-CZ": "Směna",
+              "ar-EG": "وردية",
+              "zh-CN": "班次",
+              "zh-TW": "班次"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "shift_id",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "shift_closed",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Shift is closed",
+              "de-DE": "Schicht ist beendet",
+              "fr-FR": "Service clos",
+              "da-DK": "Vagten er lukket",
+              "cs-CZ": "Směna uzavřena",
+              "ar-EG": "أُغلقت الوردية",
+              "zh-CN": "班次已结束",
+              "zh-TW": "班次已結束"
+            },
+            "rules": {
+              "copy": {
+                "via": "shift_id",
+                "from": "closed",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "fits",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "May be entered",
+              "de-DE": "Darf eingetragen werden",
+              "fr-FR": "Peut être saisi",
+              "da-DK": "Må indtastes",
+              "cs-CZ": "Smí se zadat",
+              "ar-EG": "يمكن إدخاله",
+              "zh-CN": "可以录入",
+              "zh-TW": "可以輸入"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "by_manager",
+                      true
+                    ]
+                  },
+                  1,
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "or": [
+                              {
+                                "eq": [
+                                  "shift_closed",
+                                  0
+                                ]
+                              },
+                              {
+                                "and": [
+                                  {
+                                    "isNull": "shift_id"
+                                  },
+                                  {
+                                    "lte": [
+                                      {
+                                        "hoursBetween": [
+                                          "t_closed",
+                                          "at"
+                                        ]
+                                      },
+                                      24
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "or": [
+                              {
+                                "same": [
+                                  "staff_id",
+                                  "t_staff"
+                                ]
+                              },
+                              {
+                                "and": [
+                                  {
+                                    "same": [
+                                      "p_ticket",
+                                      "ticket_id"
+                                    ]
+                                  },
+                                  {
+                                    "same": [
+                                      "staff_id",
+                                      "p_staff"
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      1,
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "standing",
+            "type": "enum",
+            "enum": [
+              "kept"
+            ],
+            "default": "kept",
+            "hidden": true,
+            "label": {
+              "en-US": "Entry",
+              "de-DE": "Eintrag",
+              "fr-FR": "Saisie",
+              "da-DK": "Postering",
+              "cs-CZ": "Záznam",
+              "ar-EG": "القيد",
+              "zh-CN": "记录",
+              "zh-TW": "紀錄"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "kept": {
+                    "en-US": "Kept",
+                    "de-DE": "Gebucht",
+                    "fr-FR": "Conservée",
+                    "da-DK": "Gemt",
+                    "cs-CZ": "Uloženo",
+                    "ar-EG": "محفوظ",
+                    "zh-CN": "已保存",
+                    "zh-TW": "已儲存"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "states": {
+          "column": "standing",
+          "initial": "kept",
+          "moves": {
+            "kept": []
+          },
+          "lock": {
+            "when": [
+              "kept"
+            ],
+            "except": []
+          },
+          "create": {
+            "requires": {
+              "where": [
+                {
+                  "column": "fits",
+                  "eq": 1
+                }
+              ]
+            }
+          }
+        },
+        "keep": {
+          "law": "tax"
+        }
       },
       {
         "ref": "reservations",
@@ -6434,6 +8553,88 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "addressed",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Has an email",
+              "de-DE": "Hat eine E-Mail",
+              "fr-FR": "A un e-mail",
+              "da-DK": "Har en e-mail",
+              "cs-CZ": "Má e-mail",
+              "ar-EG": "لديه بريد إلكتروني",
+              "zh-CN": "有邮箱",
+              "zh-TW": "有電子郵件"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "addressed_at"
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "addressed_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Email first entered",
+              "de-DE": "E-Mail zuerst eingetragen",
+              "fr-FR": "E-mail saisi la première fois",
+              "da-DK": "E-mail først indtastet",
+              "cs-CZ": "E-mail poprvé zadán",
+              "ar-EG": "أول إدخال للبريد",
+              "zh-CN": "首次录入邮箱",
+              "zh-TW": "首次輸入電子郵件"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "email",
+                  "filled": true
+                },
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "reach_by",
+            "type": "text",
+            "maxLength": 120,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Address entered by",
+              "de-DE": "Adresse eingetragen von",
+              "fr-FR": "Coordonnées saisies par",
+              "da-DK": "Adresse indtastet af",
+              "cs-CZ": "Adresu zadal(a)",
+              "ar-EG": "أدخل العنوان",
+              "zh-CN": "联系方式录入人",
+              "zh-TW": "聯絡方式輸入人"
+            },
+            "rules": {
+              "stamp": {
+                "set": "user-name",
+                "on": {
+                  "columns": [
+                    "mobile",
+                    "email"
+                  ]
+                },
+                "strict": true
+              }
+            }
           }
         ],
         "label": {
@@ -7268,6 +9469,36 @@
                       }
                     ]
                   }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "took_one",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Took a reward",
+              "de-DE": "Prämie genommen",
+              "fr-FR": "Récompense prise",
+              "da-DK": "Tog en belønning",
+              "cs-CZ": "Vybrána odměna",
+              "ar-EG": "أخذ مكافأة",
+              "zh-CN": "兑换了奖励",
+              "zh-TW": "兌換了獎勵"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "redeem"
+                    ]
+                  },
+                  1,
+                  0
                 ]
               }
             }
@@ -9252,6 +11483,41 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "taken_off",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Taken off",
+              "de-DE": "Abgezogen",
+              "fr-FR": "Débité",
+              "da-DK": "Trukket",
+              "cs-CZ": "Odečteno",
+              "ar-EG": "المخصوم",
+              "zh-CN": "扣除",
+              "zh-TW": "扣除"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "kind",
+                      "redeem"
+                    ]
+                  },
+                  {
+                    "sub": [
+                      0,
+                      "amount"
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -9611,6 +11877,27 @@
               "ar-EG": "نسب البقشيش المقترحة (%)",
               "zh-CN": "小费预设（%）",
               "zh-TW": "小費預設（%）"
+            }
+          },
+          {
+            "ref": "discount_max",
+            "type": "int",
+            "nullable": true,
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 100
+              }
+            },
+            "label": {
+              "en-US": "Cashiers may take off up to (percent)",
+              "de-DE": "Kassierer dürfen nachlassen bis (Prozent)",
+              "fr-FR": "Remise maximale des caissiers (pour cent)",
+              "da-DK": "Kassemedarbejdere må give op til (procent)",
+              "cs-CZ": "Pokladní smí dát slevu až (procent)",
+              "ar-EG": "أقصى خصم للكاشير (بالمئة)",
+              "zh-CN": "收银员最多可减（百分比）",
+              "zh-TW": "收銀員最多可折（百分比）"
             }
           },
           {
@@ -10347,23 +12634,30 @@
                 "binding": {
                   "kind": "table-query",
                   "source": {
-                    "name": "payments",
+                    "name": "tickets",
                     "type": "table"
                   },
                   "shape": "metric+delta",
                   "aggregations": [
                     {
                       "fn": "sum",
-                      "column": "tip",
+                      "column": "tip_now",
                       "alias": "tips"
                     }
                   ],
                   "window": {
-                    "column": "paid_at",
+                    "column": "closed_at",
                     "last": 1,
                     "unit": "day",
                     "param": "day"
-                  }
+                  },
+                  "filters": [
+                    {
+                      "column": "status",
+                      "op": "eq",
+                      "value": "paid"
+                    }
+                  ]
                 }
               }
             },
@@ -11377,6 +13671,10 @@
                 },
                 {
                   "column": "tip_presets"
+                },
+                {
+                  "column": "discount_max",
+                  "control": "number"
                 }
               ]
             }
@@ -11605,6 +13903,517 @@
       }
     },
     {
+      "ref": "pos-hours",
+      "template": "page-crud",
+      "title": {
+        "key": "mft.pos.page.hours",
+        "fallback": "Working hours"
+      },
+      "titles": {
+        "de-DE": "Arbeitszeiten",
+        "fr-FR": "Heures travaillées",
+        "da-DK": "Arbejdstimer",
+        "cs-CZ": "Pracovní doba",
+        "ar-EG": "ساعات العمل",
+        "zh-CN": "工时",
+        "zh-TW": "工時"
+      },
+      "nav": {
+        "group": "records",
+        "icon": "clock",
+        "order": 12
+      },
+      "bindings": {
+        "rows": "time_clock"
+      },
+      "config": {
+        "columns": [
+          "staff_id",
+          "clock_in",
+          "clock_out",
+          "hours",
+          "to_check",
+          "looked_at"
+        ],
+        "filters": [
+          {
+            "column": "staff_id"
+          },
+          {
+            "column": "clock_in"
+          },
+          {
+            "column": "to_check"
+          }
+        ],
+        "form": {
+          "v": 2,
+          "sections": [
+            {
+              "id": "who",
+              "fields": [
+                {
+                  "column": "staff_id",
+                  "span": 2
+                }
+              ]
+            },
+            {
+              "id": "when",
+              "fields": [
+                {
+                  "column": "clock_in"
+                },
+                {
+                  "column": "clock_out"
+                },
+                {
+                  "column": "looked_at",
+                  "control": "toggle-row"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "ref": "pos-hour-asks",
+      "template": "page-crud",
+      "title": {
+        "key": "mft.pos.page.hour-asks",
+        "fallback": "Hours to correct"
+      },
+      "titles": {
+        "de-DE": "Stundenkorrekturen",
+        "fr-FR": "Corrections d’heures",
+        "da-DK": "Rettelser af timer",
+        "cs-CZ": "Opravy hodin",
+        "ar-EG": "تصحيحات الساعات",
+        "zh-CN": "工时更正",
+        "zh-TW": "工時更正"
+      },
+      "nav": {
+        "group": "records",
+        "icon": "clock-alert",
+        "order": 13
+      },
+      "bindings": {
+        "rows": "clock_asks"
+      },
+      "config": {
+        "columns": [
+          "staff_id",
+          "was_in",
+          "was_out",
+          "wants_in",
+          "wants_out",
+          "reason",
+          "state"
+        ],
+        "filters": [
+          {
+            "column": "state"
+          },
+          {
+            "column": "staff_id"
+          }
+        ]
+      }
+    },
+    {
+      "ref": "pos-checks",
+      "template": "page-dashboard",
+      "title": {
+        "key": "mft.pos.page.checks",
+        "fallback": "To look at"
+      },
+      "titles": {
+        "de-DE": "Zum Durchsehen",
+        "fr-FR": "À vérifier",
+        "da-DK": "Til gennemsyn",
+        "cs-CZ": "K prověření",
+        "ar-EG": "للمراجعة",
+        "zh-CN": "待查看",
+        "zh-TW": "待查看"
+      },
+      "nav": {
+        "group": "records",
+        "icon": "eye",
+        "order": 14
+      },
+      "config": {
+        "layout": {
+          "version": 1,
+          "items": [
+            {
+              "i": "guests",
+              "widget": "chart-ranking-bars",
+              "x": 0,
+              "y": 0,
+              "w": 4,
+              "h": 8,
+              "config": {
+                "title": "Guests on the most tickets, 30 days",
+                "titles": {
+                  "en-US": "Guests on the most tickets, 30 days",
+                  "de-DE": "Gäste auf den meisten Bons, 30 Tage",
+                  "fr-FR": "Clients sur le plus de tickets, 30 jours",
+                  "da-DK": "Gæster på flest boner, 30 dage",
+                  "cs-CZ": "Hosté na nejvíce účtenkách, 30 dní",
+                  "ar-EG": "الضيوف الأكثر ظهورًا على التذاكر، 30 يومًا",
+                  "zh-CN": "30 天内小票最多的顾客",
+                  "zh-TW": "30 天內帳單最多的顧客"
+                },
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "tickets",
+                    "type": "table"
+                  },
+                  "shape": "categorical",
+                  "aggregations": [
+                    {
+                      "fn": "count",
+                      "alias": "n"
+                    }
+                  ],
+                  "groupBy": [
+                    "customer_id"
+                  ],
+                  "groupLabel": "customer_id.name",
+                  "filters": [
+                    {
+                      "column": "status",
+                      "op": "eq",
+                      "value": "paid"
+                    },
+                    {
+                      "column": "customer_id",
+                      "op": "is_not_null"
+                    }
+                  ],
+                  "window": {
+                    "column": "closed_at",
+                    "last": 30,
+                    "unit": "day"
+                  },
+                  "limit": 8
+                }
+              }
+            },
+            {
+              "i": "members",
+              "widget": "mini-table",
+              "x": 4,
+              "y": 0,
+              "w": 8,
+              "h": 8,
+              "config": {
+                "title": "Points for somebody who is not the ticket’s guest",
+                "titles": {
+                  "en-US": "Points for somebody who is not the ticket’s guest",
+                  "de-DE": "Punkte für jemand anderen als den Gast des Bons",
+                  "fr-FR": "Points pour une autre personne que le client du ticket",
+                  "da-DK": "Point til en anden end bonens gæst",
+                  "cs-CZ": "Body pro někoho jiného než hosta účtenky",
+                  "ar-EG": "نقاط لغير ضيف التذكرة",
+                  "zh-CN": "积分给了非小票顾客",
+                  "zh-TW": "點數給了非帳單顧客"
+                },
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "tickets",
+                    "type": "table"
+                  },
+                  "shape": "record-list",
+                  "select": [
+                    "number",
+                    "closed_at",
+                    "points_member",
+                    "total"
+                  ],
+                  "lookups": [
+                    "staff_name:staff_id.name"
+                  ],
+                  "filters": [
+                    {
+                      "column": "points_member",
+                      "op": "is_not_null"
+                    },
+                    {
+                      "column": "customer_id",
+                      "op": "is_null"
+                    }
+                  ],
+                  "orderBy": [
+                    {
+                      "column": "closed_at",
+                      "dir": "desc"
+                    }
+                  ],
+                  "limit": 12
+                }
+              }
+            },
+            {
+              "i": "discounts",
+              "widget": "mini-table",
+              "x": 0,
+              "y": 8,
+              "w": 6,
+              "h": 8,
+              "config": {
+                "title": "Discounts by hand",
+                "titles": {
+                  "en-US": "Discounts by hand",
+                  "de-DE": "Rabatte von Hand",
+                  "fr-FR": "Remises à la main",
+                  "da-DK": "Rabatter givet i hånden",
+                  "cs-CZ": "Slevy dané ručně",
+                  "ar-EG": "خصومات يدوية",
+                  "zh-CN": "手工折扣",
+                  "zh-TW": "手動折扣"
+                },
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "tickets",
+                    "type": "table"
+                  },
+                  "shape": "record-list",
+                  "select": [
+                    "number",
+                    "own_discount",
+                    "discount_reason",
+                    "discounted_by",
+                    "discounted_at"
+                  ],
+                  "filters": [
+                    {
+                      "column": "discount_kind",
+                      "op": "is_not_null"
+                    }
+                  ],
+                  "orderBy": [
+                    {
+                      "column": "discounted_at",
+                      "dir": "desc"
+                    }
+                  ],
+                  "limit": 12
+                }
+              }
+            },
+            {
+              "i": "tips",
+              "widget": "mini-table",
+              "x": 6,
+              "y": 8,
+              "w": 6,
+              "h": 8,
+              "config": {
+                "title": "Tips after payment",
+                "titles": {
+                  "en-US": "Tips after payment",
+                  "de-DE": "Trinkgelder nach dem Bezahlen",
+                  "fr-FR": "Pourboires après paiement",
+                  "da-DK": "Drikkepenge efter betaling",
+                  "cs-CZ": "Spropitné po zaplacení",
+                  "ar-EG": "بقشيش بعد الدفع",
+                  "zh-CN": "付款后的小费",
+                  "zh-TW": "付款後的小費"
+                },
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "tip_changes",
+                    "type": "table"
+                  },
+                  "shape": "record-list",
+                  "select": [
+                    "at",
+                    "amount",
+                    "written_by"
+                  ],
+                  "lookups": [
+                    "ticket_number:ticket_id.number",
+                    "staff_name:staff_id.name"
+                  ],
+                  "orderBy": [
+                    {
+                      "column": "at",
+                      "dir": "desc"
+                    }
+                  ],
+                  "limit": 12
+                }
+              }
+            },
+            {
+              "i": "hours",
+              "widget": "mini-table",
+              "x": 0,
+              "y": 16,
+              "w": 4,
+              "h": 8,
+              "config": {
+                "title": "Hours entered later",
+                "titles": {
+                  "en-US": "Hours entered later",
+                  "de-DE": "Später eingetragene Zeiten",
+                  "fr-FR": "Heures saisies plus tard",
+                  "da-DK": "Timer indtastet senere",
+                  "cs-CZ": "Později zadané hodiny",
+                  "ar-EG": "ساعات أُدخلت لاحقًا",
+                  "zh-CN": "事后录入的工时",
+                  "zh-TW": "事後輸入的工時"
+                },
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "time_clock",
+                    "type": "table"
+                  },
+                  "shape": "record-list",
+                  "select": [
+                    "clock_in",
+                    "clock_out",
+                    "written_by"
+                  ],
+                  "lookups": [
+                    "staff_name:staff_id.name"
+                  ],
+                  "filters": [
+                    {
+                      "column": "to_check",
+                      "op": "eq",
+                      "value": 1
+                    }
+                  ],
+                  "orderBy": [
+                    {
+                      "column": "clock_in",
+                      "dir": "desc"
+                    }
+                  ],
+                  "limit": 12
+                }
+              }
+            },
+            {
+              "i": "asks",
+              "widget": "mini-table",
+              "x": 4,
+              "y": 16,
+              "w": 4,
+              "h": 8,
+              "config": {
+                "title": "Corrections waiting for you",
+                "titles": {
+                  "en-US": "Corrections waiting for you",
+                  "de-DE": "Korrekturen, die auf Sie warten",
+                  "fr-FR": "Corrections en attente",
+                  "da-DK": "Rettelser, der venter på dig",
+                  "cs-CZ": "Opravy čekající na vás",
+                  "ar-EG": "تصحيحات بانتظارك",
+                  "zh-CN": "等待您处理的更正",
+                  "zh-TW": "等待您處理的更正"
+                },
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "clock_asks",
+                    "type": "table"
+                  },
+                  "shape": "record-list",
+                  "select": [
+                    "wants_in",
+                    "wants_out",
+                    "reason"
+                  ],
+                  "lookups": [
+                    "staff_name:staff_id.name"
+                  ],
+                  "filters": [
+                    {
+                      "column": "state",
+                      "op": "eq",
+                      "value": "asked"
+                    }
+                  ],
+                  "orderBy": [
+                    {
+                      "column": "asked_at",
+                      "dir": "desc"
+                    }
+                  ],
+                  "limit": 12
+                }
+              }
+            },
+            {
+              "i": "rewards",
+              "widget": "mini-table",
+              "x": 8,
+              "y": 16,
+              "w": 4,
+              "h": 8,
+              "config": {
+                "title": "Free rewards without points",
+                "titles": {
+                  "en-US": "Free rewards without points",
+                  "de-DE": "Gratisprämien ohne Punkte",
+                  "fr-FR": "Récompenses offertes sans points",
+                  "da-DK": "Gratis belønninger uden point",
+                  "cs-CZ": "Odměny zdarma bez bodů",
+                  "ar-EG": "مكافآت مجانية بلا نقاط",
+                  "zh-CN": "未扣积分的免费奖励",
+                  "zh-TW": "未扣點數的免費獎勵"
+                },
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "tickets",
+                    "type": "table"
+                  },
+                  "shape": "record-list",
+                  "select": [
+                    "number",
+                    "closed_at",
+                    "rewards_open"
+                  ],
+                  "lookups": [
+                    "staff_name:staff_id.name"
+                  ],
+                  "filters": [
+                    {
+                      "column": "status",
+                      "op": "eq",
+                      "value": "paid"
+                    },
+                    {
+                      "column": "rewards_open",
+                      "op": "gt",
+                      "value": 0
+                    }
+                  ],
+                  "orderBy": [
+                    {
+                      "column": "closed_at",
+                      "dir": "desc"
+                    }
+                  ],
+                  "limit": 12
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
       "ref": "pos-customers",
       "template": "page-crud",
       "title": {
@@ -11778,7 +14587,7 @@
       "nav": {
         "group": "records",
         "icon": "history",
-        "order": 14
+        "order": 17
       },
       "bindings": {
         "rows": "loyalty_ledger"
@@ -11831,7 +14640,7 @@
       "nav": {
         "group": "records",
         "icon": "wallet",
-        "order": 15
+        "order": 18
       },
       "bindings": {
         "rows": "gift_card_ledger"
@@ -11880,7 +14689,7 @@
       "nav": {
         "group": "records",
         "icon": "message-square",
-        "order": 16
+        "order": 19
       },
       "bindings": {
         "rows": "messages"
@@ -11909,13 +14718,11 @@
         "table:@ticket_items:update",
         "table:@ticket_item_modifiers:read",
         "table:@ticket_item_modifiers:create",
-        "table:@ticket_item_modifiers:update",
         "table:@ticket_codes:read",
         "table:@ticket_codes:create",
         "table:@ticket_codes:update",
         "table:@payments:read",
         "table:@payments:create",
-        "table:@payments:update",
         "table:@refunds:read",
         "table:@refunds:create",
         "table:@refunds:update",
@@ -11948,7 +14755,11 @@
         "table:@gift_card_ledger:create",
         "table:@messages:read",
         "table:@messages:create",
-        "app:@:staff"
+        "app:@:staff",
+        "table:@tip_changes:read",
+        "table:@tip_changes:create",
+        "table:@clock_asks:read",
+        "table:@clock_asks:create"
       ],
       "limits": {
         "tickets": {
@@ -11966,6 +14777,7 @@
             "discount_value",
             "discount_reason",
             "discount_reason_id",
+            "discount_staff_id",
             "tip",
             "reservation_id",
             "customer_id",
@@ -11997,6 +14809,7 @@
             "discount_value",
             "discount_reason",
             "discount_reason_id",
+            "discount_staff_id",
             "tip",
             "reservation_id",
             "customer_id",
@@ -12082,18 +14895,6 @@
             "approval_code",
             "payment_last4",
             "refunded_elsewhere"
-          ],
-          "writable": [
-            "ticket_id",
-            "method",
-            "amount",
-            "tip",
-            "tendered",
-            "change",
-            "reference",
-            "paid_at",
-            "staff_id",
-            "card_code"
           ],
           "creatable": [
             "ticket_id",
@@ -12207,8 +15008,6 @@
         },
         "customers": {
           "writable": [
-            "name",
-            "mobile",
             "email"
           ],
           "creatable": [
@@ -12219,6 +15018,9 @@
           ],
           "writableFrom": {
             "waits": [
+              0
+            ],
+            "addressed": [
               0
             ]
           }
@@ -12262,7 +15064,43 @@
             "expected_cash",
             "over_short",
             "closed_by"
+          ],
+          "writableFrom": {
+            "closed": [
+              0
+            ]
+          }
+        },
+        "tip_changes": {
+          "creatable": [
+            "id",
+            "ticket_id",
+            "payment_id",
+            "amount",
+            "staff_id"
           ]
+        },
+        "clock_asks": {
+          "creatable": [
+            "clock_id",
+            "wants_in",
+            "wants_out",
+            "reason"
+          ]
+        },
+        "time_clock": {
+          "creatable": [
+            "staff_id",
+            "clock_in"
+          ],
+          "writable": [
+            "clock_out"
+          ],
+          "writableFrom": {
+            "ended": [
+              0
+            ]
+          }
         }
       },
       "tables": [
@@ -12635,7 +15473,18 @@
         "table:@messages:update",
         "app:@:staff",
         "payments:@:refund",
-        "legal:@:edit"
+        "legal:@:edit",
+        "table:@tip_changes:read",
+        "table:@tip_changes:create",
+        "table:@clock_asks:read",
+        "table:@clock_asks:create",
+        "table:@clock_asks:update",
+        "page:@pos-hours:view",
+        "page:@pos-hours:edit",
+        "page:@pos-hour-asks:view",
+        "page:@pos-hour-asks:edit",
+        "page:@pos-checks:view",
+        "page:@pos-checks:edit"
       ],
       "limits": {
         "tickets": {
@@ -12653,6 +15502,8 @@
             "discount_value",
             "discount_reason",
             "discount_reason_id",
+            "discount_allowed",
+            "discount_staff_id",
             "tip",
             "reservation_id",
             "customer_id",
@@ -12684,6 +15535,8 @@
             "discount_value",
             "discount_reason",
             "discount_reason_id",
+            "discount_allowed",
+            "discount_staff_id",
             "tip",
             "reservation_id",
             "customer_id",
@@ -12707,6 +15560,7 @@
             "name",
             "qty",
             "unit_price",
+            "set_price",
             "seat",
             "notes",
             "sent_at",
@@ -12723,6 +15577,7 @@
             "name",
             "qty",
             "unit_price",
+            "set_price",
             "seat",
             "notes",
             "sent_at",
@@ -12946,6 +15801,27 @@
             "mobile",
             "email",
             "joined_at"
+          ]
+        },
+        "tip_changes": {
+          "creatable": [
+            "id",
+            "ticket_id",
+            "payment_id",
+            "amount",
+            "staff_id",
+            "by_manager"
+          ]
+        },
+        "clock_asks": {
+          "creatable": [
+            "clock_id",
+            "wants_in",
+            "wants_out",
+            "reason"
+          ],
+          "writable": [
+            "state"
           ]
         }
       },
@@ -13243,7 +16119,8 @@
             "tip_presets",
             "receipt_footer",
             "points_in_offers",
-            "points_checked"
+            "points_checked",
+            "discount_max"
           ],
           "creatable": [
             "venue_name",
@@ -13257,7 +16134,8 @@
             "tagline",
             "accent",
             "accent_dark",
-            "look"
+            "look",
+            "discount_max"
           ]
         },
         "tickets": {
@@ -13275,6 +16153,8 @@
             "discount_value",
             "discount_reason",
             "discount_reason_id",
+            "discount_allowed",
+            "discount_staff_id",
             "tip",
             "reservation_id",
             "customer_id",
@@ -13308,6 +16188,8 @@
             "discount_value",
             "discount_reason",
             "discount_reason_id",
+            "discount_allowed",
+            "discount_staff_id",
             "tip",
             "reservation_id",
             "customer_id",
@@ -13841,7 +16723,7 @@
               "columns": {
                 "desc": "name",
                 "qty": "qty",
-                "rate": "unit_price"
+                "rate": "price"
               }
             },
             {
@@ -13872,7 +16754,7 @@
           "column": "total"
         },
         "tip": {
-          "column": "tip"
+          "column": "tip_now"
         },
         "amount": {
           "column": "charged"
