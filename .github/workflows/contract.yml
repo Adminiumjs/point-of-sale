@@ -26,8 +26,8 @@ on:
   workflow_dispatch:
 
 env:
-  # The add-ons as they were out when this version was made; the till asks for Offers 1.0.58 or later.
-  ADD_ONS_REF: v1.0.61
+  # The newest add-ons the update proof can start with: from 1.0.61 on, Invoices no longer installs on FROM_ADMINIUM_REF.
+  ADD_ONS_REF: v1.0.60
   # The add-ons as they were before Offers kept points: a shop that updates the till first still has these.
   OLD_ADD_ONS_REF: v1.0.57
   # The Adminium this release needs (the manifest's floor: the step below holds the two equal), and the one the

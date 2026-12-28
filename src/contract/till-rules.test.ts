@@ -242,7 +242,7 @@ describe.skipIf(why !== null)(`what a till's staff may write${why === null ? '' 
         // One time alone is wrong, somebody is still at work, or nobody clocked them out: each is put right by the same yes.
         const minutes = async (row: unknown) => {
           const { clock_in: from, clock_out: to } = await d.owner.one('time_clock', row);
-          return [from, to].map((at) => (at === null ? null : Math.round((Date.now() - Date.parse(String(at))) / 60_000)));
+          return [from, to].map((at) => (at === null ? null : Math.max(0, Math.round((Date.now() - Date.parse(String(at))) / 60_000))));
         };
         const put = async (row: unknown, times: Record<string, unknown>) => {
           const { id: one } = await d.cashier.insert('clock_asks', { clock_id: row, reason: 'Forgot', ...times });
