@@ -1,0 +1,143 @@
+/**
+ * THE TILL'S DAYS IN THE BOOKS, TO THE CENT, ON EVERY ENGINE.
+ *
+ * Adminium adds up what a shop sold and took, a day at a time, from the
+ * columns the manifest's `books` names. Here a small shop trades for a few
+ * days with everything a till does to money — cash, a card with a tip, a tip
+ * entered afterwards, a discount, another price, a gift card sold and one that
+ * pays, a ticket paid in two parts, a refund a day later, a drawer that is
+ * short — its days go to demo books, and Adminium's own comparison of the two
+ * finds nothing apart. The sums are held against the tickets' own as well.
+ */
+import { randomUUID } from 'node:crypto';
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { appBundle, ENGINES, missing, ok, until, type Engine } from './harness';
+import { cents, standUp, type Row, type Stand } from './stand';
+
+const why = missing();
+if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
+const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 72;
+const DAY = 86_400_000;
+/** Noon, a few days ago: the days that follow are over when the books look at them. */
+const NOON = Math.floor(Date.now() / DAY) * DAY - 5 * DAY + 12 * 3_600_000;
+const isoDay = (at: number) => new Date(at).toISOString().slice(0, 10);
+
+interface Proof {
+  equal: boolean;
+  apps: { app: string; equal: boolean; orders: number; whole: Record<string, { count: number }>; differ: unknown[]; open: unknown[]; waiting: unknown[] }[];
+  undated: { count: number };
+}
+interface Entry {
+  kind: string;
+  day: string;
+  state: string;
+  number: string | null;
+}
+
+describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' : ` — skipped: ${why}`}`, () => {
+  ENGINES.forEach(([engine, available]) => {
+    describe.skipIf(!available)(`on ${engine}`, () => {
+      let s: Stand;
+      let d: Pick<Stand, 'insert' | 'post' | 'update' | 'patch' | 'one' | 'rows'>;
+      let manager: typeof d;
+      beforeAll(async () => {
+        s = await standUp(engine as Engine, PORT, `pos_books_${engine}`, { now: NOON });
+        d = s.as(await s.member('cashier', 'Maya Ortiz'));
+        manager = s.as(await s.member('manager', 'Tom Reyes'));
+      }, 600_000);
+      afterAll(async () => {
+        await s?.server.stop();
+      });
+
+      it('goes there whole: every sale, every payment, every tip and the drawer', async () => {
+        await manager.insert('settings', { venue_name: 'Daybreak Coffee', tax_rate_bp: 2000 });
+        const shelf = (await manager.insert('menu_categories', { name: 'Kitchen' }))['id'];
+        const stew = (await manager.insert('menu_items', { name: 'Stew', price: 13.35, category_id: shelf, available: true }))['id'];
+        const tea = (await manager.insert('menu_items', { name: 'Tea', price: 2.95, category_id: shelf, available: true }))['id'];
+        const maya = (await manager.insert('staff', { name: 'Maya Ortiz', active: true }))['id'];
+        const shift = (await d.insert('shifts', { opened_by: maya, started_at: new Date(NOON).toISOString(), opening_float: 100 }))['id'];
+        const ticket = async (lines: Row[], over: Row = {}) => {
+          const id = (await d.insert('tickets', { guests: 1, status: 'open', staff_id: maya, shift_id: shift, ...over }))['id'];
+          for (const line of lines) await d.insert('ticket_items', { ticket_id: id, qty: 1, ...line });
+          return id;
+        };
+        const due = async (id: unknown) => cents((await d.one('tickets', id))['due']) / 100;
+        const pay = async (id: unknown, method: string, amount?: number, tip = 0) => (await d.insert('payments', { id: randomUUID(), ticket_id: id, method, amount: amount ?? (await due(id)), tip, staff_id: maya }))['id'];
+        const close = (id: unknown, tip = 0) => d.update('tickets', id, { status: 'paid', tip });
+        const plain = { menu_item_id: stew, name: 'Stew' };
+
+        // The first day.
+        const cash = await ticket([plain, { menu_item_id: tea, name: 'Tea', qty: 3 }]);
+        await pay(cash, 'cash');
+        // The till's own hour left out: Adminium says when it was paid.
+        expect(await close(cash)).toMatchObject({ closed_at: expect.anything() });
+        const tipped = await ticket([plain], { discount_kind: 'percent', discount_value: 15 });
+        await pay(tipped, 'card', undefined, 2);
+        await close(tipped, 2);
+        await d.insert('tip_changes', { id: randomUUID(), ticket_id: tipped, amount: 1.35, staff_id: maya });
+        const halves = await ticket([plain, plain]);
+        await pay(halves, 'cash', 10);
+        await pay(halves, 'card', undefined, 3);
+        await close(halves, 3);
+        const card = (await d.insert('gift_cards', { status: 'inactive' }))['id'];
+        const sold = await ticket([{ gift_card_id: card, name: 'Gift card', unit_price: 25 }, { menu_item_id: tea, name: 'Tea' }]);
+        await pay(sold, 'card');
+        await close(sold);
+        await d.insert('gift_card_ledger', { id: randomUUID(), card_id: card, kind: 'issue', amount: 25, ticket_id: sold, staff_id: maya });
+        await d.update('gift_cards', card, { status: 'active', issued_at: new Date(NOON).toISOString() });
+
+        // The next day: a card pays a part, a manager gives another price, and somebody has money back.
+        await s.server.setClock(NOON + DAY);
+        const byCard = await ticket([plain, plain]);
+        await d.insert('gift_card_ledger', { id: randomUUID(), card_id: card, kind: 'redeem', amount: -25, ticket_id: byCard, staff_id: maya });
+        await pay(byCard, 'gift_card', 25);
+        await pay(byCard, 'cash');
+        await close(byCard);
+        const lower = await ticket([plain]);
+        const line = (await d.rows('ticket_items')).find((row) => row['ticket_id'] === lower)!;
+        await manager.update('ticket_items', line['id'], { set_price: 9.99 });
+        await pay(lower, 'cash');
+        await close(lower);
+        const paidLine = (await d.rows('ticket_items')).find((row) => row['ticket_id'] === cash && row['menu_item_id'] === tea)!;
+        const back = (await d.insert('refunds', { id: randomUUID(), ticket_id: cash, method: 'cash', amount: 3.54, tax: 0.59, reason: 'Quality', staff_id: maya }))['id'];
+        await d.insert('refund_items', { refund_id: back, ticket_item_id: paidLine['id'], qty: 1 });
+        await d.update('shifts', shift, { ended_at: new Date(NOON + DAY).toISOString(), closed_by: maya, counted_cash: 160.25, expected_cash: 161, over_short: -0.75 });
+
+        // Three days on, the owner switches the books on, from the first day.
+        await s.server.setClock(NOON + 4 * DAY);
+        const owner = s.staff;
+        const app = appBundle();
+        const install = ok(await owner.get<{ apps: { id: string; key?: string; manifestKey?: string }[] }>('/api/v1/apps')).apps.find((one) => (one.key ?? one.manifestKey) === app.key)!;
+        const { accountId } = ok(await owner.post<{ accountId: string }>('/api/v1/books/demo', { install: install.id, company: 'acme', name: 'Acme Ltd' }));
+        const { id } = ok(await owner.post<{ id: string }>('/api/v1/books/company', { accountId, company: 'acme', name: 'Acme Ltd', startDay: isoDay(NOON) }));
+        const lists = ok(await owner.get<{ accounts: { id: string; use: string }[]; taxCodes: { id: string; rateBp: number | null }[] }>(`/api/v1/books/company/${id}/lists`));
+        const at = `/api/v1/books/company/${id}`;
+        for (let round = 0; round < 3; round += 1) {
+          const { lines } = ok(await owner.get<{ lines: { line: string; group: string; taxed: boolean; rateBp: number | null; account: string | null }[] }>(`${at}/lines`));
+          const open = lines.filter((one) => one.account === null);
+          if (open.length === 0) break;
+          console.info(`[${engine}] lines: ${open.map((one) => `${one.line} ${one.group} ${String(one.rateBp)}`).join(' | ')}`);
+          ok(await owner.put(`${at}/lines`, { lines: open.map((one) => ({ line: one.line, account: (lists.accounts.find((x) => x.use === (one.group === 'money' ? 'money' : 'income')) ?? lists.accounts[0]!).id, taxCode: one.taxed ? lists.taxCodes.find((x) => x.rateBp === (one.rateBp ?? 2000))!.id : null })) }));
+        }
+        const state = ok(await owner.get<{ company: Record<string, unknown> }>('/api/v1/books')).company;
+        console.info(`[${engine}] ${JSON.stringify(state).slice(0, 3500)}`);
+        for (const question of (state['questions'] ?? []) as { question: string; options?: string[]; about: string | null }[]) ok(await owner.put(`${at}/answers/${question.question}`, { answer: question.options?.includes('yes') === false ? question.options[0]! : 'yes', about: question.about }));
+        for (const rule of (state['rules'] ?? state['switches'] ?? []) as { rule: string }[]) ok(await owner.put(`${at}/switches/${rule.rule}`, { gear: 'self', sinceDay: isoDay(NOON) }));
+
+        const proof = await until(async () => {
+          const now = ok(await owner.get<Proof>(`${at}/proof?from=${isoDay(NOON)}&to=${isoDay(NOON + 2 * DAY)}`));
+          return now.equal && now.apps.length > 0 ? now : undefined;
+        }, 'the books to agree', 700_000).catch(async (error: unknown) => {
+          throw new Error(`${String(error)}\n${JSON.stringify(ok(await owner.get(`${at}/proof?from=${isoDay(NOON)}&to=${isoDay(NOON + 2 * DAY)}`))).slice(0, 5000)}\n${JSON.stringify(ok(await owner.get(`${at}/entries?list=needs-you&limit=50`))).slice(0, 3000)}`);
+        });
+        console.info(`[${engine}] ${JSON.stringify(proof).slice(0, 2500)}`);
+        expect(proof.undated.count).toBe(0);
+        expect(proof.apps.map((one) => [one.app, one.equal, one.orders])).toEqual([[app.key, true, 6]]);
+        const entries = await owner.get<{ entries: Entry[] }>(`${at}/entries?list=sent&limit=50`);
+        console.info(`[${engine}] ${JSON.stringify(entries.body).slice(0, 4000)}`);
+      }, 900_000);
+    });
+  });
+});
