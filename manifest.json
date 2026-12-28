@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "key": "pos",
   "name": "Point of Sale",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -117,6 +117,62 @@
               "ar-EG": "اللون",
               "zh-CN": "颜色",
               "zh-TW": "顏色"
+            }
+          },
+          {
+            "ref": "tax_class",
+            "type": "enum",
+            "enum": [
+              "rate_1",
+              "rate_2",
+              "rate_3"
+            ],
+            "nullable": true,
+            "label": {
+              "en-US": "Tax rate",
+              "de-DE": "Steuersatz",
+              "fr-FR": "Taux de taxe",
+              "da-DK": "Momssats",
+              "cs-CZ": "Sazba daně",
+              "ar-EG": "نسبة الضريبة",
+              "zh-CN": "税率",
+              "zh-TW": "稅率"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "rate_1": {
+                    "en-US": "Tax rate 1",
+                    "de-DE": "Steuersatz 1",
+                    "fr-FR": "Taux de taxe 1",
+                    "da-DK": "Momssats 1",
+                    "cs-CZ": "Sazba daně 1",
+                    "ar-EG": "نسبة الضريبة 1",
+                    "zh-CN": "税率 1",
+                    "zh-TW": "稅率 1"
+                  },
+                  "rate_2": {
+                    "en-US": "Tax rate 2",
+                    "de-DE": "Steuersatz 2",
+                    "fr-FR": "Taux de taxe 2",
+                    "da-DK": "Momssats 2",
+                    "cs-CZ": "Sazba daně 2",
+                    "ar-EG": "نسبة الضريبة 2",
+                    "zh-CN": "税率 2",
+                    "zh-TW": "稅率 2"
+                  },
+                  "rate_3": {
+                    "en-US": "Tax rate 3",
+                    "de-DE": "Steuersatz 3",
+                    "fr-FR": "Taux de taxe 3",
+                    "da-DK": "Momssats 3",
+                    "cs-CZ": "Sazba daně 3",
+                    "ar-EG": "نسبة الضريبة 3",
+                    "zh-CN": "税率 3",
+                    "zh-TW": "稅率 3"
+                  }
+                }
+              }
             }
           }
         ],
@@ -338,6 +394,319 @@
               "ar-EG": "الباركود",
               "zh-CN": "条形码",
               "zh-TW": "條碼"
+            }
+          },
+          {
+            "ref": "tax_class",
+            "type": "enum",
+            "enum": [
+              "rate_1",
+              "rate_2",
+              "rate_3"
+            ],
+            "nullable": true,
+            "label": {
+              "en-US": "Tax rate",
+              "de-DE": "Steuersatz",
+              "fr-FR": "Taux de taxe",
+              "da-DK": "Momssats",
+              "cs-CZ": "Sazba daně",
+              "ar-EG": "نسبة الضريبة",
+              "zh-CN": "税率",
+              "zh-TW": "稅率"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "rate_1": {
+                    "en-US": "Tax rate 1",
+                    "de-DE": "Steuersatz 1",
+                    "fr-FR": "Taux de taxe 1",
+                    "da-DK": "Momssats 1",
+                    "cs-CZ": "Sazba daně 1",
+                    "ar-EG": "نسبة الضريبة 1",
+                    "zh-CN": "税率 1",
+                    "zh-TW": "稅率 1"
+                  },
+                  "rate_2": {
+                    "en-US": "Tax rate 2",
+                    "de-DE": "Steuersatz 2",
+                    "fr-FR": "Taux de taxe 2",
+                    "da-DK": "Momssats 2",
+                    "cs-CZ": "Sazba daně 2",
+                    "ar-EG": "نسبة الضريبة 2",
+                    "zh-CN": "税率 2",
+                    "zh-TW": "稅率 2"
+                  },
+                  "rate_3": {
+                    "en-US": "Tax rate 3",
+                    "de-DE": "Steuersatz 3",
+                    "fr-FR": "Taux de taxe 3",
+                    "da-DK": "Momssats 3",
+                    "cs-CZ": "Sazba daně 3",
+                    "ar-EG": "نسبة الضريبة 3",
+                    "zh-CN": "税率 3",
+                    "zh-TW": "稅率 3"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "tax_class_away",
+            "type": "enum",
+            "enum": [
+              "rate_1",
+              "rate_2",
+              "rate_3"
+            ],
+            "nullable": true,
+            "label": {
+              "en-US": "Tax rate for take-away",
+              "de-DE": "Steuersatz außer Haus",
+              "fr-FR": "Taux de taxe à emporter",
+              "da-DK": "Momssats for takeaway",
+              "cs-CZ": "Sazba daně s sebou",
+              "ar-EG": "نسبة الضريبة للطلبات الخارجية",
+              "zh-CN": "外带税率",
+              "zh-TW": "外帶稅率"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "rate_1": {
+                    "en-US": "Tax rate 1",
+                    "de-DE": "Steuersatz 1",
+                    "fr-FR": "Taux de taxe 1",
+                    "da-DK": "Momssats 1",
+                    "cs-CZ": "Sazba daně 1",
+                    "ar-EG": "نسبة الضريبة 1",
+                    "zh-CN": "税率 1",
+                    "zh-TW": "稅率 1"
+                  },
+                  "rate_2": {
+                    "en-US": "Tax rate 2",
+                    "de-DE": "Steuersatz 2",
+                    "fr-FR": "Taux de taxe 2",
+                    "da-DK": "Momssats 2",
+                    "cs-CZ": "Sazba daně 2",
+                    "ar-EG": "نسبة الضريبة 2",
+                    "zh-CN": "税率 2",
+                    "zh-TW": "稅率 2"
+                  },
+                  "rate_3": {
+                    "en-US": "Tax rate 3",
+                    "de-DE": "Steuersatz 3",
+                    "fr-FR": "Taux de taxe 3",
+                    "da-DK": "Momssats 3",
+                    "cs-CZ": "Sazba daně 3",
+                    "ar-EG": "نسبة الضريبة 3",
+                    "zh-CN": "税率 3",
+                    "zh-TW": "稅率 3"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "category_class",
+            "type": "enum",
+            "enum": [
+              "rate_1",
+              "rate_2",
+              "rate_3"
+            ],
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "category_id",
+                "from": "tax_class",
+                "mode": "always",
+                "follow": true,
+                "clearsWithLink": true
+              },
+              "enumLabels": {
+                "labels": {
+                  "rate_1": {
+                    "en-US": "Tax rate 1",
+                    "de-DE": "Steuersatz 1",
+                    "fr-FR": "Taux de taxe 1",
+                    "da-DK": "Momssats 1",
+                    "cs-CZ": "Sazba daně 1",
+                    "ar-EG": "نسبة الضريبة 1",
+                    "zh-CN": "税率 1",
+                    "zh-TW": "稅率 1"
+                  },
+                  "rate_2": {
+                    "en-US": "Tax rate 2",
+                    "de-DE": "Steuersatz 2",
+                    "fr-FR": "Taux de taxe 2",
+                    "da-DK": "Momssats 2",
+                    "cs-CZ": "Sazba daně 2",
+                    "ar-EG": "نسبة الضريبة 2",
+                    "zh-CN": "税率 2",
+                    "zh-TW": "稅率 2"
+                  },
+                  "rate_3": {
+                    "en-US": "Tax rate 3",
+                    "de-DE": "Steuersatz 3",
+                    "fr-FR": "Taux de taxe 3",
+                    "da-DK": "Momssats 3",
+                    "cs-CZ": "Sazba daně 3",
+                    "ar-EG": "نسبة الضريبة 3",
+                    "zh-CN": "税率 3",
+                    "zh-TW": "稅率 3"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "rate_pick",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "tax_class",
+                      "rate_1"
+                    ]
+                  },
+                  1,
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "tax_class",
+                          "rate_2"
+                        ]
+                      },
+                      2,
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "tax_class",
+                              "rate_3"
+                            ]
+                          },
+                          3,
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "category_class",
+                                  "rate_1"
+                                ]
+                              },
+                              1,
+                              {
+                                "if": [
+                                  {
+                                    "eq": [
+                                      "category_class",
+                                      "rate_2"
+                                    ]
+                                  },
+                                  2,
+                                  {
+                                    "if": [
+                                      {
+                                        "eq": [
+                                          "category_class",
+                                          "rate_3"
+                                        ]
+                                      },
+                                      3,
+                                      1
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "rate_pick_away",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "tax_class_away",
+                      "rate_1"
+                    ]
+                  },
+                  1,
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "tax_class_away",
+                          "rate_2"
+                        ]
+                      },
+                      2,
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "tax_class_away",
+                              "rate_3"
+                            ]
+                          },
+                          3,
+                          "rate_pick"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           }
         ],
@@ -2602,6 +2971,103 @@
             }
           },
           {
+            "ref": "tax_rate_2_bp",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax rate 2 (basis points)",
+              "de-DE": "Steuersatz 2 (Basispunkte)",
+              "fr-FR": "Taux de taxe 2 (points de base)",
+              "da-DK": "Momssats 2 (basispoint)",
+              "cs-CZ": "Sazba daně 2 (bazické body)",
+              "ar-EG": "نسبة الضريبة 2 (نقاط أساس)",
+              "zh-CN": "税率 2（基点）",
+              "zh-TW": "稅率 2（基點）"
+            },
+            "rules": {
+              "default": {
+                "from": {
+                  "table": "settings",
+                  "column": "tax_rate_2_bp"
+                }
+              }
+            }
+          },
+          {
+            "ref": "tax_rate_3_bp",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax rate 3 (basis points)",
+              "de-DE": "Steuersatz 3 (Basispunkte)",
+              "fr-FR": "Taux de taxe 3 (points de base)",
+              "da-DK": "Momssats 3 (basispoint)",
+              "cs-CZ": "Sazba daně 3 (bazické body)",
+              "ar-EG": "نسبة الضريبة 3 (نقاط أساس)",
+              "zh-CN": "税率 3（基点）",
+              "zh-TW": "稅率 3（基點）"
+            },
+            "rules": {
+              "default": {
+                "from": {
+                  "table": "settings",
+                  "column": "tax_rate_3_bp"
+                }
+              }
+            }
+          },
+          {
+            "ref": "tax_mode",
+            "type": "enum",
+            "enum": [
+              "added",
+              "included"
+            ],
+            "nullable": true,
+            "label": {
+              "en-US": "Prices and tax",
+              "de-DE": "Preise und Steuer",
+              "fr-FR": "Prix et taxe",
+              "da-DK": "Priser og moms",
+              "cs-CZ": "Ceny a daň",
+              "ar-EG": "الأسعار والضريبة",
+              "zh-CN": "价格与税",
+              "zh-TW": "價格與稅"
+            },
+            "rules": {
+              "default": {
+                "from": {
+                  "table": "settings",
+                  "column": "tax_mode"
+                }
+              },
+              "enumLabels": {
+                "labels": {
+                  "added": {
+                    "en-US": "Tax is added to the price",
+                    "de-DE": "Steuer kommt auf den Preis",
+                    "fr-FR": "La taxe s’ajoute au prix",
+                    "da-DK": "Moms lægges til prisen",
+                    "cs-CZ": "Daň se připočte k ceně",
+                    "ar-EG": "تُضاف الضريبة إلى السعر",
+                    "zh-CN": "税额另加在价格上",
+                    "zh-TW": "稅額另加在價格上"
+                  },
+                  "included": {
+                    "en-US": "Prices contain the tax",
+                    "de-DE": "Preise enthalten die Steuer",
+                    "fr-FR": "Les prix contiennent la taxe",
+                    "da-DK": "Priserne indeholder moms",
+                    "cs-CZ": "Ceny obsahují daň",
+                    "ar-EG": "الأسعار تشمل الضريبة",
+                    "zh-CN": "价格已含税",
+                    "zh-TW": "價格已含稅"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "goods",
             "type": "decimal",
             "scale": "currency",
@@ -2856,6 +3322,345 @@
             }
           },
           {
+            "ref": "net_1",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Net at rate 1",
+              "de-DE": "Netto zu Satz 1",
+              "fr-FR": "Net au taux 1",
+              "da-DK": "Netto til sats 1",
+              "cs-CZ": "Základ v sazbě 1",
+              "ar-EG": "الصافي بالنسبة 1",
+              "zh-CN": "税率 1 的净额",
+              "zh-TW": "稅率 1 的淨額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "tax_mode",
+                      "included"
+                    ]
+                  },
+                  {
+                    "sub": [
+                      "left_1",
+                      "tax_1"
+                    ]
+                  },
+                  "left_1"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "net_2",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Net at rate 2",
+              "de-DE": "Netto zu Satz 2",
+              "fr-FR": "Net au taux 2",
+              "da-DK": "Netto til sats 2",
+              "cs-CZ": "Základ v sazbě 2",
+              "ar-EG": "الصافي بالنسبة 2",
+              "zh-CN": "税率 2 的净额",
+              "zh-TW": "稅率 2 的淨額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "tax_mode",
+                      "included"
+                    ]
+                  },
+                  {
+                    "sub": [
+                      "left_2",
+                      "tax_2"
+                    ]
+                  },
+                  "left_2"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "net_3",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Net at rate 3",
+              "de-DE": "Netto zu Satz 3",
+              "fr-FR": "Net au taux 3",
+              "da-DK": "Netto til sats 3",
+              "cs-CZ": "Základ v sazbě 3",
+              "ar-EG": "الصافي بالنسبة 3",
+              "zh-CN": "税率 3 的净额",
+              "zh-TW": "稅率 3 的淨額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "tax_mode",
+                      "included"
+                    ]
+                  },
+                  {
+                    "sub": [
+                      "left_3",
+                      "tax_3"
+                    ]
+                  },
+                  "left_3"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tax_1",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax at rate 1",
+              "de-DE": "Steuer zu Satz 1",
+              "fr-FR": "Taxe au taux 1",
+              "da-DK": "Moms til sats 1",
+              "cs-CZ": "Daň v sazbě 1",
+              "ar-EG": "الضريبة بالنسبة 1",
+              "zh-CN": "税率 1 的税额",
+              "zh-TW": "稅率 1 的稅額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "tax_mode",
+                      "included"
+                    ]
+                  },
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              "left_1",
+                              {
+                                "coalesce": [
+                                  "tax_rate_bp",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "add": [
+                              10000,
+                              {
+                                "coalesce": [
+                                  "tax_rate_bp",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              "left_1",
+                              {
+                                "coalesce": [
+                                  "tax_rate_bp",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          10000
+                        ]
+                      },
+                      2
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tax_2",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax at rate 2",
+              "de-DE": "Steuer zu Satz 2",
+              "fr-FR": "Taxe au taux 2",
+              "da-DK": "Moms til sats 2",
+              "cs-CZ": "Daň v sazbě 2",
+              "ar-EG": "الضريبة بالنسبة 2",
+              "zh-CN": "税率 2 的税额",
+              "zh-TW": "稅率 2 的稅額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "tax_mode",
+                      "included"
+                    ]
+                  },
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              "left_2",
+                              {
+                                "coalesce": [
+                                  "tax_rate_2_bp",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "add": [
+                              10000,
+                              {
+                                "coalesce": [
+                                  "tax_rate_2_bp",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              "left_2",
+                              {
+                                "coalesce": [
+                                  "tax_rate_2_bp",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          10000
+                        ]
+                      },
+                      2
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tax_3",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax at rate 3",
+              "de-DE": "Steuer zu Satz 3",
+              "fr-FR": "Taxe au taux 3",
+              "da-DK": "Moms til sats 3",
+              "cs-CZ": "Daň v sazbě 3",
+              "ar-EG": "الضريبة بالنسبة 3",
+              "zh-CN": "税率 3 的税额",
+              "zh-TW": "稅率 3 的稅額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "tax_mode",
+                      "included"
+                    ]
+                  },
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              "left_3",
+                              {
+                                "coalesce": [
+                                  "tax_rate_3_bp",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "add": [
+                              10000,
+                              {
+                                "coalesce": [
+                                  "tax_rate_3_bp",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              "left_3",
+                              {
+                                "coalesce": [
+                                  "tax_rate_3_bp",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          10000
+                        ]
+                      },
+                      2
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
             "ref": "tax",
             "type": "money",
             "default": 0,
@@ -2873,19 +3678,29 @@
               "formula": {
                 "round": [
                   {
-                    "div": [
+                    "add": [
                       {
-                        "mul": [
-                          "net",
+                        "add": [
                           {
                             "coalesce": [
-                              "tax_rate_bp",
+                              "tax_1",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "tax_2",
                               0
                             ]
                           }
                         ]
                       },
-                      10000
+                      {
+                        "coalesce": [
+                          "tax_3",
+                          0
+                        ]
+                      }
                     ]
                   },
                   2
@@ -2977,9 +3792,20 @@
                         ]
                       },
                       {
-                        "coalesce": [
-                          "tax",
-                          0
+                        "if": [
+                          {
+                            "eq": [
+                              "tax_mode",
+                              "included"
+                            ]
+                          },
+                          0,
+                          {
+                            "coalesce": [
+                              "tax",
+                              0
+                            ]
+                          }
                         ]
                       }
                     ]
@@ -4170,15 +4996,727 @@
               "formula": {
                 "div": [
                   {
-                    "coalesce": [
-                      "tax_rate_bp",
-                      0
+                    "if": [
+                      {
+                        "eq": [
+                          "rate_only",
+                          2
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "tax_rate_2_bp",
+                          0
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "rate_only",
+                              3
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "tax_rate_3_bp",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "tax_rate_bp",
+                              0
+                            ]
+                          }
+                        ]
+                      }
                     ]
                   },
                   100
                 ]
               }
             }
+          },
+          {
+            "ref": "goods_2",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "goods_amount",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 2
+                }
+              }
+            }
+          },
+          {
+            "ref": "goods_3",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "goods_amount",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 3
+                }
+              }
+            }
+          },
+          {
+            "ref": "goods_1",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "goods",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "goods_2",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "goods_3",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "off_2",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "discount",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 2
+                }
+              }
+            }
+          },
+          {
+            "ref": "off_3",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "discount",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 3
+                }
+              }
+            }
+          },
+          {
+            "ref": "own_off_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              "own_discount",
+                              {
+                                "coalesce": [
+                                  "goods_2",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          "goods"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "own_off_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "sub": [
+                      {
+                        "round": [
+                          {
+                            "div": [
+                              {
+                                "mul": [
+                                  "own_discount",
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "goods_2",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "goods_3",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              "goods"
+                            ]
+                          },
+                          2
+                        ]
+                      },
+                      "own_off_2"
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "left_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "max": [
+                  0,
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "goods_2",
+                          0
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "isNull": "discount"
+                          },
+                          {
+                            "coalesce": [
+                              "own_off_2",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "off_2",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "left_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "max": [
+                  0,
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "goods_3",
+                          0
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "isNull": "discount"
+                          },
+                          {
+                            "coalesce": [
+                              "own_off_3",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "off_3",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "left_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "net",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "left_2",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "left_3",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "rate_only",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "gt": [
+                      "left_2",
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "or": [
+                          {
+                            "gt": [
+                              "left_1",
+                              0
+                            ]
+                          },
+                          {
+                            "gt": [
+                              "left_3",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0,
+                      2
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "gt": [
+                          "left_3",
+                          0
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "gt": [
+                              "left_1",
+                              0
+                            ]
+                          },
+                          0,
+                          3
+                        ]
+                      },
+                      1
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "books_net",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "rate_only",
+                      0
+                    ]
+                  },
+                  0,
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "net",
+                          0
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "tax_mode",
+                              "included"
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "tax",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "books_tax",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "rate_only",
+                      0
+                    ]
+                  },
+                  0,
+                  {
+                    "coalesce": [
+                      "tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "goods_back_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "back_goods",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 1
+                }
+              }
+            },
+            "default": 0
+          },
+          {
+            "ref": "goods_back_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "back_goods",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 2
+                }
+              }
+            },
+            "default": 0
+          },
+          {
+            "ref": "goods_back_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "back_goods",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 3
+                }
+              }
+            },
+            "default": 0
+          },
+          {
+            "ref": "amount_back",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refunds",
+                "via": "ticket_id",
+                "sum": "amount"
+              }
+            },
+            "default": 0
           }
         ],
         "label": {
@@ -5139,6 +6677,369 @@
                   },
                   0,
                   1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "takeaway",
+            "type": "bool",
+            "nullable": true,
+            "label": {
+              "en-US": "Take-away",
+              "de-DE": "Außer Haus",
+              "fr-FR": "À emporter",
+              "da-DK": "Takeaway",
+              "cs-CZ": "S sebou",
+              "ar-EG": "طلب خارجي",
+              "zh-CN": "外带",
+              "zh-TW": "外帶"
+            }
+          },
+          {
+            "ref": "m_rate",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "menu_item_id",
+                "from": "rate_pick",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "m_rate_away",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "menu_item_id",
+                "from": "rate_pick_away",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_rate_1",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "tax_rate_bp",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_rate_2",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "tax_rate_2_bp",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_rate_3",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "tax_rate_3_bp",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "rate_asked",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "takeaway",
+                      true
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "m_rate_away",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "m_rate",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "rate_no",
+            "type": "int",
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "load_ref"
+                  },
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "eq": [
+                              "rate_asked",
+                              2
+                            ]
+                          },
+                          {
+                            "gte": [
+                              "t_rate_2",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      2,
+                      {
+                        "if": [
+                          {
+                            "and": [
+                              {
+                                "eq": [
+                                  "rate_asked",
+                                  3
+                                ]
+                              },
+                              {
+                                "gte": [
+                                  "t_rate_3",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          3,
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  0
+                ]
+              }
+            },
+            "default": 1
+          },
+          {
+            "ref": "tax_rate",
+            "type": "decimal",
+            "scale": 3,
+            "nullable": true,
+            "label": {
+              "en-US": "Tax rate (percent)",
+              "de-DE": "Steuersatz (Prozent)",
+              "fr-FR": "Taux de taxe (pour cent)",
+              "da-DK": "Momssats (procent)",
+              "cs-CZ": "Sazba daně (procent)",
+              "ar-EG": "نسبة الضريبة (بالمئة)",
+              "zh-CN": "税率（百分比）",
+              "zh-TW": "稅率（百分比）"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "rate_no",
+                      0
+                    ]
+                  },
+                  {
+                    "div": [
+                      1,
+                      0
+                    ]
+                  },
+                  {
+                    "div": [
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "rate_no",
+                              2
+                            ]
+                          },
+                          "t_rate_2",
+                          {
+                            "if": [
+                              {
+                                "eq": [
+                                  "rate_no",
+                                  3
+                                ]
+                              },
+                              "t_rate_3",
+                              {
+                                "coalesce": [
+                                  "t_rate_1",
+                                  0
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      100
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "back_qty",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refund_items",
+                "via": "ticket_item_id",
+                "sum": "qty"
+              }
+            }
+          },
+          {
+            "ref": "back_goods",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "mul": [
+                  {
+                    "coalesce": [
+                      "price",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "back_qty",
+                      0
+                    ]
+                  }
                 ]
               }
             }
@@ -6235,19 +8136,9 @@
                     "isNull": "t_goods"
                   },
                   {
-                    "add": [
-                      {
-                        "coalesce": [
-                          "own_sub",
-                          0
-                        ]
-                      },
-                      {
-                        "coalesce": [
-                          "own_tax",
-                          0
-                        ]
-                      }
+                    "coalesce": [
+                      "own_total",
+                      0
                     ]
                   },
                   {
@@ -6271,38 +8162,18 @@
                         ]
                       },
                       {
-                        "add": [
-                          {
-                            "coalesce": [
-                              "own_sub",
-                              0
-                            ]
-                          },
-                          {
-                            "coalesce": [
-                              "own_tax",
-                              0
-                            ]
-                          }
+                        "coalesce": [
+                          "own_total",
+                          0
                         ]
                       },
                       {
                         "coalesce": [
                           "repriced",
                           {
-                            "add": [
-                              {
-                                "coalesce": [
-                                  "own_sub",
-                                  0
-                                ]
-                              },
-                              {
-                                "coalesce": [
-                                  "own_tax",
-                                  0
-                                ]
-                              }
+                            "coalesce": [
+                              "own_total",
+                              0
                             ]
                           }
                         ]
@@ -6329,48 +8200,626 @@
             },
             "rules": {
               "formula": {
-                "if": [
+                "add": [
                   {
-                    "isNull": "t_goods"
+                    "add": [
+                      {
+                        "coalesce": [
+                          "tax_1",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "tax_2",
+                          0
+                        ]
+                      }
+                    ]
                   },
                   {
                     "coalesce": [
-                      "own_tax",
+                      "tax_3",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "net_1",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Net at rate 1",
+              "de-DE": "Netto zu Satz 1",
+              "fr-FR": "Net au taux 1",
+              "da-DK": "Netto til sats 1",
+              "cs-CZ": "Základ v sazbě 1",
+              "ar-EG": "الصافي بالنسبة 1",
+              "zh-CN": "税率 1 的净额",
+              "zh-TW": "稅率 1 的淨額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "t_only",
+                          0
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "is_split",
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "sub": [
+                      {
+                        "sub": [
+                          "is_1",
+                          "was_1"
+                        ]
+                      },
+                      "tax_1"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "or": [
+                          {
+                            "eq": [
+                              "t_only",
+                              1
+                            ]
+                          },
+                          {
+                            "isNull": "t_only"
+                          }
+                        ]
+                      },
+                      {
+                        "sub": [
+                          "amount",
+                          "one_tax"
+                        ]
+                      },
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "net_2",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Net at rate 2",
+              "de-DE": "Netto zu Satz 2",
+              "fr-FR": "Net au taux 2",
+              "da-DK": "Netto til sats 2",
+              "cs-CZ": "Základ v sazbě 2",
+              "ar-EG": "الصافي بالنسبة 2",
+              "zh-CN": "税率 2 的净额",
+              "zh-TW": "稅率 2 的淨額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "t_only",
+                          0
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "is_split",
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "sub": [
+                      {
+                        "sub": [
+                          "is_2",
+                          "was_2"
+                        ]
+                      },
+                      "tax_2"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "t_only",
+                          2
+                        ]
+                      },
+                      {
+                        "sub": [
+                          "amount",
+                          "one_tax"
+                        ]
+                      },
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "net_3",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Net at rate 3",
+              "de-DE": "Netto zu Satz 3",
+              "fr-FR": "Net au taux 3",
+              "da-DK": "Netto til sats 3",
+              "cs-CZ": "Základ v sazbě 3",
+              "ar-EG": "الصافي بالنسبة 3",
+              "zh-CN": "税率 3 的净额",
+              "zh-TW": "稅率 3 的淨額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "t_only",
+                          0
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "is_split",
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "sub": [
+                      {
+                        "sub": [
+                          "is_3",
+                          "was_3"
+                        ]
+                      },
+                      "tax_3"
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "t_only",
+                          3
+                        ]
+                      },
+                      {
+                        "sub": [
+                          "amount",
+                          "one_tax"
+                        ]
+                      },
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tax_1",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax at rate 1",
+              "de-DE": "Steuer zu Satz 1",
+              "fr-FR": "Taxe au taux 1",
+              "da-DK": "Moms til sats 1",
+              "cs-CZ": "Daň v sazbě 1",
+              "ar-EG": "الضريبة بالنسبة 1",
+              "zh-CN": "税率 1 的税额",
+              "zh-TW": "稅率 1 的稅額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "t_only",
+                          0
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "is_split",
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      {
+                        "sub": [
+                          {
+                            "round": [
+                              {
+                                "div": [
+                                  {
+                                    "mul": [
+                                      "is_1",
+                                      {
+                                        "coalesce": [
+                                          "t_tax_1",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "t_net_1",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "t_tax_1",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          },
+                          {
+                            "round": [
+                              {
+                                "div": [
+                                  {
+                                    "mul": [
+                                      "was_1",
+                                      {
+                                        "coalesce": [
+                                          "t_tax_1",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "t_net_1",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "t_tax_1",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          }
+                        ]
+                      },
                       0
                     ]
                   },
                   {
                     "if": [
                       {
-                        "and": [
+                        "or": [
                           {
-                            "isNull": "t_discount"
+                            "eq": [
+                              "t_only",
+                              1
+                            ]
                           },
                           {
-                            "gt": [
-                              {
-                                "coalesce": [
-                                  "t_own",
-                                  0
-                                ]
-                              },
-                              0
-                            ]
+                            "isNull": "t_only"
                           }
                         ]
                       },
+                      "one_tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tax_2",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax at rate 2",
+              "de-DE": "Steuer zu Satz 2",
+              "fr-FR": "Taxe au taux 2",
+              "da-DK": "Moms til sats 2",
+              "cs-CZ": "Daň v sazbě 2",
+              "ar-EG": "الضريبة بالنسبة 2",
+              "zh-CN": "税率 2 的税额",
+              "zh-TW": "稅率 2 的稅額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
                       {
-                        "coalesce": [
-                          "own_tax",
+                        "eq": [
+                          "t_only",
                           0
                         ]
                       },
                       {
-                        "coalesce": [
-                          "repriced_tax",
-                          "own_tax"
+                        "eq": [
+                          "is_split",
+                          1
                         ]
                       }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      {
+                        "sub": [
+                          {
+                            "round": [
+                              {
+                                "div": [
+                                  {
+                                    "mul": [
+                                      "is_2",
+                                      {
+                                        "coalesce": [
+                                          "t_tax_2",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "t_net_2",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "t_tax_2",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          },
+                          {
+                            "round": [
+                              {
+                                "div": [
+                                  {
+                                    "mul": [
+                                      "was_2",
+                                      {
+                                        "coalesce": [
+                                          "t_tax_2",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "t_net_2",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "t_tax_2",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "t_only",
+                          2
+                        ]
+                      },
+                      "one_tax",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "tax_3",
+            "type": "money",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax at rate 3",
+              "de-DE": "Steuer zu Satz 3",
+              "fr-FR": "Taxe au taux 3",
+              "da-DK": "Moms til sats 3",
+              "cs-CZ": "Daň v sazbě 3",
+              "ar-EG": "الضريبة بالنسبة 3",
+              "zh-CN": "税率 3 的税额",
+              "zh-TW": "稅率 3 的稅額"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "t_only",
+                          0
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "is_split",
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      {
+                        "sub": [
+                          {
+                            "round": [
+                              {
+                                "div": [
+                                  {
+                                    "mul": [
+                                      "is_3",
+                                      {
+                                        "coalesce": [
+                                          "t_tax_3",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "t_net_3",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "t_tax_3",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          },
+                          {
+                            "round": [
+                              {
+                                "div": [
+                                  {
+                                    "mul": [
+                                      "was_3",
+                                      {
+                                        "coalesce": [
+                                          "t_tax_3",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "t_net_3",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "t_tax_3",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              2
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "t_only",
+                          3
+                        ]
+                      },
+                      "one_tax",
+                      0
                     ]
                   }
                 ]
@@ -6610,17 +9059,120 @@
             "nullable": true,
             "rules": {
               "formula": {
-                "coalesce": [
+                "if": [
                   {
-                    "round": [
+                    "or": [
                       {
-                        "div": [
+                        "isNull": "split_at"
+                      },
+                      {
+                        "isNull": "t_goods"
+                      }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      {
+                        "round": [
                           {
-                            "mul": [
+                            "div": [
+                              {
+                                "mul": [
+                                  {
+                                    "coalesce": [
+                                      "gross",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_net",
+                                      {
+                                        "sub": [
+                                          {
+                                            "coalesce": [
+                                              "t_total",
+                                              0
+                                            ]
+                                          },
+                                          {
+                                            "coalesce": [
+                                              "t_tax",
+                                              0
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
                               {
                                 "coalesce": [
-                                  "gross",
-                                  0
+                                  "t_goods",
+                                  "t_subtotal"
+                                ]
+                              }
+                            ]
+                          },
+                          2
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "sub": [
+                      "sub_after",
+                      "sub_before"
+                    ]
+                  }
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Goods given back",
+              "de-DE": "Erstattete Waren",
+              "fr-FR": "Articles remboursés",
+              "da-DK": "Refunderede varer",
+              "cs-CZ": "Vrácené zboží po slevě",
+              "ar-EG": "قيمة البضائع المستردة",
+              "zh-CN": "退还的商品金额",
+              "zh-TW": "退還的商品金額"
+            }
+          },
+          {
+            "ref": "own_tax",
+            "type": "money",
+            "nullable": true,
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "or": [
+                      {
+                        "isNull": "split_at"
+                      },
+                      {
+                        "isNull": "t_goods"
+                      }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      {
+                        "round": [
+                          {
+                            "div": [
+                              {
+                                "mul": [
+                                  "own_sub",
+                                  {
+                                    "coalesce": [
+                                      "t_tax",
+                                      0
+                                    ]
+                                  }
                                 ]
                               },
                               {
@@ -6646,81 +9198,63 @@
                               }
                             ]
                           },
-                          {
-                            "coalesce": [
-                              "t_goods",
-                              "t_subtotal"
-                            ]
-                          }
+                          2
                         ]
                       },
-                      2
+                      0
                     ]
                   },
-                  0
-                ]
-              }
-            },
-            "label": {
-              "en-US": "Goods given back",
-              "de-DE": "Erstattete Waren",
-              "fr-FR": "Articles remboursés",
-              "da-DK": "Refunderede varer",
-              "cs-CZ": "Vrácené zboží po slevě",
-              "ar-EG": "قيمة البضائع المستردة",
-              "zh-CN": "退还的商品金额",
-              "zh-TW": "退還的商品金額"
-            }
-          },
-          {
-            "ref": "own_tax",
-            "type": "money",
-            "nullable": true,
-            "rules": {
-              "formula": {
-                "coalesce": [
                   {
-                    "round": [
+                    "coalesce": [
                       {
-                        "div": [
+                        "sub": [
                           {
-                            "mul": [
-                              "own_sub",
+                            "round": [
                               {
-                                "coalesce": [
-                                  "t_tax",
-                                  0
+                                "div": [
+                                  {
+                                    "mul": [
+                                      "sub_after",
+                                      {
+                                        "coalesce": [
+                                          "t_tax",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "t_net"
                                 ]
-                              }
+                              },
+                              2
                             ]
                           },
                           {
-                            "coalesce": [
-                              "t_net",
+                            "round": [
                               {
-                                "sub": [
+                                "div": [
                                   {
-                                    "coalesce": [
-                                      "t_total",
-                                      0
+                                    "mul": [
+                                      "sub_before",
+                                      {
+                                        "coalesce": [
+                                          "t_tax",
+                                          0
+                                        ]
+                                      }
                                     ]
                                   },
-                                  {
-                                    "coalesce": [
-                                      "t_tax",
-                                      0
-                                    ]
-                                  }
+                                  "t_net"
                                 ]
-                              }
+                              },
+                              2
                             ]
                           }
                         ]
                       },
-                      2
+                      0
                     ]
-                  },
-                  0
+                  }
                 ]
               }
             },
@@ -6992,6 +9526,2012 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "split_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": "create",
+                "strict": true
+              }
+            }
+          },
+          {
+            "ref": "is_split",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "split_at"
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          },
+          {
+            "ref": "t_mode",
+            "type": "enum",
+            "enum": [
+              "added",
+              "included"
+            ],
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "tax_mode",
+                "mode": "always"
+              },
+              "enumLabels": {
+                "labels": {
+                  "added": {
+                    "en-US": "Tax is added to the price",
+                    "de-DE": "Steuer kommt auf den Preis",
+                    "fr-FR": "La taxe s’ajoute au prix",
+                    "da-DK": "Moms lægges til prisen",
+                    "cs-CZ": "Daň se připočte k ceně",
+                    "ar-EG": "تُضاف الضريبة إلى السعر",
+                    "zh-CN": "税额另加在价格上",
+                    "zh-TW": "稅額另加在價格上"
+                  },
+                  "included": {
+                    "en-US": "Prices contain the tax",
+                    "de-DE": "Preise enthalten die Steuer",
+                    "fr-FR": "Les prix contiennent la taxe",
+                    "da-DK": "Priserne indeholder moms",
+                    "cs-CZ": "Ceny obsahují daň",
+                    "ar-EG": "الأسعار تشمل الضريبة",
+                    "zh-CN": "价格已含税",
+                    "zh-TW": "價格已含稅"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "ref": "t_only",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "rate_only",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_goods_1",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "goods_1",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_goods_2",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "goods_2",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_goods_3",
+            "type": "decimal",
+            "scale": "currency",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "goods_3",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_net_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "net_1",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_net_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "net_2",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_net_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "net_3",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_tax_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "tax_1",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_tax_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "tax_2",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_tax_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "tax_3",
+                "mode": "always"
+              }
+            }
+          },
+          {
+            "ref": "t_back_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "goods_back_1",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "t_back_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "goods_back_2",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "t_back_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "goods_back_3",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "t_amount_back",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "amount_back",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "gross_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refund_items",
+                "via": "refund_id",
+                "sum": "line_unit",
+                "times": "qty",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 1
+                }
+              }
+            }
+          },
+          {
+            "ref": "gross_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refund_items",
+                "via": "refund_id",
+                "sum": "line_unit",
+                "times": "qty",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 2
+                }
+              }
+            }
+          },
+          {
+            "ref": "gross_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refund_items",
+                "via": "refund_id",
+                "sum": "line_unit",
+                "times": "qty",
+                "where": {
+                  "column": "rate_no",
+                  "eq": 3
+                }
+              }
+            }
+          },
+          {
+            "ref": "goods_before",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "add": [
+                  {
+                    "add": [
+                      {
+                        "coalesce": [
+                          "t_back_1",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "t_back_2",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "t_back_3",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "sub_before",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              {
+                                "coalesce": [
+                                  "t_net",
+                                  0
+                                ]
+                              },
+                              {
+                                "min": [
+                                  "goods_before",
+                                  "t_goods"
+                                ]
+                              }
+                            ]
+                          },
+                          "t_goods"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "sub_after",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              {
+                                "coalesce": [
+                                  "t_net",
+                                  0
+                                ]
+                              },
+                              {
+                                "min": [
+                                  {
+                                    "add": [
+                                      "goods_before",
+                                      {
+                                        "coalesce": [
+                                          "gross",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "t_goods"
+                                ]
+                              }
+                            ]
+                          },
+                          "t_goods"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "own_total",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "and": [
+                      {
+                        "eq": [
+                          "t_only",
+                          0
+                        ]
+                      },
+                      {
+                        "eq": [
+                          "is_split",
+                          1
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "sub": [
+                      {
+                        "add": [
+                          {
+                            "add": [
+                              "is_own_1",
+                              "is_own_2"
+                            ]
+                          },
+                          "is_own_3"
+                        ]
+                      },
+                      {
+                        "add": [
+                          {
+                            "add": [
+                              "was_own_1",
+                              "was_own_2"
+                            ]
+                          },
+                          "was_own_3"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "add": [
+                      {
+                        "coalesce": [
+                          "own_sub",
+                          0
+                        ]
+                      },
+                      {
+                        "if": [
+                          {
+                            "eq": [
+                              "t_mode",
+                              "included"
+                            ]
+                          },
+                          0,
+                          {
+                            "coalesce": [
+                              "own_tax",
+                              0
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "one_tax",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "t_goods"
+                  },
+                  {
+                    "coalesce": [
+                      "own_tax",
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "and": [
+                          {
+                            "isNull": "t_discount"
+                          },
+                          {
+                            "gt": [
+                              {
+                                "coalesce": [
+                                  "t_own",
+                                  0
+                                ]
+                              },
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "own_tax",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "repriced_tax",
+                          "own_tax"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "was_own_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_1",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_1",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "min": [
+                                  {
+                                    "coalesce": [
+                                      "t_back_1",
+                                      0
+                                    ]
+                                  },
+                                  "t_goods_1"
+                                ]
+                              }
+                            ]
+                          },
+                          "t_goods_1"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "was_own_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_2",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_2",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "min": [
+                                  {
+                                    "coalesce": [
+                                      "t_back_2",
+                                      0
+                                    ]
+                                  },
+                                  "t_goods_2"
+                                ]
+                              }
+                            ]
+                          },
+                          "t_goods_2"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "was_own_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_3",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_3",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "min": [
+                                  {
+                                    "coalesce": [
+                                      "t_back_3",
+                                      0
+                                    ]
+                                  },
+                                  "t_goods_3"
+                                ]
+                              }
+                            ]
+                          },
+                          "t_goods_3"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "was_p1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "min": [
+                  {
+                    "if": [
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "t_back_1",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "add": [
+                          {
+                            "coalesce": [
+                              "t_net_1",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "t_tax_1",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "sub": [
+                              {
+                                "coalesce": [
+                                  "t_amount_back",
+                                  0
+                                ]
+                              },
+                              "was_own_2"
+                            ]
+                          },
+                          "was_own_3"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "was_p2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "min": [
+                  {
+                    "if": [
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "t_back_2",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "add": [
+                          {
+                            "coalesce": [
+                              "t_net_2",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "t_tax_2",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "sub": [
+                              {
+                                "coalesce": [
+                                  "t_amount_back",
+                                  0
+                                ]
+                              },
+                              "was_p1"
+                            ]
+                          },
+                          "was_own_3"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "was_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "min": [
+                  {
+                    "add": [
+                      {
+                        "coalesce": [
+                          "t_net_1",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "t_tax_1",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "add": [
+                      "was_p1",
+                      {
+                        "max": [
+                          0,
+                          {
+                            "sub": [
+                              {
+                                "sub": [
+                                  {
+                                    "sub": [
+                                      {
+                                        "coalesce": [
+                                          "t_amount_back",
+                                          0
+                                        ]
+                                      },
+                                      "was_p1"
+                                    ]
+                                  },
+                                  "was_p2"
+                                ]
+                              },
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_3",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_3",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "was_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "min": [
+                  {
+                    "add": [
+                      {
+                        "coalesce": [
+                          "t_net_2",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "t_tax_2",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "add": [
+                      "was_p2",
+                      {
+                        "max": [
+                          0,
+                          {
+                            "sub": [
+                              {
+                                "sub": [
+                                  {
+                                    "sub": [
+                                      {
+                                        "coalesce": [
+                                          "t_amount_back",
+                                          0
+                                        ]
+                                      },
+                                      "was_1"
+                                    ]
+                                  },
+                                  "was_p2"
+                                ]
+                              },
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_3",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_3",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "was_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "sub": [
+                      {
+                        "coalesce": [
+                          "t_amount_back",
+                          0
+                        ]
+                      },
+                      "was_1"
+                    ]
+                  },
+                  "was_2"
+                ]
+              }
+            }
+          },
+          {
+            "ref": "is_own_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_1",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_1",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "min": [
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "t_back_1",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "gross_1",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "t_goods_1"
+                                ]
+                              }
+                            ]
+                          },
+                          "t_goods_1"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "is_own_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_2",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_2",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "min": [
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "t_back_2",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "gross_2",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "t_goods_2"
+                                ]
+                              }
+                            ]
+                          },
+                          "t_goods_2"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "is_own_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "coalesce": [
+                  {
+                    "round": [
+                      {
+                        "div": [
+                          {
+                            "mul": [
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_3",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_3",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "min": [
+                                  {
+                                    "add": [
+                                      {
+                                        "coalesce": [
+                                          "t_back_3",
+                                          0
+                                        ]
+                                      },
+                                      {
+                                        "coalesce": [
+                                          "gross_3",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "t_goods_3"
+                                ]
+                              }
+                            ]
+                          },
+                          "t_goods_3"
+                        ]
+                      },
+                      2
+                    ]
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "is_p1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "min": [
+                  {
+                    "if": [
+                      {
+                        "gt": [
+                          {
+                            "add": [
+                              {
+                                "coalesce": [
+                                  "t_back_1",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "gross_1",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "add": [
+                          {
+                            "coalesce": [
+                              "t_net_1",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "t_tax_1",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "sub": [
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_amount_back",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "amount",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              "is_own_2"
+                            ]
+                          },
+                          "is_own_3"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "is_p2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "min": [
+                  {
+                    "if": [
+                      {
+                        "gt": [
+                          {
+                            "add": [
+                              {
+                                "coalesce": [
+                                  "t_back_2",
+                                  0
+                                ]
+                              },
+                              {
+                                "coalesce": [
+                                  "gross_2",
+                                  0
+                                ]
+                              }
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "add": [
+                          {
+                            "coalesce": [
+                              "t_net_2",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "t_tax_2",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      0
+                    ]
+                  },
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "sub": [
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_amount_back",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "amount",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              },
+                              "is_p1"
+                            ]
+                          },
+                          "is_own_3"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "is_1",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "min": [
+                  {
+                    "add": [
+                      {
+                        "coalesce": [
+                          "t_net_1",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "t_tax_1",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "add": [
+                      "is_p1",
+                      {
+                        "max": [
+                          0,
+                          {
+                            "sub": [
+                              {
+                                "sub": [
+                                  {
+                                    "sub": [
+                                      {
+                                        "add": [
+                                          {
+                                            "coalesce": [
+                                              "t_amount_back",
+                                              0
+                                            ]
+                                          },
+                                          {
+                                            "coalesce": [
+                                              "amount",
+                                              0
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "is_p1"
+                                    ]
+                                  },
+                                  "is_p2"
+                                ]
+                              },
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_3",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_3",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "is_2",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "min": [
+                  {
+                    "add": [
+                      {
+                        "coalesce": [
+                          "t_net_2",
+                          0
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "t_tax_2",
+                          0
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "add": [
+                      "is_p2",
+                      {
+                        "max": [
+                          0,
+                          {
+                            "sub": [
+                              {
+                                "sub": [
+                                  {
+                                    "sub": [
+                                      {
+                                        "add": [
+                                          {
+                                            "coalesce": [
+                                              "t_amount_back",
+                                              0
+                                            ]
+                                          },
+                                          {
+                                            "coalesce": [
+                                              "amount",
+                                              0
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "is_1"
+                                    ]
+                                  },
+                                  "is_p2"
+                                ]
+                              },
+                              {
+                                "add": [
+                                  {
+                                    "coalesce": [
+                                      "t_net_3",
+                                      0
+                                    ]
+                                  },
+                                  {
+                                    "coalesce": [
+                                      "t_tax_3",
+                                      0
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "is_3",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "sub": [
+                      {
+                        "add": [
+                          {
+                            "coalesce": [
+                              "t_amount_back",
+                              0
+                            ]
+                          },
+                          {
+                            "coalesce": [
+                              "amount",
+                              0
+                            ]
+                          }
+                        ]
+                      },
+                      "is_1"
+                    ]
+                  },
+                  "is_2"
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -7253,6 +11793,29 @@
               "zh-CN": "未退回",
               "zh-TW": "未退回"
             }
+          },
+          {
+            "ref": "rate_no",
+            "type": "int",
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_item_id",
+                "from": "rate_no",
+                "mode": "always"
+              }
+            },
+            "default": 1
           }
         ],
         "label": {
@@ -12120,6 +16683,93 @@
             }
           },
           {
+            "ref": "tax_rate_2_bp",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax rate 2 (basis points)",
+              "de-DE": "Steuersatz 2 (Basispunkte)",
+              "fr-FR": "Taux de taxe 2 (points de base)",
+              "da-DK": "Momssats 2 (basispoint)",
+              "cs-CZ": "Sazba daně 2 (bazické body)",
+              "ar-EG": "نسبة الضريبة 2 (نقاط أساس)",
+              "zh-CN": "税率 2（基点）",
+              "zh-TW": "稅率 2（基點）"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 10000
+              }
+            }
+          },
+          {
+            "ref": "tax_rate_3_bp",
+            "type": "int",
+            "nullable": true,
+            "label": {
+              "en-US": "Tax rate 3 (basis points)",
+              "de-DE": "Steuersatz 3 (Basispunkte)",
+              "fr-FR": "Taux de taxe 3 (points de base)",
+              "da-DK": "Momssats 3 (basispoint)",
+              "cs-CZ": "Sazba daně 3 (bazické body)",
+              "ar-EG": "نسبة الضريبة 3 (نقاط أساس)",
+              "zh-CN": "税率 3（基点）",
+              "zh-TW": "稅率 3（基點）"
+            },
+            "rules": {
+              "validation": {
+                "min": 0,
+                "max": 10000
+              }
+            }
+          },
+          {
+            "ref": "tax_mode",
+            "type": "enum",
+            "enum": [
+              "added",
+              "included"
+            ],
+            "default": "added",
+            "label": {
+              "en-US": "Prices and tax",
+              "de-DE": "Preise und Steuer",
+              "fr-FR": "Prix et taxe",
+              "da-DK": "Priser og moms",
+              "cs-CZ": "Ceny a daň",
+              "ar-EG": "الأسعار والضريبة",
+              "zh-CN": "价格与税",
+              "zh-TW": "價格與稅"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "added": {
+                    "en-US": "Tax is added to the price",
+                    "de-DE": "Steuer kommt auf den Preis",
+                    "fr-FR": "La taxe s’ajoute au prix",
+                    "da-DK": "Moms lægges til prisen",
+                    "cs-CZ": "Daň se připočte k ceně",
+                    "ar-EG": "تُضاف الضريبة إلى السعر",
+                    "zh-CN": "税额另加在价格上",
+                    "zh-TW": "稅額另加在價格上"
+                  },
+                  "included": {
+                    "en-US": "Prices contain the tax",
+                    "de-DE": "Preise enthalten die Steuer",
+                    "fr-FR": "Les prix contiennent la taxe",
+                    "da-DK": "Priserne indeholder moms",
+                    "cs-CZ": "Ceny obsahují daň",
+                    "ar-EG": "الأسعار تشمل الضريبة",
+                    "zh-CN": "价格已含税",
+                    "zh-TW": "價格已含稅"
+                  }
+                }
+              }
+            }
+          },
+          {
             "ref": "tip_presets",
             "type": "json",
             "nullable": true,
@@ -13448,6 +18098,34 @@
                   "control": "currency"
                 },
                 {
+                  "column": "tax_class",
+                  "control": "select",
+                  "help": {
+                    "en-US": "Empty: like its category.",
+                    "de-DE": "Leer: wie seine Kategorie.",
+                    "fr-FR": "Vide : comme sa catégorie.",
+                    "da-DK": "Tom: som kategorien.",
+                    "cs-CZ": "Prázdné: jako kategorie.",
+                    "ar-EG": "فارغ: مثل فئته.",
+                    "zh-CN": "留空：与分类相同。",
+                    "zh-TW": "留空：與分類相同。"
+                  }
+                },
+                {
+                  "column": "tax_class_away",
+                  "control": "select",
+                  "help": {
+                    "en-US": "Only if take-away is taxed otherwise. Empty: the same rate, and the till doesn’t ask.",
+                    "de-DE": "Nur, wenn außer Haus anders besteuert wird. Leer: derselbe Satz, und die Kasse fragt nicht.",
+                    "fr-FR": "Seulement si la vente à emporter est taxée autrement. Vide : le même taux, et la caisse ne demande rien.",
+                    "da-DK": "Kun hvis takeaway beskattes anderledes. Tom: samme sats, og kassen spørger ikke.",
+                    "cs-CZ": "Jen když se prodej s sebou daní jinak. Prázdné: stejná sazba a pokladna se neptá.",
+                    "ar-EG": "فقط إذا كانت ضريبة الطلبات الخارجية مختلفة. فارغ: النسبة نفسها، ولا يسأل الصندوق.",
+                    "zh-CN": "仅当外带税率不同时填写。留空：税率相同，收银台不会询问。",
+                    "zh-TW": "僅當外帶稅率不同時填寫。留空：稅率相同，收銀台不會詢問。"
+                  }
+                },
+                {
                   "column": "image",
                   "control": "image"
                 },
@@ -13553,6 +18231,20 @@
                 {
                   "column": "position",
                   "control": "stepper"
+                },
+                {
+                  "column": "tax_class",
+                  "control": "select",
+                  "help": {
+                    "en-US": "For every item in it that names none of its own. Empty: tax rate 1.",
+                    "de-DE": "Für jeden Artikel darin, der keinen eigenen nennt. Leer: Steuersatz 1.",
+                    "fr-FR": "Pour chaque article qui n’en indique pas. Vide : taux de taxe 1.",
+                    "da-DK": "For alle varer i den, der ikke selv angiver en. Tom: momssats 1.",
+                    "cs-CZ": "Pro každou položku, která neuvádí vlastní. Prázdné: sazba daně 1.",
+                    "ar-EG": "لكل صنف فيها لا يحدد نسبة خاصة به. فارغ: نسبة الضريبة 1.",
+                    "zh-CN": "用于其中未单独指定税率的菜品。留空：税率 1。",
+                    "zh-TW": "用於其中未單獨指定稅率的菜品。留空：稅率 1。"
+                  }
                 }
               ]
             }
@@ -13922,7 +18614,50 @@
               "fields": [
                 {
                   "column": "tax_rate_bp",
+                  "control": "number",
+                  "help": {
+                    "en-US": "In hundredths of a percent: 700 is 7%, 1900 is 19%. Every item has this rate unless its category or the item itself names another. Ask your tax adviser which rate is right.",
+                    "de-DE": "In Hundertsteln eines Prozents: 700 sind 7 %, 1900 sind 19 %. Diesen Satz hat jeder Artikel, solange seine Kategorie oder der Artikel selbst keinen anderen nennt. Welcher Satz stimmt, sagt Ihre Steuerberatung.",
+                    "fr-FR": "En centièmes de pour cent : 550 vaut 5,5 %, 2000 vaut 20 %. Chaque article a ce taux, sauf si sa catégorie ou l’article lui-même en indique un autre. Demandez le bon taux à votre conseil fiscal.",
+                    "da-DK": "I hundrededele procent: 2500 er 25 %. Alle varer har denne sats, medmindre kategorien eller varen selv angiver en anden. Spørg din revisor, hvilken sats der er rigtig.",
+                    "cs-CZ": "V setinách procenta: 1200 je 12 %, 2100 je 21 %. Tuto sazbu má každá položka, pokud kategorie nebo sama položka neuvádí jinou. Správnou sazbu vám řekne daňový poradce.",
+                    "ar-EG": "بأجزاء المئة من الواحد بالمئة: 500 تعني 5٪ و1400 تعني 14٪. لكل صنف هذه النسبة ما لم تحدد فئته أو الصنف نفسه نسبة أخرى. اسأل مستشارك الضريبي عن النسبة الصحيحة.",
+                    "zh-CN": "以百分之一个百分点计：600 即 6%，1300 即 13%。除非分类或菜品另有指定，所有菜品都用这个税率。请向您的税务顾问确认正确税率。",
+                    "zh-TW": "以百分之一個百分點計：500 即 5%。除非分類或菜品另有指定，所有菜品都用這個稅率。請向您的稅務顧問確認正確稅率。"
+                  }
+                },
+                {
+                  "column": "tax_rate_2_bp",
+                  "control": "number",
+                  "help": {
+                    "en-US": "Empty: not used. Then choose it for a category or an item. Tickets with several rates can’t go to your bookkeeping automatically yet: Adminium holds them back and names them, and you book them by hand.",
+                    "de-DE": "Leer: wird nicht benutzt. Danach bei einer Kategorie oder einem Artikel auswählen. Bons mit mehreren Sätzen können noch nicht von selbst in die Buchhaltung gehen: Adminium hält sie zurück und nennt sie, Sie buchen sie von Hand.",
+                    "fr-FR": "Vide : pas utilisé. Choisissez-le ensuite pour une catégorie ou un article. Les tickets à plusieurs taux ne peuvent pas encore partir seuls en comptabilité : Adminium les retient et les nomme, et vous les saisissez à la main.",
+                    "da-DK": "Tom: bruges ikke. Vælg den derefter på en kategori eller en vare. Boner med flere satser kan endnu ikke gå til bogholderiet af sig selv: Adminium holder dem tilbage og nævner dem, og du bogfører dem i hånden.",
+                    "cs-CZ": "Prázdné: nepoužívá se. Potom ji vyberte u kategorie nebo položky. Účty s více sazbami zatím nejdou do účetnictví samy: Adminium je zadrží a vyjmenuje a vy je zaúčtujete ručně.",
+                    "ar-EG": "فارغ: غير مستخدمة. اخترها بعد ذلك لفئة أو لصنف. الفواتير ذات النسب المتعددة لا يمكن أن تنتقل إلى المحاسبة تلقائيًا بعد: يحتجزها Adminium ويسميها، وتقيّدها أنت يدويًا.",
+                    "zh-CN": "留空：不使用。填写后，可在分类或菜品上选用。含多种税率的账单目前还不能自动记账：Adminium 会将其留下并列出，由您手工入账。",
+                    "zh-TW": "留空：不使用。填寫後，可在分類或菜品上選用。含多種稅率的帳單目前還不能自動記帳：Adminium 會將其留下並列出，由您手動入帳。"
+                  }
+                },
+                {
+                  "column": "tax_rate_3_bp",
                   "control": "number"
+                },
+                {
+                  "column": "tax_mode",
+                  "control": "select",
+                  "span": 2,
+                  "help": {
+                    "en-US": "Changing this moves no price: your prices stay the same numbers. “Prices contain the tax”: from now on the tax is inside them, and the guest pays what the menu says. “Tax is added to the price”: it comes on top. Tickets that are open now keep the old way.",
+                    "de-DE": "Eine Änderung verschiebt keinen Preis: Ihre Preise bleiben dieselben Zahlen. „Preise enthalten die Steuer“: Ab jetzt steckt die Steuer darin, und der Gast zahlt, was auf der Karte steht. „Steuer kommt auf den Preis“: Sie kommt obendrauf. Bons, die jetzt offen sind, bleiben beim Alten.",
+                    "fr-FR": "Ce choix ne change aucun prix : vos prix restent les mêmes chiffres. « Les prix contiennent la taxe » : désormais la taxe est dedans, et le client paie ce qu’indique la carte. « La taxe s’ajoute au prix » : elle vient en plus. Les tickets ouverts en ce moment gardent l’ancien calcul.",
+                    "da-DK": "En ændring flytter ingen priser: dine priser er de samme tal. “Priserne indeholder moms”: fra nu af er momsen i dem, og gæsten betaler det, der står på kortet. “Moms lægges til prisen”: den kommer oveni. Boner, der er åbne nu, bliver på den gamle måde.",
+                    "cs-CZ": "Změna nepohne žádnou cenou: vaše ceny zůstanou stejnými čísly. „Ceny obsahují daň“: od teď je daň uvnitř a host zaplatí, co je v nabídce. „Daň se připočte k ceně“: přijde navíc. Účty, které jsou teď otevřené, zůstanou po staru.",
+                    "ar-EG": "لا يغيّر هذا أي سعر: تبقى أسعارك بالأرقام نفسها. «الأسعار تشمل الضريبة»: من الآن تكون الضريبة داخلها، ويدفع الضيف ما تقوله القائمة. «تُضاف الضريبة إلى السعر»: تأتي فوقه. الفواتير المفتوحة الآن تبقى على الطريقة القديمة.",
+                    "zh-CN": "更改此项不会改动任何价格：您的价格数字不变。“价格已含税”：从现在起税包含在内，顾客按菜单价付款。“税额另加在价格上”：税另外加收。当前未结的账单仍按原方式计算。",
+                    "zh-TW": "變更此項不會改動任何價格：您的價格數字不變。「價格已含稅」：從現在起稅包含在內，顧客按菜單價付款。「稅額另加在價格上」：稅另外加收。目前未結的帳單仍按原方式計算。"
+                  }
                 },
                 {
                   "column": "tip_presets"
@@ -15529,6 +20264,7 @@
             "unit_price",
             "seat",
             "notes",
+            "takeaway",
             "sent_at",
             "voided_at",
             "void_reason",
@@ -15545,6 +20281,7 @@
             "unit_price",
             "seat",
             "notes",
+            "takeaway",
             "sent_at",
             "voided_at",
             "void_reason",
@@ -16257,6 +20994,7 @@
             "set_price",
             "seat",
             "notes",
+            "takeaway",
             "sent_at",
             "voided_at",
             "void_reason",
@@ -16274,6 +21012,7 @@
             "set_price",
             "seat",
             "notes",
+            "takeaway",
             "sent_at",
             "voided_at",
             "void_reason",
@@ -16406,6 +21145,9 @@
             "address",
             "phone",
             "tax_rate_bp",
+            "tax_rate_2_bp",
+            "tax_rate_3_bp",
+            "tax_mode",
             "tip_presets",
             "receipt_footer"
           ],
@@ -16415,6 +21157,9 @@
             "address",
             "phone",
             "tax_rate_bp",
+            "tax_rate_2_bp",
+            "tax_rate_3_bp",
+            "tax_mode",
             "tip_presets",
             "receipt_footer",
             "cards_moved",
@@ -16810,6 +21555,9 @@
             "address",
             "phone",
             "tax_rate_bp",
+            "tax_rate_2_bp",
+            "tax_rate_3_bp",
+            "tax_mode",
             "tip_presets",
             "receipt_footer",
             "points_in_offers",
@@ -16822,6 +21570,9 @@
             "address",
             "phone",
             "tax_rate_bp",
+            "tax_rate_2_bp",
+            "tax_rate_3_bp",
+            "tax_mode",
             "tip_presets",
             "receipt_footer",
             "cards_moved",
@@ -18074,8 +22825,8 @@
         "parts": [
           {
             "as": "sales",
-            "net": "net",
-            "tax": "tax",
+            "net": "books_net",
+            "tax": "books_tax",
             "rate": "books_rate"
           },
           {
