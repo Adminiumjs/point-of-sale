@@ -24,7 +24,7 @@ The demo also shows what the till does with **Offers & gift cards** and **Invent
 - **Gift cards** — look a card up by its code (or scan it), put money on it through the ticket — untaxed, and credited once the ticket is paid — pay a ticket from it, issue a new one, and see its history. A refund of a sale paid by gift card can go back onto the card.
 - **Loyalty & rewards** — find a member by phone, member number or name (or scan their code), enroll someone new, put them on the ticket, and spend their points on a reward that joins the ticket free. Points are earned when the ticket is paid — one per whole unit spent on goods — and a tier follows every point ever earned (Silver, Gold from 1,000, Platinum from 2,500). With the Offers add-on the shop can keep its guests' points there instead (see [Guests' points in Offers](#guests-points-in-offers)).
 
-Money math is exact: tax is **8.25%**, tip presets are **0 / 10 / 15 / 20%**, and split rounding matches the design to the cent.
+Money math is exact: tax is **8.25%** in the demo (a shop can have up to three rates, see [Several tax rates](#several-tax-rates-from-0312)), tip presets are **0 / 10 / 15 / 20%**, and split rounding matches the design to the cent.
 
 ---
 
@@ -140,7 +140,7 @@ What to know:
 
 ### Who decides a ticket's figures (from 0.3.0)
 
-Adminium does. The reduction, the tax and the total of a ticket are worked out by the server from its lines, in whole cents, the reduction rounded once before tax; a ticket keeps the tax rate of the day it was opened (`tickets.tax_rate_bp`). The till shows its own sum only as an **estimate** until the answer is in, and a ticket closes only on the server's word: it is `paid` when nothing is owing, and from then on its lines, payments and figures are closed. A sale is undone by a refund, never by voiding a paid ticket. A refund carries no money either: Adminium works out what the returned lines come to, and never gives back more than the payment took.
+Adminium does. The reduction, the tax and the total of a ticket are worked out by the server from its lines, in whole cents, the reduction rounded once before tax; a ticket keeps the tax rates of the day it was opened (`tickets.tax_rate_bp`, `tax_rate_2_bp`, `tax_rate_3_bp`) and whether its prices contain the tax (`tax_mode`). The till shows its own sum only as an **estimate** until the answer is in, and a ticket closes only on the server's word: it is `paid` when nothing is owing, and from then on its lines, payments and figures are closed. A sale is undone by a refund, never by voiding a paid ticket. A refund carries no money either: Adminium works out what the returned lines come to, and never gives back more than the payment took.
 
 With **Offers & gift cards** connected:
 
@@ -233,6 +233,38 @@ gives them. Without Offers, and until somebody presses the button, the till's ow
   owner's list on the Loyalty screen, and is added to what waits for the guest with one press.
 - **If Offers is disconnected later**, tickets are paid as before and no points are shown or given. Connect it again and
   everybody has the points they had. The same while it is only switched off.
+
+### Several tax rates (from 0.3.12)
+
+A shop has one tax rate, or up to three: food at one, drinks at another.
+
+- **Settings** holds **Tax rate**, **Tax rate 2** and **Tax rate 3**, and whether **your prices contain the tax** or it
+  is added on top.
+- **A category** says which rate its items are sold at; **an item** can have another one, and another one to take away.
+  Whatever says nothing is sold at the first rate.
+- **Eat in or take away** is asked on the ticket only where an item is taxed differently to take away. A single item on
+  the ticket can be switched too.
+- **A ticket** keeps the rates, and the way the tax is counted, from when it was opened. A change in Settings is for the
+  next ticket. An item keeps the rate it was rung up at.
+- **A discount on the whole ticket** is shared over the rates by what was sold at each. What Offers takes off an item
+  comes off that item's rate. The tax is rounded once for each rate.
+- **A refund** gives an item back at the rate it was sold at. No rate ever gives back more than it took.
+- **The receipt** marks each item with a letter and lists net, tax and gross for each rate. **End of day** adds them up
+  for the shift, refunds taken off.
+- A gift card has no tax when it is sold.
+
+**Bookkeeping can't take a ticket with several rates yet.** Adminium sends the tickets with one rate to your books, each
+at its own rate. A ticket with two or three rates is held back and named, on Adminium's bookkeeping page and, for a
+manager, on End of day: enter it in your books by hand. This goes away with a later version of Adminium.
+
+### Updating to 0.3.12
+
+0.3.12 needs Adminium **0.4.22** or later, as 0.3.11 did. It updates an install on 0.3.11 in place and keeps every row,
+every total and every open ticket; a shift may stay open. **Reload each till after the update.**
+
+**Nothing changes until you choose it.** Your shop goes on with its one rate, added to the price. To sell at several
+rates, fill in **Tax rate 2** in Settings, then choose it on a category or an item (see
+[Several tax rates](#several-tax-rates-from-0312), also for what bookkeeping can't do with them yet).
 
 ### Updating to 0.3.11
 

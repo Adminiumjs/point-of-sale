@@ -384,7 +384,11 @@ export function ReceiptCards({ sale }: { sale: Pick<Sale, 'cardBalances' | 'newC
 }
 
 /** "A" for the first rate on the receipt, "B" for the next. */
-const markOf = (sale: Sale, bp: number): string => String.fromCharCode(65 + Math.max(0, (sale.rates ?? []).findIndex((one) => one.bp === bp)));
+const markOf = (sale: Sale, bp: number): string => {
+  const at = (sale.rates ?? []).findIndex((one) => one.bp === bp);
+  // An item that came to nothing may be the only one at its rate: no row, so no letter.
+  return at < 0 ? '' : String.fromCharCode(65 + at);
+};
 
 /** Net, tax and gross of each rate: what a receipt owes a guest who files it. */
 function TaxTable({ sale }: { sale: Sale }) {

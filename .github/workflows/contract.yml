@@ -26,15 +26,15 @@ on:
   workflow_dispatch:
 
 env:
-  # The newest add-ons the update proof can start with: from 1.0.61 on, Invoices no longer installs on FROM_ADMINIUM_REF.
-  ADD_ONS_REF: v1.0.60
-  # The add-ons as they were before Offers kept points: a shop that updates the till first still has these.
+  ADD_ONS_REF: v1.0.62
+  # The add-ons as they were before Offers kept points: a shop that updates the till first still has these, and the
+  # update proof starts with them, on the Adminium of that time.
   OLD_ADD_ONS_REF: v1.0.57
   # The Adminium this release needs (the manifest's floor: the step below holds the two equal), and the one the
-  # release the update is proved from (0.3.0) was installed under.
+  # release the update is proved from (0.3.10) was installed under.
   ADMINIUM_REF: v0.4.22
-  FROM_ADMINIUM_REF: v0.3.20
-  FROM_TARBALL_URL: https://downloads.adminium.dev/apps/pos/pos-0.3.0.tgz
+  FROM_ADMINIUM_REF: v0.4.17
+  FROM_TARBALL_URL: https://downloads.adminium.dev/apps/pos/pos-0.3.10.tgz
   # The last release as it shipped: the two-install proof keeps one café on it and updates the other to this build.
   LAST_TARBALL_URL: https://downloads.adminium.dev/apps/pos/pos-0.3.3.tgz
 
