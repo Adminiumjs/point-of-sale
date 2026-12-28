@@ -89,20 +89,24 @@ describe.skipIf(why !== null)(`the till's gift cards brought into Offers & gift 
           addOns: ['offers'],
           under: async (d) => {
             const person = (await d.rows('staff'))[0]!;
-            const row = (card: Row, kind: string, amount: number, daysAgo: number) =>
-              d.insert('gift_card_ledger', { id: randomUUID(), card_id: card['id'], kind, amount, staff_id: person['id'], at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() });
-            // A card starts unsold, as the till makes it, and is sold by its move to active.
-            const sell = async (daysAgo: number) => {
+            const row = (card: Row, kind: string, amount: number, daysAgo: number, ticket?: unknown) =>
+              d.insert('gift_card_ledger', { id: randomUUID(), card_id: card['id'], kind, amount, ...(ticket === undefined ? {} : { ticket_id: ticket }), staff_id: person['id'], at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() });
+            // A card starts unsold, as the till makes it, and is sold on a paid ticket: its load stands on one.
+            const sell = async (daysAgo: number, load: number) => {
               const card = await d.insert('gift_cards', { status: 'inactive' });
-              return d.update('gift_cards', card['id'], { status: 'active', issued_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() });
+              const sale = await d.insert('tickets', { guests: 1, status: 'open', staff_id: person['id'] });
+              await d.insert('ticket_items', { ticket_id: sale['id'], name: 'Gift card', qty: 1, unit_price: load, gift_card_id: card['id'] });
+              await d.insert('payments', { id: randomUUID(), ticket_id: sale['id'], method: 'cash', amount: load, staff_id: person['id'] });
+              await d.update('tickets', sale['id'], { status: 'paid', closed_at: new Date().toISOString(), tip: 0 });
+              const sold = await d.update('gift_cards', card['id'], { status: 'active', issued_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() });
+              await row(card, 'issue', load, daysAgo, sale['id']);
+              return sold;
             };
             // Sold for $20.00, $5.00 spent.
-            const spent = await sell(20);
-            await row(spent, 'issue', 20, 20);
+            const spent = await sell(20, 20);
             await row(spent, 'redeem', -5, 3);
             // Sold for $10.00, then cancelled with the money still on it.
-            const cancelled = await sell(12);
-            await row(cancelled, 'issue', 10, 12);
+            const cancelled = await sell(12, 10);
             await d.update('gift_cards', cancelled['id'], { status: 'void' });
             // Printed, never sold.
             await d.insert('gift_cards', { status: 'inactive' });
@@ -113,7 +117,8 @@ describe.skipIf(why !== null)(`the till's gift cards brought into Offers & gift 
         });
         const ledger = await shop.d.rows('gift_card_ledger');
         for (const card of await shop.d.rows('gift_cards')) were[String(card['code'])] = [String(card['status']), cents(card['balance']), ledger.filter((row) => row['card_id'] === card['id']).length];
-        carrying = (await shop.d.rows('tickets')).find((ticket) => String(ticket['number']) !== '' && !String(ticket['number']).startsWith('S-'))!['id'];
+        carrying = (await shop.d.rows('tickets'))
+          .find((ticket) => ticket['status'] === 'open' && String(ticket['number']) !== '' && !String(ticket['number']).startsWith('S-'))!['id'];
       }, 600_000);
       afterAll(async () => {
         await shop?.server.stop();
