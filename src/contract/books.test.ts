@@ -32,8 +32,8 @@ interface Proof {
 interface Entry {
   kind: string;
   day: string;
-  state: string;
-  number: string | null;
+  total: number;
+  tax: number | null;
 }
 
 describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' : ` — skipped: ${why}`}`, () => {
@@ -119,11 +119,9 @@ describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' :
           const { lines } = ok(await owner.get<{ lines: { line: string; group: string; taxed: boolean; rateBp: number | null; account: string | null }[] }>(`${at}/lines`));
           const open = lines.filter((one) => one.account === null);
           if (open.length === 0) break;
-          console.info(`[${engine}] lines: ${open.map((one) => `${one.line} ${one.group} ${String(one.rateBp)}`).join(' | ')}`);
           ok(await owner.put(`${at}/lines`, { lines: open.map((one) => ({ line: one.line, account: (lists.accounts.find((x) => x.use === (one.group === 'money' ? 'money' : 'income')) ?? lists.accounts[0]!).id, taxCode: one.taxed ? lists.taxCodes.find((x) => x.rateBp === (one.rateBp ?? 2000))!.id : null })) }));
         }
         const state = ok(await owner.get<{ company: Record<string, unknown> }>('/api/v1/books')).company;
-        console.info(`[${engine}] ${JSON.stringify(state).slice(0, 3500)}`);
         for (const question of (state['questions'] ?? []) as { question: string; options?: string[]; about: string | null }[]) ok(await owner.put(`${at}/answers/${question.question}`, { answer: question.options?.includes('yes') === false ? question.options[0]! : 'yes', about: question.about }));
         for (const rule of (state['rules'] ?? state['switches'] ?? []) as { rule: string }[]) ok(await owner.put(`${at}/switches/${rule.rule}`, { gear: 'self', sinceDay: isoDay(NOON) }));
 
@@ -133,11 +131,14 @@ describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' :
         }, 'the books to agree', 700_000).catch(async (error: unknown) => {
           throw new Error(`${String(error)}\n${JSON.stringify(ok(await owner.get(`${at}/proof?from=${isoDay(NOON)}&to=${isoDay(NOON + 2 * DAY)}`))).slice(0, 5000)}\n${JSON.stringify(ok(await owner.get(`${at}/entries?list=needs-you&limit=50`))).slice(0, 3000)}`);
         });
-        console.info(`[${engine}] ${JSON.stringify(proof).slice(0, 2500)}`);
         expect(proof.undated.count).toBe(0);
-        expect(proof.apps.map((one) => [one.app, one.equal, one.orders])).toEqual([[app.key, true, 6]]);
-        const entries = await owner.get<{ entries: Entry[] }>(`${at}/entries?list=sent&limit=50`);
-        console.info(`[${engine}] ${JSON.stringify(entries.body).slice(0, 4000)}`);
+        expect(proof.apps.map((one) => [one.app, one.equal, one.orders])).toEqual([['Point of Sale', true, 6]]);
+        // By hand: 26.64 + 16.97 (its tip 3.35) + 35.04 + 28.54 (25.00 of it a card), and the day after 32.04 + 11.99 − 3.54 back − 0.75 short.
+        const { entries } = ok(await owner.get<{ entries: Entry[] }>(`${at}/entries?list=sent&limit=50`));
+        expect(entries.map((one) => [one.kind, one.day, one.total, one.tax]).sort()).toEqual([
+          ['takings', isoDay(NOON), 10719, 1264],
+          ['takings', isoDay(NOON + DAY), 3974, 675],
+        ]);
       }, 900_000);
     });
   });
