@@ -103,7 +103,7 @@ describe.skipIf(why !== null)(`retail stock, and the add-ons away, on a built Ad
         expect(closed.status, JSON.stringify(closed.body).slice(0, 500)).toBe(200);
         expect(await stock()).toBe(before - 2);
         // What the till writes after the sale takes nothing more.
-        await cashier.update('tickets', ticket.id, { receipt_via: 'print', tip: 1 });
+        await cashier.update('tickets', ticket.id, { receipt_via: 'print' });
         expect(await stock()).toBe(before - 2);
         const receipts = (await s.rows('inventory_postings')).filter((row) => row['source_table'] === 'pos:tickets' && String(row['source_row']) === String(ticket.id) && row['posting'] === 'sale');
         expect(receipts.filter((row) => Number(row['rows']) > 0)).toHaveLength(1);

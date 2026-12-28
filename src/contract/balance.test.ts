@@ -46,8 +46,8 @@ const PORT = Number(process.env['BALANCE_PORT'] ?? 8940);
 /** The sentence the page shows for an answer that is not a balance (`GiftCardPage.tsx`), in English; null for a balance. */
 const sentenceOf = (answer: CardAnswer): string | null => (answer.kind === 'invalid' ? MESSAGES['en-US']['guest.cardInvalid']! : answer.kind === 'card' ? null : answer.kind);
 
-/** What Offers opens on the till's customer key: a card's balance, and what points are swapped for and the levels, as anyone may read them. */
-const TILL_KEY = ['offers_gift_cards_unlocked', 'offers_points_rewards', 'offers_points_levels'];
+/** What Offers opens on the till's customer key: a card's balance, and what points are swapped for, the levels and how points work, as anyone may read them. */
+const TILL_KEY = ['offers_gift_cards_unlocked', 'offers_points_rewards', 'offers_points_levels', 'offers_settings'];
 
 /** One of Offers' sample cards: sold, never spent, $19.00 on it. */
 const SAMPLE = 'GC-7K2MW3HNQ4XP';
