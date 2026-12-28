@@ -1,0 +1,175 @@
+/**
+ * THE UPDATE THAT HOLDS REFUNDS TO WHAT WAS SOLD, WITH OLD REFUNDS IN THE DATA, ON EVERY ENGINE.
+ *
+ * A shop on 0.3.12 (its tag) with refunds of every kind it allowed: a part of
+ * a ticket, one that names no payment, one larger than its sale, money of a
+ * gift card, one that could not be sent. This build takes its place, and
+ *
+ *   - every row that was there is the same, byte for byte;
+ *   - an old refund can still be edited where it could be;
+ *   - what is left of a ticket goes back to the cent, and nothing twice;
+ *   - the items of the refund that was not sent go back as they did before.
+ */
+import { randomUUID } from 'node:crypto';
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { appBundle, ENGINES, missing, ok, rawTables, taggedBundle, until, versionAfter, type Engine } from './harness';
+import { cents, FROM_0313, standUp, type Row, type Stand } from './stand';
+
+const FROM = '0.3.12';
+const why = missing() ?? (taggedBundle(FROM) === null ? `the tag v${FROM} is not in this clone` : null);
+if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
+const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 150;
+const TO = versionAfter(FROM);
+type Doors = ReturnType<Stand['as']>;
+
+describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why === null ? '' : ` — skipped: ${why}`}`, () => {
+  ENGINES.forEach(([engine, available]) => {
+    [false, true].forEach((offers, r) => {
+      describe.skipIf(!available)(`on ${engine}${offers ? ', with Offers & gift cards' : ''}`, () => {
+        const port = PORT + r * 4;
+        const database = `pos_backup_${String(r)}_${engine}`;
+        let s: Stand;
+        let cashier: Doors;
+        let manager: Doors;
+        const item: Record<string, Row> = {};
+        interface Sale {
+          id: unknown;
+          payment: unknown;
+          total: number;
+          tax: number;
+          line: (name: string) => unknown;
+        }
+        const sold: Record<string, Sale> = {};
+        const old: Record<string, Row> = {};
+
+        beforeAll(async () => {
+          s = await standUp(engine as Engine, port, database, { app: taggedBundle(FROM)!, addOns: [offers ? 'offers' : 'invoices'], reader: true });
+          cashier = s.as(await s.member('cashier', 'Maya Ortiz'));
+          manager = s.as(await s.member('manager', 'Tom Reyes'));
+        }, 600_000);
+        afterAll(async () => {
+          await s?.server.stop();
+        });
+
+        const sell = async (lines: readonly [string, number][], more: readonly Row[] = []): Promise<Sale> => {
+          const id = (await cashier.insert('tickets', { guests: 1, status: 'open' }))['id'];
+          for (const [name, qty] of lines) await cashier.insert('ticket_items', { ticket_id: id, menu_item_id: item[name]!['id'], name, qty, unit_price: item[name]!['price'] });
+          for (const row of more) await cashier.insert('ticket_items', { ticket_id: id, qty: 1, ...row });
+          const payment = (await cashier.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: cents((await cashier.one('tickets', id))['due']) / 100 }))['id'];
+          const row = await cashier.update('tickets', id, { status: 'paid', closed_at: new Date().toISOString(), tip: 0 });
+          const rows = (await s.rows('ticket_items')).filter((one) => String(one['ticket_id']) === String(id));
+          return { id, payment, total: cents(row['total']), tax: cents(row['tax']), line: (name) => rows.find((one) => one['name'] === name)!['id'] };
+        };
+        const back = (as: Doors, sale: Sale, payment: unknown, lines: readonly [string, number][], method = 'cash') =>
+          as.post(
+            'refunds',
+            { id: randomUUID(), ticket_id: sale.id, method, reason: 'wrong-item', ...(payment === null ? {} : { payment_id: payment }) },
+            { refund_items: lines.map(([name, qty]) => ({ id: randomUUID(), ticket_item_id: sale.line(name), qty })) },
+          );
+        const made = (reply: Awaited<ReturnType<typeof back>>): Row => {
+          expect(reply.status, JSON.stringify(reply.body).slice(0, 600)).toBe(201);
+          return reply.body.data;
+        };
+        const refused = (reply: Awaited<ReturnType<typeof back>>) => expect([400, 409, 422], JSON.stringify(reply.body).slice(0, 600)).toContain(reply.status);
+        const both = (rows: readonly Row[]) => (['amount', 'tax'] as const).map((what) => rows.reduce((sum, row) => sum + cents(row[what]), 0));
+
+        it(`trades and refunds on ${FROM}`, async () => {
+          await manager.insert('settings', { venue_name: 'Daybreak Coffee', tax_rate_bp: 825 });
+          const food = (await manager.insert('menu_categories', { name: 'Food' }))['id'];
+          for (const [name, price] of [['Stew', 13.35], ['Croissant', 3.8], ['Latte', 4.95]] as const) item[name] = await manager.insert('menu_items', { name, price, category_id: food, available: true });
+          sold['part'] = await sell([['Stew', 1], ['Croissant', 3], ['Latte', 1]]);
+          old['part'] = made(await back(cashier, sold['part'], sold['part'].payment, [['Croissant', 2]]));
+          sold['unnamed'] = await sell([['Stew', 1], ['Latte', 1]]);
+          old['unnamed'] = made(await back(cashier, sold['unnamed'], null, [['Latte', 1]]));
+          const card = (await (offers ? s : cashier).insert(offers ? 'offers_gift_cards' : 'gift_cards', offers ? { kind: 'card' } : { status: 'inactive' }))['id'];
+          sold['card'] = await sell([['Latte', 1]], [{ name: 'Gift card', unit_price: 25, ...(offers ? { card_id: card } : { gift_card_id: card }) }]);
+          old['card'] = made(await back(cashier, sold['card'], sold['card'].payment, [['Gift card', 1]]));
+          if (!offers) {
+            sold['over'] = await sell([['Stew', 1], ['Latte', 1]]);
+            old['over'] = made(await back(cashier, sold['over'], null, [['Latte', 3]]));
+          }
+          sold['lost'] = await sell([['Stew', 1], ['Latte', 2]]);
+          const lost = made(await back(manager, sold['lost'], sold['lost'].payment, [['Stew', 1]], 'online'));
+          await until(async () => ((await s.one('refunds', lost['id']))['refund_state'] === 'not-sent' ? true : undefined), 'the refund to be stamped', 120_000);
+          old['lost'] = await s.one('refunds', lost['id']);
+        }, 300_000);
+
+        it('updates in place: columns only, and every row as it was', async () => {
+          const raw = () => rawTables(engine as Engine, port, database, 'pos_');
+          const before = await raw();
+          const app = appBundle(TO);
+          const staged = await s.staff.post(`/api/v1/apps/upload?expectedSha512=${encodeURIComponent(app.integrity)}`, app.buffer);
+          expect([200, 201], JSON.stringify(staged.body).slice(0, 800)).toContain(staged.status);
+          interface Plan {
+            installable: boolean;
+            checksum: string;
+            problems: unknown[];
+            tables: { ref: string; action: string; edits: { kind: string; column: string }[]; blocked: unknown[] }[];
+          }
+          const plan = ok(await s.staff.post<{ plan: Plan }>('/api/v1/apps/plan', { key: app.key, version: app.version, connectionId: s.connectionId })).plan;
+          expect([plan.installable, plan.problems, plan.tables.flatMap((table) => table.blocked)]).toEqual([true, [], []]);
+          expect(plan.tables.flatMap((table) => table.edits.filter((edit) => edit.kind !== 'add-column').map((edit) => [table.ref, edit.kind, edit.column]))).toEqual([]);
+          const reply = await s.staff.post<{ from: string; to: string; app: { rules?: { skipped: unknown[] } } }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true });
+          expect(reply.status, JSON.stringify(reply.body).slice(0, 2000)).toBe(200);
+          expect([reply.body.from, reply.body.to, reply.body.app.rules?.skipped ?? []]).toEqual([FROM, TO, []]);
+          await s.refreshIds();
+          const after = await raw();
+          expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
+          for (const [name, was] of Object.entries(before)) {
+            const fresh = FROM_0313[name.replace(/^pos_/, '')] ?? [];
+            const kept = (row: Record<string, string | null>) => Object.fromEntries(Object.entries(row).filter(([column]) => !fresh.includes(column)));
+            const now = after[name]!;
+            expect([name, Object.keys(now.columns).filter((column) => !(column in was.columns)).sort()]).toEqual([name, [...fresh].sort()]);
+            expect(now.rows.map(kept), `the rows of ${name}`).toEqual(was.rows);
+          }
+          const ticket = async (name: string) => s.one('tickets', sold[name]!.id);
+          expect([cents((await ticket('part'))['tax_back']), Number((await ticket('lost'))['unsent_qty'])]).toEqual([cents(old['part']!['tax']), 1]);
+          expect(Number((await s.one('ticket_items', sold['part']!.line('Croissant')))['returnable'])).toBe(1);
+        }, 300_000);
+
+        it('an old refund can be edited where it could be, and its figures stand', async () => {
+          for (const [name, row] of Object.entries(old)) {
+            await cashier.update('refunds', row['id'], { reason: 'quality' });
+            const now = await s.one('refunds', row['id']);
+            expect([name, cents(now['amount']), cents(now['tax']), cents(now['net_1']), cents(now['tax_1'])]).toEqual([name, cents(row['amount']), cents(row['tax']), cents(row['net_1']), cents(row['tax_1'])]);
+          }
+        }, 120_000);
+
+        it('what is left goes back to the cent, and nothing twice', async () => {
+          const part = sold['part']!;
+          refused(await back(cashier, part, part.payment, [['Croissant', 2]]));
+          const rest = [made(await back(cashier, part, part.payment, [['Stew', 1]])), made(await back(cashier, part, part.payment, [['Croissant', 1], ['Latte', 1]]))];
+          expect(both([old['part']!, ...rest])).toEqual([part.total, part.tax]);
+          for (const name of ['Stew', 'Croissant', 'Latte']) refused(await back(manager, part, part.payment, [[name, 1]]));
+
+          const unnamed = sold['unnamed']!;
+          refused(await back(cashier, unnamed, null, [['Stew', 1]]));
+          refused(await back(cashier, unnamed, unnamed.payment, [['Latte', 1]]));
+          expect(both([old['unnamed']!, made(await back(cashier, unnamed, unnamed.payment, [['Stew', 1]]))])).toEqual([unnamed.total, unnamed.tax]);
+
+          const card = sold['card']!;
+          refused(await back(cashier, card, card.payment, [['Gift card', 1]]));
+          if (!offers) {
+            const over = sold['over']!;
+            refused(await back(cashier, over, over.payment, [['Latte', 1]]));
+          }
+        }, 240_000);
+
+        it('the items of the refund that was not sent go back as they did before', async () => {
+          const lost = sold['lost']!;
+          const latte = made(await back(cashier, lost, lost.payment, [['Latte', 2]]));
+          const again = await back(cashier, lost, lost.payment, [['Stew', 1]]);
+          if (offers) {
+            refused(again);
+            return;
+          }
+          expect(both([latte, made(again)])).toEqual([lost.total, lost.tax]);
+          refused(await back(manager, lost, lost.payment, [['Stew', 1]]));
+          refused(await back(manager, lost, lost.payment, [['Latte', 1]]));
+        }, 120_000);
+      });
+    });
+  });
+});

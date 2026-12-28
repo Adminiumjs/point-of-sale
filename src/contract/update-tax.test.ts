@@ -53,7 +53,8 @@ describe.skipIf(why !== null)(`a ${FROM} shop updated to ${TO} during a shift${w
           await pay(id, cents((await cashier.one('tickets', id))['due']) / 100);
           return cashier.update('tickets', id, { status: 'paid', closed_at: new Date().toISOString(), tip: 0 });
         };
-        const giveBack = (id: unknown, line: unknown, qty: number) => cashier.insert('refunds', { id: randomUUID(), ticket_id: id, method: 'cash', reason: 'Quality' }, { refund_items: [{ id: randomUUID(), ticket_item_id: line, qty }] });
+        const paymentOf = async (id: unknown) => (await s.rows('payments')).find((row) => String(row['ticket_id']) === String(id))!['id'];
+        const giveBack = async (id: unknown, line: unknown, qty: number) => cashier.insert('refunds', { id: randomUUID(), ticket_id: id, method: 'cash', payment_id: await paymentOf(id), reason: 'Quality' }, { refund_items: [{ id: randomUUID(), ticket_item_id: line, qty }] });
 
         beforeAll(async () => {
           s = await standUp(engine as Engine, port, database, { app: taggedBundle(FROM)!, ...(offers ? { addOns: ['offers'] } : {}) });
@@ -168,9 +169,8 @@ describe.skipIf(why !== null)(`a ${FROM} shop updated to ${TO} during a shift${w
             back += cents(refund['amount']);
             tax += cents(refund['tax']);
           }
-          expect(back).toBeLessThanOrEqual(cents(all['total']));
-          // Each refund rounds its own cents, as it did before: at most one apart for each of the four.
-          expect([Math.abs(cents(all['total']) - back) <= 4, Math.abs(cents(all['tax']) - tax) <= 4], JSON.stringify({ back, tax, all })).toEqual([true, true]);
+          // The one from before rounded its own cents; what comes after makes up for it: all of it is back, to the cent.
+          expect([back, tax]).toEqual([cents(all['total']), cents(all['tax'])]);
           // A new ticket is taxed by the new rate.
           const id = (await cashier.insert('tickets', { guests: 1, status: 'open' }))['id'];
           await cashier.insert('ticket_items', { ticket_id: id, menu_item_id: item['Stew']!['id'], name: 'Stew', qty: 1, unit_price: 13.35 });

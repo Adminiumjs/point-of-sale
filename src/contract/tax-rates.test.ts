@@ -85,8 +85,9 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         if (due > 0) await cashier.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: due, staff_id: person });
         return cashier.update('tickets', id, { status: 'paid', closed_at: new Date(at).toISOString(), tip: 0 });
       };
-      const giveBack = (id: unknown, lines: { line: unknown; qty: number }[]) =>
-        cashier.insert('refunds', { id: randomUUID(), ticket_id: id, method: 'cash', reason: 'Quality', staff_id: person }, { refund_items: lines.map((one) => ({ id: randomUUID(), ticket_item_id: one.line, qty: one.qty })) });
+      const paymentOf = async (id: unknown) => (await s.rows('payments')).find((row) => String(row['ticket_id']) === String(id))!['id'];
+      const giveBack = async (id: unknown, lines: { line: unknown; qty: number }[]) =>
+        cashier.insert('refunds', { id: randomUUID(), ticket_id: id, method: 'cash', payment_id: await paymentOf(id), reason: 'Quality', staff_id: person }, { refund_items: lines.map((one) => ({ id: randomUUID(), ticket_item_id: one.line, qty: one.qty })) });
       /** The rates add up to the ticket, always. */
       const adds = (row: Row) => {
         expect(sum(three(row, 'tax')), 'the tax of the rates').toBe(cents(row['tax']));
@@ -249,7 +250,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
           if (i % 5 !== 0 || cents(row['total']) === 0) continue;
 
           // One in five is paid and goes back piece by piece, until all of it is back.
-          await patient((d) => d.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: cents(row['due']) / 100, staff_id: person }));
+          const payment = (await patient((d) => d.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: cents(row['due']) / 100, staff_id: person })))['id'];
           await patient((d) => d.update('tickets', id, { status: 'paid', closed_at: new Date(NOON).toISOString(), tip: 0 }));
           const kept = await patient((d) => d.rows('ticket_items', `where=${encodeURIComponent(JSON.stringify({ column: 'ticket_id', op: 'eq', value: id }))}`));
           const lines = mine.map((_one, x) => kept.find((line) => line['name'] === `Thing ${String(x)}` && String(line['ticket_id']) === String(id))!['id']);
@@ -266,7 +267,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
             if (sum(some) === 0) continue;
             const back: Three = [0, 0, 0];
             some.forEach((n, x) => (back[noOf(mine[x]!) - 1]! += Math.round(mine[x]!.price * 100) * n));
-            const refund = await patient((d) => d.insert('refunds', { id: randomUUID(), ticket_id: id, method: 'cash', reason: 'Quality', staff_id: person }, { refund_items: some.flatMap((n, x) => (n === 0 ? [] : [{ id: randomUUID(), ticket_item_id: lines[x], qty: n }])) }));
+            const refund = await patient((d) => d.insert('refunds', { id: randomUUID(), ticket_id: id, method: 'cash', payment_id: payment, reason: 'Quality', staff_id: person }, { refund_items: some.flatMap((n, x) => (n === 0 ? [] : [{ id: randomUUID(), ticket_item_id: lines[x], qty: n }])) }));
             refunds += 1;
             const several = [0, 1, 2].filter((x) => sold.net[x]! + sold.tax[x]! > 0).length > 1;
             if (several) {
@@ -285,6 +286,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
             some.forEach((n, x) => (left[x]! -= n));
           }
           const several = [0, 1, 2].filter((x) => sold.net[x]! + sold.tax[x]! > 0).length > 1;
+          expect([paidBack, sum(backTax)], `${at}: all of it back`).toEqual([cents(row['total']), cents(row['tax'])]);
           if (several) expect([paidBack, backNet, backTax], `${at}: all of it back`).toEqual([cents(row['total']), sold.net, sold.tax]);
         }
         expect(refunds).toBeGreaterThan(40);
@@ -316,8 +318,8 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
 
         await pay(id);
         // Everything a refund says of its rates is worked out: from a request that types all of it, nothing stays.
-        const typed = Object.fromEntries(['net_1', 'net_2', 'tax_1', 'tax_2', 't_back_1', 't_amount_back', 't_net_2', 'was_1', 'is_1', 'own_total'].map((column) => [column, 7.77]));
-        const refund = await cashier.post('refunds', { id: randomUUID(), ticket_id: id, method: 'cash', staff_id: person, t_only: 1, ...typed }, { refund_items: [{ id: randomUUID(), ticket_item_id: stew!['id'], qty: 1, rate_no: 1 }] });
+        const typed = Object.fromEntries(['net_1', 'net_2', 'tax_1', 'tax_2', 't_back_1', 't_amount_back', 't_tax_back', 't_net_2', 'was_1', 'is_1', 'own_total', 'must_name', 't_money'].map((column) => [column, 7.77]));
+        const refund = await cashier.post('refunds', { id: randomUUID(), ticket_id: id, method: 'cash', payment_id: await paymentOf(id), staff_id: person, t_only: 1, ...typed }, { refund_items: [{ id: randomUUID(), ticket_item_id: stew!['id'], qty: 1, rate_no: 1 }] });
         if (refund.status < 400) expect([cents(refund.body.data['amount']), three(refund.body.data, 'net'), three(refund.body.data, 'tax')]).toEqual([1428, [0, 1335, 0], [0, 93, 0]]);
       }, 240_000);
 

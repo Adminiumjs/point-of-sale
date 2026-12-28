@@ -121,7 +121,7 @@ describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' :
         await pay(lower, 'cash');
         await close(lower, 0, NOON + DAY);
         const paidLine = (await d.rows('ticket_items')).find((row) => row['ticket_id'] === cash && row['menu_item_id'] === tea)!;
-        const refund = await d.insert('refunds', { id: randomUUID(), ticket_id: cash, method: 'cash', reason: 'Quality', staff_id: maya }, { refund_items: [{ id: randomUUID(), ticket_item_id: paidLine['id'], qty: 1 }] });
+        const refund = await d.insert('refunds', { id: randomUUID(), ticket_id: cash, method: 'cash', payment_id: (await d.rows('payments')).find((row) => row['ticket_id'] === cash)!['id'], reason: 'Quality', staff_id: maya }, { refund_items: [{ id: randomUUID(), ticket_item_id: paidLine['id'], qty: 1 }] });
         expect([cents(refund['amount']), cents(refund['tax'])]).toEqual([354, 59]);
         await d.update('shifts', shift, { ended_at: new Date(NOON + DAY).toISOString(), closed_by: maya, counted_cash: 160.25, expected_cash: 161, over_short: -0.75 });
 

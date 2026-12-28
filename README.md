@@ -265,6 +265,31 @@ corrections by itself, switch that off before you install the version that can s
 the difference for a day you left out.
 **If you sell at several rates every day, automatic bookkeeping has to wait for that version.**
 
+### Updating to 0.3.13
+
+0.3.13 needs Adminium **0.4.22** or later, as 0.3.12 did. It updates an install on 0.3.12 in place and keeps every row,
+every total and every open ticket; a shift may stay open. Nothing in the till's screens changes.
+
+**Update soon: it closes a gap in refunds.** Adminium now holds every refund to these rules, whoever asks for it:
+
+- Money goes back to a payment of the same ticket, and that payment has to be named.
+- No more pieces of an item go back than were sold, less those that came back before.
+- Only an item of that ticket goes back. Money put on a gift card is not refunded.
+- All refunds of a ticket together come to its total, to the cent, also when one of them could not be sent.
+
+**What was possible before.** Up to 0.3.12, a person signed in as cashier, manager or owner could have a refund recorded
+that was larger than the sale, or give back in cash what had been put on a gift card while the card kept it. This took a
+request made past the till's own screens; the Refund page never offered it, and guests could never do it. The gift card
+part has been there since refunds came with 0.2.0. So has the other, in a shop without Offers & gift cards; with that
+add-on, Adminium has refused refunds larger than the sale since 0.3.0.
+
+**To look back:** compare Refunds with Tickets in Adminium. A refund that names no payment, or refunds that come to more
+than their ticket's total, are worth a look. The update changes no old row.
+
+Two cases stay as they were. A ticket paid by gift card alone can still be refunded without naming a payment, so that it
+can be refunded in cash when Offers & gift cards is switched off. And with Offers & gift cards on, items of a card refund
+that could not be sent can't be refunded in cash yet; that comes with a later version of Adminium.
+
 ### Updating to 0.3.12
 
 0.3.12 needs Adminium **0.4.22** or later, as 0.3.11 did. It updates an install on 0.3.11 in place and keeps every row,
