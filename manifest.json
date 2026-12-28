@@ -10072,7 +10072,7 @@
             "into": {
               "addOn": "offers",
               "ledger": "points",
-              "action": "points-unbring"
+              "action": "points-close"
             },
             "needs": "points",
             "only": {
@@ -10088,6 +10088,9 @@
               }
             },
             "map": {
+              "kind": {
+                "value": "adjust"
+              },
               "member": "undone_member",
               "points": "back",
               "reason": "undone_reason",
@@ -17261,7 +17264,7 @@
       },
       {
         "key": "offers",
-        "range": ">=1.0.62",
+        "range": ">=1.0.58",
         "reason": {
           "en-US": "Take discount codes, give staff discounts with a reason, sell and accept gift cards, and keep your guests’ points.",
           "de-DE": "Rabattcodes, Personalrabatte mit Grund, Gutscheinkarten und die Punkte Ihrer Gäste.",
