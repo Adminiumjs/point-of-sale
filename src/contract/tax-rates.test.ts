@@ -49,8 +49,15 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
       let food: unknown;
       const menu: Record<string, Row> = {};
 
+      /** The receipt Invoices & Receipts draws and emails: its figures. */
+      const drawn = async (id: unknown) => {
+        const reply = await s.staff.post<{ printUrl: string; document: { subject: { fields: Record<string, number> } } }>('/api/v1/apps/pos/documents/render', { kind: 'receipt', ref: 'tickets', pk: { id } });
+        expect([200, 201], JSON.stringify(reply.body).slice(0, 400)).toContain(reply.status);
+        const { subtotal, tax, total } = reply.body.document.subject.fields;
+        return { figures: [subtotal, tax, total], page: (await s.staff.get(reply.body.printUrl)).bytes.toString('utf8') };
+      };
       const shop = async (addOns: string[]) => {
-        s = await standUp(engine as Engine, PORT, `pos_tax_${String(addOns.length)}_${engine}`, { addOns, now: NOON });
+        s = await standUp(engine as Engine, PORT, `pos_tax_${addOns[0]!}_${engine}`, { addOns, now: NOON });
         cashierCaller = await s.member('cashier', 'Maya Ortiz');
         cashier = s.as(cashierCaller);
         manager = s.as(await s.member('manager', 'Tom Reyes'));
@@ -61,7 +68,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         const drinks = (await manager.insert('menu_categories', { name: 'Drinks' }))['id'];
         for (const [name, price, category] of [['Stew', 13.35, food], ['Croissant', 3.8, food], ['Beer', 4.2, drinks], ['Latte', 4.9, drinks]] as const) menu[name] = await manager.insert('menu_items', { name, price, category_id: category, available: true });
       };
-      beforeAll(() => shop([]), 600_000);
+      beforeAll(() => shop(['invoices']), 600_000);
       afterAll(async () => {
         vi.unstubAllEnvs();
         await s?.server.stop();
@@ -150,6 +157,10 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         expect([cents(row['total']), three(row, 'net'), three(row, 'tax')]).toEqual([3425, [1118, 1958, 0], [212, 137, 0]]);
         const paid = await pay(id);
         expect(cents(paid['charged'])).toBe(3425);
+        // On the drawn receipt the subtotal is without the tax: nothing looks like a reduction.
+        const paper = await drawn(id);
+        expect(paper.figures).toEqual([3076, 349, 3425]);
+        expect(paper.page).not.toMatch(/-\s?\$?3\.49|−\s?\$?3\.49/);
         const lines = await linesOf(id);
         const refund = await giveBack(id, [{ line: lines[0]!['id'], qty: 1 }]);
         expect([cents(refund['amount']), three(refund, 'net'), three(refund, 'tax')]).toEqual([1335, [0, 1248, 0], [0, 87, 0]]);

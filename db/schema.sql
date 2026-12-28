@@ -303,7 +303,8 @@ CREATE TABLE pos_tickets (
   goods_back_1 NUMERIC(12, 2) DEFAULT 0,
   goods_back_2 NUMERIC(12, 2) DEFAULT 0,
   goods_back_3 NUMERIC(12, 2) DEFAULT 0,
-  amount_back NUMERIC(12, 2) DEFAULT 0
+  amount_back NUMERIC(12, 2) DEFAULT 0,
+  paper_subtotal NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_rewards (

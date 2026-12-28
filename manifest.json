@@ -5717,6 +5717,51 @@
               }
             },
             "default": 0
+          },
+          {
+            "ref": "paper_subtotal",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "subtotal",
+                      0
+                    ]
+                  },
+                  {
+                    "if": [
+                      {
+                        "eq": [
+                          "tax_mode",
+                          "included"
+                        ]
+                      },
+                      {
+                        "coalesce": [
+                          "tax",
+                          0
+                        ]
+                      },
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -22190,7 +22235,7 @@
           ]
         },
         "subtotal": {
-          "column": "subtotal"
+          "column": "paper_subtotal"
         },
         "tax": {
           "column": "tax"
