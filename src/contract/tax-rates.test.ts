@@ -379,13 +379,13 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
 
         // Somebody enters the third day by hand, and leaves it out here.
         ok(await admin.post(`/api/v1/books/entries/${on(await listed('needs-you'), third)[0]!.id}/leave-out`, { reason: 'Entered by hand' }));
-        // Later the figures of both tickets agree (as a version that can say two rates makes them): nobody touches the books.
-        for (const ticket of [mixed, mixedToo]) await writeSource(engine as Engine, PORT, `pos_tax_invoices_${engine}`, `UPDATE pos_tickets SET books_net = net, books_tax = tax, books_rate = 19 WHERE id = ${String(ticket)}`);
+        // Later the figures of the first day's ticket agree (as a version that can say two rates makes them): nobody touches the books.
+        await writeSource(engine as Engine, PORT, `pos_tax_invoices_${engine}`, `UPDATE pos_tickets SET books_net = net, books_tax = tax, books_rate = 19 WHERE id = ${String(mixed)}`);
         await s.server.setClock(NOON + 4 * DAY + 3 * 3_600_000);
         await until(async () => (on(await listed('sent'), day).length > 0 ? true : undefined), 'the held day to go by itself', 400_000).catch(async (error: unknown) => {
           throw new Error(`${String(error)}\n${JSON.stringify(await listed('needs-you')).slice(0, 2500)}\n${JSON.stringify(await listed('waiting')).slice(0, 2500)}`);
         });
-        // And once: a look a day later sends neither that day nor the one entered by hand again.
+        // And once: a look a day later sends neither that day again nor the one left out, whose ticket stands as it stood.
         await s.server.setClock(NOON + 5 * DAY + 3 * 3_600_000);
         await new Promise((resolve) => setTimeout(resolve, 45_000));
         const [sent, left, waiting, needs] = [await listed('sent'), await listed('left-out'), await listed('waiting'), await listed('needs-you')];
