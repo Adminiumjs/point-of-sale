@@ -23,6 +23,7 @@ import type { LiveFrame } from '../data/live';
 import type { Snapshot } from '../data/adminiumSource';
 import type { HeldTicket, KdsOrder, KdsStatus, LineItem, PickupOrder, Reservation, Ticket } from '../data/types';
 import { groupsOf, lineName, modLabel } from './calc';
+import { rateOfRow } from './tax';
 import { instant } from '../data/venueTime';
 import { source } from '../data/source';
 import { outbox } from './writes';
@@ -41,6 +42,8 @@ const numberOf = (v: unknown, fallback: number): number => {
   return match === null ? fallback : Number(match[1]);
 };
 
+const yes = (v: unknown): boolean => v === true || v === 1;
+
 function lineOf(id: string, row: Row): LineItem {
   const reward = text(row['reward_id']);
   return {
@@ -52,6 +55,8 @@ function lineOf(id: string, row: Row): LineItem {
     note: text(row['notes']) ?? '',
     seat: Number(row['seat'] ?? 1),
     sent: row['sent_at'] !== null && row['sent_at'] !== undefined,
+    ...(yes(row['takeaway']) ? { away: true } : {}),
+    ...rateOfRow(row),
     ...(reward === null ? {} : { rewardId: reward }),
     // A gift card load from another till: its code arrives with the next read.
     ...(text(row['gift_card_id']) === null ? {} : { giftCard: { cardId: text(row['gift_card_id'])!, code: '', amount: Number(row['unit_price'] ?? 0) } }),
@@ -227,13 +232,29 @@ function applyTicket(frame: LiveFrame, id: string): void {
   });
 }
 
+/**
+ * To take away or not, and the rate, as the row says. While this till still
+ * has something to save on that ticket, what was pressed here stands: its own
+ * answer follows.
+ */
+function taxedAs(current: LineItem, row: Row, unsaved: boolean): Pick<LineItem, 'away' | 'rateNo'> {
+  const here = current.away === true;
+  const away = unsaved || row['takeaway'] === undefined ? here : yes(row['takeaway']);
+  const rate = 'rate_no' in row && yes(row['takeaway']) === away ? rateOfRow(row).rateNo : away === here ? current.rateNo : undefined;
+  return { away: away ? true : undefined, rateNo: rate };
+}
+
 function applyLine(frame: LiveFrame, id: string): void {
   const row = frame.row ?? {};
   const gone = frame.kind === 'record.delete' || (row['voided_at'] !== null && row['voided_at'] !== undefined);
-  onLine(id, text(row['ticket_id']), (current) => {
+  const ticket = text(row['ticket_id']);
+  const { ticket: own, held } = usePos.getState();
+  const rid = ticket === null ? undefined : [own, ...held].find((one) => same(one.rid, ticket))?.rid;
+  const unsaved = rid !== undefined && outbox().pendingIn(rid) > 0;
+  onLine(id, ticket, (current) => {
     if (gone) return null;
     if (current === undefined) return lineOf(id, row);
-    return { ...current, qty: Number(row['qty'] ?? current.qty), note: text(row['notes']) ?? current.note, sent: current.sent || row['sent_at'] != null };
+    return { ...current, ...taxedAs(current, row, unsaved), qty: Number(row['qty'] ?? current.qty), note: text(row['notes']) ?? current.note, sent: current.sent || row['sent_at'] != null };
   });
 }
 

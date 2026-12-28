@@ -195,6 +195,17 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         expect(day.mixed).toContain(number);
       }, 120_000);
 
+      it('a till open since before the owner changed a rate: totals, table and the letters on the paper are Adminium’s', async () => {
+        const water = await manager.insert('menu_items', { name: 'Water', price: 2.5, category_id: food, tax_class: 'rate_1', available: true });
+        const till = await openTill(cashierCaller);
+        await manager.update('menu_items', water['id'], { tax_class: 'rate_2' });
+        for (const id of [water['id'], menu['Beer']!['id']]) till.s().tapTile(String(id));
+        await till.calm();
+        const { sale } = await till.pay();
+        expect(sale.rates?.map((one) => [one.bp, cents(one.net), cents(one.tax)])).toEqual([[1900, 420, 80], [700, 250, 18]]);
+        expect(sale.items.map((one) => [one.name, one.rateBp])).toEqual([['Water', 700], ['Beer', 1900]]);
+      }, 120_000);
+
       it('two hundred made-up tickets: the till’s estimate is Adminium’s figure, rate by rate; and what goes back never passes what a rate took', async () => {
         // Adminium answers one person 300 times a minute: several write these, and wait when told to.
         const hands = [manager];

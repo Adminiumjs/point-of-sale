@@ -117,6 +117,7 @@ interface WireRefund {
   id: Key;
   ticket_id: Key;
   amount: Num;
+  refund_state?: string | null;
 }
 interface WireRefundItem {
   refund_id: Key;
@@ -249,6 +250,8 @@ export function portHistory(
         if (own.length > 1) mixed.push(row.number ?? key(row.id));
       }
       for (const row of back) {
+        // A refund that could not be sent gave nothing back.
+        if (row.refund_state === 'not-sent') continue;
         const ticket = known.get(key(row.ticket_id));
         if (ticket === undefined) continue;
         rates = addRates(rates, ratesOfRow(row as unknown as Record<string, unknown>, taxOfRow(ticket as unknown as Record<string, unknown>)), -1);

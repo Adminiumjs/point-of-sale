@@ -234,8 +234,9 @@ export function estimate(lines: readonly EstimateLine[], discount: Pick<Discount
   };
 }
 
-/** Which rate a line is sold at: its item's, or the item's for take-away. */
+/** Which rate a line is sold at: what its row says; before that, its item's, or the item's for take-away. */
 export const lineRate = (li: LineItem): RateNo | undefined => {
+  if (li.rateNo !== undefined) return li.rateNo;
   const item = itemById(li.id);
   return li.away === true ? (item?.rateAway ?? item?.rate) : item?.rate;
 };
@@ -382,4 +383,4 @@ export const demoSale = (ticket: { items: LineItem[]; number: number; table: str
 
 // Re-exported so existing callers keep importing it from here; the definition
 // lives in data/key.ts so the seed data can derive its keys from the same code.
-export { keyOf } from '../data/key';
+export { freeKey, keyOf } from '../data/key';

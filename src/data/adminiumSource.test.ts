@@ -83,6 +83,7 @@ const ROWS: Rows = {
   ],
   refunds: [
     { id: 'r1', ticket_id: 53, method: 'cash', amount: '1.20', tax: '0.09', refunded_at: at('09:30') },
+    { id: 'r2', ticket_id: 51, method: 'online', amount: '3.00', tax: '0.22', refunded_at: at('09:31'), refund_state: 'not-sent' },
     { id: 'r0', ticket_id: 50, method: 'card', amount: '50.00', tax: '3.80', refunded_at: YESTERDAY },
   ],
   refundItems: [{ id: 'ri1', refund_id: 'r1', ticket_item_id: 64, qty: 1 }],
@@ -408,7 +409,9 @@ describe('tax by rate for a shift', () => {
       { id: 2, number: '6302', tax_rate_bp: 1900, tax_rate_2_bp: 700, net_1: '9.80', tax_1: '1.86', net_2: '0.00', tax_2: '0.00' },
     ];
     // One from the shift's own ticket, one of a ticket paid the week before, under another second rate.
-    const back = [{ id: 'a', ticket_id: 1, net_2: '13.35', tax_2: '0.93' }, { id: 'b', ticket_id: 9, net_2: '1.00', tax_2: '0.05' }];
+    const back = [{ id: 'a', ticket_id: 1, net_2: '13.35', tax_2: '0.93' }, { id: 'b', ticket_id: 9, net_2: '1.00', tax_2: '0.05' },
+      // One that could not be sent gave nothing back.
+      { id: 'c', ticket_id: 1, net_1: '4.20', tax_1: '0.80', refund_state: 'not-sent' }];
     const asked: { ref: string; where: unknown }[] = [];
     const port = {
       list: async (ref: string, opts: { where?: { column?: string } }) => {

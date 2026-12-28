@@ -117,6 +117,19 @@ describe('what the till saves', () => {
     expect(new Set(s().ticket.items.map((x) => x.key)).size).toBe(3);
   });
 
+  it('eat in and take away of one item never end on one line, however the ticket was switched', async () => {
+    s().tapTile('banana');
+    s().setLineAway(s().ticket.items[0]!.key, true);
+    s().tapTile('banana');
+    s().setAway(true);
+    s().setAway(false);
+    s().setLineAway(s().ticket.items[1]!.key, true);
+    s().tapTile('banana');
+    await settled();
+    expect(s().ticket.items.map((x) => [x.qty, x.away === true])).toEqual([[2, false], [1, true]]);
+    expect(new Set(s().ticket.items.map((x) => x.key)).size).toBe(2);
+  });
+
   it('sends: the lines are stamped, and the ticket goes to the kitchen', async () => {
     s().tapTile('croissant');
     s().send();

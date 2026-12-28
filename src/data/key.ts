@@ -33,3 +33,7 @@ export function keyOf(id: string, selection: Selection = {}, note?: string, seat
   if (away) parts.push('away');
   return parts.join('|');
 }
+
+/** The key, or, where another line of the ticket has it already, one of this line's own. */
+export const freeKey = (key: string, taken: readonly { key: string }[], rid: string | undefined): string =>
+  taken.some((line) => line.key === key) ? `${key}~${rid ?? String(taken.length)}` : key;

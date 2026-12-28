@@ -104,6 +104,7 @@ import {
   discountAmt,
   itemById,
   keyOf,
+  freeKey,
   lineTotal,
   lineUnit,
   modLabel,
@@ -124,7 +125,7 @@ import {
   ticketRates,
   total,
 } from './calc';
-import { RATE_NOS, rateNoOf, ratesOfRow, refundRates, taxOfRow, taxOn, usedRates, type RateNo, type RateSum, type TaxSettings } from './tax';
+import { RATE_NOS, rateNoOf, rateOfRow, ratesOfRow, refundRates, taxOfRow, taxOn, usedRates, type RateNo, type RateSum, type TaxSettings } from './tax';
 
 type CardState = 'waiting' | 'reading' | 'approved' | 'declined';
 type SplitMode = 'none' | 'even' | 'amount';
@@ -1008,6 +1009,13 @@ function demoCode(taken: Reservation[]): string {
   }
 }
 
+/** Whether a parked ticket goes out of the door: as it was parked, or, from another till, when all of its goods do. */
+const awayOf = (h: HeldTicket): { away?: boolean } => {
+  if (h.away !== undefined) return { away: h.away };
+  const goods = h.items.filter((li) => li.giftCard === undefined);
+  return goods.length > 0 && goods.every((li) => li.away === true) ? { away: true } : {};
+};
+
 /** The ticket on the register, parked on the held tray — its member goes with it. */
 const parked = (tk: Ticket, discount: Discount | null = null): HeldTicket => ({
   number: tk.number,
@@ -1097,13 +1105,15 @@ export const usePos = create<PosState>()((set, get) => {
     const selection = opt.selection ?? {};
     const away = get().ticket.away === true;
     const k = keyOf(id, selection, opt.note, opt.seat, opt.rewardId, away);
-    const i = items.findIndex((x) => x.key === k);
+    // A line another till has sent the other way since is not joined, whatever its key says.
+    const i = items.findIndex((x) => x.key === k && (x.away === true) === away);
     if (i >= 0) {
       items[i] = { ...items[i], qty: items[i].qty + (opt.qty || 1) };
     } else {
+      const rid = outbox().temp();
       items.push({
-        key: k,
-        rid: outbox().temp(),
+        key: freeKey(k, items, rid),
+        rid,
         id,
         qty: opt.qty || 1,
         selection,
@@ -1124,6 +1134,7 @@ export const usePos = create<PosState>()((set, get) => {
       const options = chosenOptions(li).map((o) => ({ modifier_id: itemKey(o.id), price_delta: o.delta }));
       void outbox().insert(ticketRid, 'ticket_items', lineValues(ticketRid, li), {
         temp: li.rid,
+        onSaved: (row) => knowRate(li.rid, row),
         ...(options.length === 0 ? {} : { children: [{ ref: 'ticket_item_modifiers', via: 'ticket_item_id', rows: options }] }),
         onRefused: (error) => {
           dropLine(li.rid);
@@ -1132,22 +1143,32 @@ export const usePos = create<PosState>()((set, get) => {
       });
     }
   };
+  /** The rate Adminium sold a line at, from its answer: the menu here may be older. An answer from before the last press says nothing. */
+  const knowRate = (rid: string | undefined, row: Readonly<Record<string, unknown>>) => {
+    const sold = rateOfRow(row as Parameters<typeof rateOfRow>[0]);
+    if (rid === undefined || sold.rateNo === undefined) return;
+    const away = row['takeaway'] === true || row['takeaway'] === 1;
+    const known = (items: LineItem[]) => items.map((li) => (li.rid === rid && (li.away === true) === away && li.rateNo !== sold.rateNo ? { ...li, ...sold } : li));
+    set((s) => ({ ticket: { ...s.ticket, items: known(s.ticket.items) } }));
+  };
   /** Lines that go out of the door, or stay: Adminium taxes them again. */
   const sendAway = (keys: string[], away: boolean) => {
     if (keys.length === 0) return;
     const items = get().ticket.items;
-    const next = items.map((li) => {
-      if (!keys.includes(li.key)) return li;
-      const { away: _was, ...rest } = li;
+    const next = items.filter((li) => !keys.includes(li.key));
+    // In the order they stand; each key is free among the lines that stay and those already changed.
+    const changed = new Map<LineItem, LineItem>();
+    for (const li of items) {
+      if (!keys.includes(li.key)) continue;
+      const { away: _was, rateNo: _rate, ...rest } = li;
       // Its key says so too, so the same item rung up again joins the right line.
-      const key = keyOf(li.id, li.selection, li.note, li.seat, li.rewardId, away);
-      return { ...rest, ...(away ? { away: true } : {}), key: items.some((x) => x.key === key) ? li.key : key };
-    });
-    set((s) => ({ ticket: { ...withoutServer(s.ticket), items: next } }));
+      const key = freeKey(keyOf(li.id, li.selection, li.note, li.seat, li.rewardId, away), [...next, ...changed.values()], li.rid);
+      changed.set(li, { ...rest, ...(away ? { away: true } : {}), key });
+    }
+    set((s) => ({ ticket: { ...withoutServer(s.ticket), items: items.map((li) => changed.get(li) ?? li) } }));
     const ticketRid = ensureTicket();
-    for (const li of next) {
-      const was = items.find((x) => x.rid === li.rid);
-      if (li.rid !== undefined && was !== undefined && was.away !== li.away) void outbox().update(ticketRid, 'ticket_items', li.rid, { takeaway: away }, { onRefused: refused });
+    for (const [was, li] of changed) {
+      if (li.rid !== undefined && was.away !== li.away) void outbox().update(ticketRid, 'ticket_items', li.rid, { takeaway: away }, { onRefused: refused, onSaved: (row) => knowRate(li.rid, row) });
     }
   };
   /** The item as it is usually had: every required choice at its first free option. */
@@ -2504,7 +2525,7 @@ export const usePos = create<PosState>()((set, get) => {
           seats: h.seats || 2,
           openedAt: h.at,
           items: h.items,
-          ...(h.away === undefined ? {} : { away: h.away }),
+          ...awayOf(h),
           ...(h.tax === undefined ? {} : { tax: h.tax }),
           ...(h.customerId === undefined ? {} : { customerId: h.customerId }),
         },
@@ -2651,9 +2672,9 @@ export const usePos = create<PosState>()((set, get) => {
       else move([]);
       const items = s.ticket.items.map((x) => ({ ...x }));
       h.items.forEach((x) => {
-        const i = items.findIndex((y) => y.key === x.key);
+        const i = items.findIndex((y) => y.key === x.key && (y.away === true) === (x.away === true));
         if (i >= 0) items[i] = { ...items[i], qty: items[i].qty + x.qty, sent: items[i].sent && x.sent };
-        else items.push({ ...x });
+        else items.push({ ...x, key: freeKey(x.key, items, x.rid) });
       });
       set({
         ticket: { ...s.ticket, items },

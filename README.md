@@ -245,7 +245,9 @@ A shop has one tax rate, or up to three: food at one, drinks at another.
 - **Eat in or take away** is asked on the ticket only where an item is taxed differently to take away. A single item on
   the ticket can be switched too.
 - **A ticket** keeps the rates, and the way the tax is counted, from when it was opened. A change in Settings is for the
-  next ticket. An item keeps the rate it was rung up at.
+  next ticket. An item keeps the rate it was rung up at. **Reload each till after changing rates:** until then it may
+  show the old rate for a moment, before Adminium's figures arrive, and it doesn't ask for take-away where that is new.
+  The total and the receipt are right all the same.
 - **A discount on the whole ticket** is shared over the rates by what was sold at each. What Offers takes off an item
   comes off that item's rate. The tax is rounded once for each rate.
 - **A refund** gives an item back at the rate it was sold at. No rate ever gives back more than it took.

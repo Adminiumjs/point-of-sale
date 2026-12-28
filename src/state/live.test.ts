@@ -61,6 +61,47 @@ describe('what another till changes, this one shows', () => {
     expect(s().held[0]!.items).toEqual([]);
   });
 
+  it('shows a line another till sent out of the door as that, at the rate its row says, and sends a change of it', async () => {
+    applyFrame({ table: 'tickets', kind: 'record.create', id: '70', row: { id: 70, number: '1050', table_id: null, status: 'open' } });
+    applyFrame({ table: 'ticket_items', kind: 'record.create', id: '80', row: { id: 80, ticket_id: 70, menu_item_id: 'croissant', qty: 1, takeaway: true, rate_no: 2 } });
+    expect(s().held[0]!.items[0]).toMatchObject({ away: true, rateNo: 2 });
+    // Taken up here, all of it goes out; told to stay, Adminium hears it.
+    const sink = memorySink();
+    setSink(sink);
+    s().resumeHeld(1050);
+    expect(s().ticket.away).toBe(true);
+    s().setAway(false);
+    await settled();
+    expect(sink.calls.at(-1)).toMatchObject({ op: 'update', ref: 'ticket_items', values: { takeaway: false } });
+    // The other way round, from the other till, on the ticket that is open here.
+    expect(s().ticket.items[0]!.away).toBeUndefined();
+    applyFrame({ table: 'ticket_items', kind: 'record.update', id: '80', row: { id: 80, ticket_id: 70, qty: 1, takeaway: true, rate_no: 2 } });
+    expect(s().ticket.items[0]).toMatchObject({ away: true, rateNo: 2 });
+    applyFrame({ table: 'ticket_items', kind: 'record.update', id: '80', row: { id: 80, ticket_id: 70, qty: 1, takeaway: false, rate_no: 1 } });
+    expect(s().ticket.items[0]).toMatchObject({ rateNo: 1 });
+    expect(s().ticket.items[0]!.away).toBeUndefined();
+  });
+
+  it('a late frame does not undo “to take away” pressed here and not saved yet', async () => {
+    const inner = memorySink();
+    let answer!: () => void;
+    const gate = new Promise<void>((resolve) => (answer = resolve));
+    setSink({ ...inner, update: async (ref, id, patch) => (await gate, inner.update(ref, id, patch)) });
+    s().tapTile('croissant');
+    await settled();
+    const line = String(outbox().resolve(s().ticket.items[0]!.rid!));
+    const ticket = String(outbox().resolve(s().ticket.rid!));
+    s().setLineAway(s().ticket.items[0]!.key, true);
+    // The echo of the line as it was rung up, only now.
+    applyFrame({ table: 'ticket_items', kind: 'record.create', id: line, row: { id: line, ticket_id: ticket, menu_item_id: 'croissant', qty: 1, takeaway: false, rate_no: 1 } });
+    expect(s().ticket.items[0]!.away).toBe(true);
+    // Nor its rate, which was the one for here.
+    expect(s().ticket.items[0]!.rateNo).toBeUndefined();
+    answer();
+    await settled();
+    expect(s().ticket.items[0]!.away).toBe(true);
+  });
+
   it('knows its own lines when the server announces them, instead of adding them twice', async () => {
     s().tapTile('croissant');
     await settled();

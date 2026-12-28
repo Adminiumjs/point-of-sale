@@ -98,6 +98,12 @@ export const taxOfRow = (row: Readonly<Record<string, Cell>>): TaxSettings => ({
   mode: row['tax_mode'] === 'included' ? 'included' : 'added',
 });
 
+/** The rate a line's row says it was sold at; nothing on a gift card load. */
+export const rateOfRow = (row: Readonly<Record<string, Cell>>): { rateNo?: RateNo } => {
+  const no = num(row['rate_no']);
+  return no === 1 || no === 2 || no === 3 ? { rateNo: no } : {};
+};
+
 /** Net and tax of each rate, as Adminium worked them out for a ticket (or, with the ticket's rates, for a refund). In money. */
 export const ratesOfRow = (row: Readonly<Record<string, Cell>>, tax: TaxSettings = taxOfRow(row)): RateSum[] =>
   usedRates(RATE_NOS.map((no) => ({ no, bp: tax.rates[no - 1] ?? 0, net: num(row[`net_${String(no)}`]), tax: num(row[`tax_${String(no)}`]) })));

@@ -90,6 +90,8 @@ export interface LineItem {
   sent: boolean;
   /** Sold to take away: an item may be taxed otherwise then. */
   away?: boolean;
+  /** The tax rate Adminium sold it at, once it has said so: the menu here may be older. */
+  rateNo?: RateNo;
   /** What one costs as Adminium says it, once it has said so: the menu may have changed since it was rung up, or a manager gave it another price. */
   price?: number;
   /**

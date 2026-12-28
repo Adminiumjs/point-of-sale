@@ -57,7 +57,7 @@ import type { DataSource } from './source';
 import { instant, venueMidnight } from './venueTime';
 import { listAll, listIn } from './listing';
 import { wayOf, type PaymentWay } from './payments';
-import { NO_TAX, taxOfRow, type RateNo, type TaxSettings } from '../state/tax';
+import { NO_TAX, rateOfRow, taxOfRow, type RateNo, type TaxSettings } from '../state/tax';
 
 /* --------------------------------------------------------------- the wire */
 
@@ -230,6 +230,7 @@ interface WireRefund {
   amount: Num;
   tax: Num;
   refunded_at: string;
+  refund_state?: string | null;
 }
 interface WireShift {
   id: Key;
@@ -601,6 +602,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
           seat: num(row.seat),
           sent: row.sent_at !== null,
           ...(yes(row.takeaway) ? { away: true } : {}),
+          ...rateOfRow(row as unknown as Record<string, unknown>),
           ...(row.price === null || row.price === undefined || (row.menu_item_id === null && row.reward_id === null) ? {} : { price: num(row.price) }),
           ...(row.reward_id === null || row.reward_id === undefined ? {} : { rewardId: key(row.reward_id) }),
           ...(row.gift_card_id === null || row.gift_card_id === undefined
@@ -750,7 +752,8 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
       qr: sum('qr'),
       gift: sum('gift_card'),
       tips: cents([...takings.map((row) => row.tip ?? 0), ...lateTips.filter((row) => instant(row.at) >= shiftStart).map((row) => row.amount)]),
-      refunds: cents(refunds.filter((row) => instant(row.refunded_at) >= shiftStart).map((row) => row.amount)),
+      // Money that could not be sent back is still the business's.
+      refunds: cents(refunds.filter((row) => instant(row.refunded_at) >= shiftStart && row.refund_state !== 'not-sent').map((row) => row.amount)),
       cashRefunds: cents(refunds.filter((row) => instant(row.refunded_at) >= shiftStart && row.method === 'cash').map((row) => row.amount)),
       comps: 0,
     };
