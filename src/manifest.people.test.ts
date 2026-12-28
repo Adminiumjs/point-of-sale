@@ -66,8 +66,8 @@ describe("the shop's people", () => {
   });
 
   it('ask for the Adminium that reads them, and come as a patch', () => {
-    expect(m.compatibility.minAdminiumVersion).toBe('0.4.17');
-    expect(m.version).toBe('0.3.10');
+    expect(m.compatibility.minAdminiumVersion).toBe('0.4.22');
+    expect(m.version).toBe('0.3.11');
     expect(valid(m)).toMatchObject({ ok: true });
   });
 
@@ -130,6 +130,7 @@ describe('the tables the law keeps', () => {
       ['tickets', { law: 'tax' }],
       ['payments', { law: 'tax' }],
       ['refunds', { law: 'tax' }],
+      ['tip_changes', { law: 'tax' }],
       ['gift_card_ledger', { law: 'tax' }],
     ]);
   });

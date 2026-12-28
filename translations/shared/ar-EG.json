@@ -1,4 +1,12 @@
 {
+  "tipAfter.saved": "حُفظ البقشيش: {amount}",
+  "tipAfter.askManager": "اسأل المدير. أُغلقت الوردية، أو أن شخصًا آخر أخذ هذه التذكرة.",
+  "tipAfter.tooLittle": "تغيّر البقشيش على نقطة بيع أخرى. افتح التذكرة من جديد.",
+  "gift.toastLeft": "لم يتبقَّ في هذه البطاقة سوى {amount}",
+  "toast.menuPrice": "تغيّر أحد الأسعار. تعرض التذكرة السعر الجديد.",
+  "staff.askSent": "أُرسل. سيؤكده المدير.",
+  "staff.askOffline": "لا يوجد اتصال. حاول بعد قليل.",
+  "staff.askWrong": "النهاية قبل البداية.",
   "ticket.reward": "مكافأة",
   "points.count": "{n} نقطة|{n} نقطة|{n} نقطة|{n} نقاط|{n} نقطة|{n} نقطة",
   "points.notMember": "ليس عضوًا",

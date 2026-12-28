@@ -123,6 +123,7 @@ export const chosenOptions = (li: LineItem): ModifierGroup['options'] => {
  * ordering's rule). A reward's line is free: the member's points paid for it.
  */
 export const lineUnit = (li: LineItem): number => {
+  if (li.price !== undefined && li.giftCard === undefined) return li.price;
   if (li.rewardId !== undefined) return 0;
   // A gift card load is its own price: nothing on the menu, no options.
   if (li.giftCard !== undefined) return li.giftCard.amount;

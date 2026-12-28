@@ -382,6 +382,7 @@ describe('closed sales, read when Refund asks', () => {
         discount: 0,
         tax: 0.37,
         total: 4.87,
+        tip: 0,
         refunded: 1.2,
         // Payment by payment: a refund names the one it goes back to.
         payments: [{ id: 'p1', method: 'card', amount: 4.5 }],

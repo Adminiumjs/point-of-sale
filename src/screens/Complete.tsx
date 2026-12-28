@@ -7,6 +7,7 @@ import { useI18n } from '../i18n';
 import { DEMO } from '../surface';
 import { Icon } from '../components/Icon';
 import { TotalLabel } from '../components/Figures';
+import { TipAfter } from '../components/TipAfter';
 import { CardPrints } from '../components/CardPrints';
 import { css } from '../components/css';
 import { TextResult } from '../components/TextResult';
@@ -173,6 +174,8 @@ export function Complete() {
               <Icon name="printer" size={21} />
               {t('complete.printReceipt')}
             </button>
+            {/* A tip the guest wrote on the slip: entered now, or later from today's tickets. */}
+            {s.connected && <TipAfter sale={{ rid: sale.rid, number: sale.number, tip: sale.tip, payments: s.sales.find((x) => x.rid === sale.rid)?.payments ?? [] }} />}
             {/*
               * Email only while Invoices & Receipts is attached: it draws the
               * receipt the email carries. Without it there is no button at all.

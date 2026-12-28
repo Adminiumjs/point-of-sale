@@ -73,6 +73,7 @@ interface WireSettings {
   receipt_footer: string | null;
   tax_rate_bp: Num;
   tip_presets: unknown;
+  discount_max?: Num | null;
 }
 interface WireRules {
   opens: string;
@@ -169,6 +170,8 @@ interface WireTicketItem {
   name: string;
   qty: Num;
   unit_price: Num;
+  /** What one costs: Adminium's figure. `unit_price` is what a till sent. */
+  price?: Num | null;
   seat: Num;
   notes: string | null;
   sent_at: string | null;
@@ -251,7 +254,7 @@ interface WireReservation {
  * set, and `schema-contract.test.ts` holds it to what the manifest installs.
  */
 export const REQUIRED = {
-  settings: ['id', 'venue_name', 'venue_mark', 'address', 'phone', 'tax_rate_bp', 'tip_presets', 'receipt_footer', 'tagline', 'accent', 'accent_dark', 'look'],
+  settings: ['id', 'venue_name', 'venue_mark', 'address', 'phone', 'tax_rate_bp', 'tip_presets', 'discount_max', 'receipt_footer', 'tagline', 'accent', 'accent_dark', 'look'],
   bookingRules: ['id', 'opens', 'closes', 'slot_minutes', 'covers_per_slot', 'days_ahead', 'max_party', 'hold_minutes', 'cancel_hours', 'occasions'],
   staff: ['id', 'name', 'initials', 'role', 'email', 'active'],
   menuCategories: ['id', 'slug', 'name', 'position', 'icon', 'tint'],
@@ -260,9 +263,11 @@ export const REQUIRED = {
   modifiers: ['id', 'group_id', 'slug', 'name', 'price_delta', 'available', 'position'],
   restaurantTables: ['id', 'label', 'seats', 'zone', 'position'],
   tickets: ['id', 'number', 'table_id', 'status', 'kitchen_status', 'held', 'guests', 'subtotal', 'tax', 'total', 'opened_at', 'sent_at', 'closed_at', 'customer_id', 'channel', 'pickup_code', 'pickup_stage', 'ready_at', 'notified_at'],
-  ticketItems: ['id', 'ticket_id', 'menu_item_id', 'name', 'qty', 'unit_price', 'seat', 'notes', 'sent_at', 'voided_at', 'reward_id', 'gift_card_id'],
+  ticketItems: ['id', 'ticket_id', 'menu_item_id', 'name', 'qty', 'unit_price', 'price', 'seat', 'notes', 'sent_at', 'voided_at', 'reward_id', 'gift_card_id'],
   ticketItemModifiers: ['id', 'ticket_item_id', 'modifier_id', 'price_delta'],
   payments: ['id', 'ticket_id', 'method', 'amount', 'tip', 'reference', 'paid_at'],
+  tipChanges: ['id', 'ticket_id', 'amount', 'at'],
+  clockAsks: ['id', 'clock_id', 'staff_id', 'state'],
   refunds: ['id', 'ticket_id', 'method', 'amount', 'tax', 'refunded_at'],
   refundItems: ['id', 'refund_id', 'ticket_item_id', 'qty'],
   shifts: ['id', 'started_at', 'ended_at', 'opening_float'],
@@ -309,6 +314,7 @@ export interface Snapshot {
    */
   ownCards: number | null;
   tipPresets: number[] | null;
+  discountMax: number | null;
   rules: BookingRules | null;
   staff: Staff[];
   /** Who is clocked in now. */
@@ -405,7 +411,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
     const daysAhead = rulesRow === undefined ? 0 : num(rulesRow.days_ahead);
     const until = new Date(Date.parse(midnight) + (daysAhead + 1) * 86_400_000).toISOString();
 
-    const [live, todaysPayments, refunds, shifts, bookings, clockRows] = await Promise.all([
+    const [live, todaysPayments, refunds, shifts, bookings, clockRows, lateTips] = await Promise.all([
       listAll<WireTicket>(client, 'tickets', {
         size: cap('tickets'),
         max: 10_000,
@@ -428,6 +434,8 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
       }),
       // Who is clocked in: the open time-clock rows.
       listAll<WireClock>(client, 'timeClock', { size: cap('timeClock'), max: 1_000, where: { column: 'clock_out', op: 'is_null' } }),
+      // Tips entered after payment: they are the shift's too.
+      listAll<{ amount: Num; at: string }>(client, 'tipChanges', { size: 200, max: 10_000, where: { column: 'at', op: 'gte', value: midnight } }),
     ]);
     // Pickup orders not yet collected: open ones are in `live`, paid ones are read here.
     const waiting = await listAll<WireTicket>(client, 'tickets', {
@@ -570,6 +578,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
           note: row.notes ?? '',
           seat: num(row.seat),
           sent: row.sent_at !== null,
+          ...(row.price === null || row.price === undefined || (row.menu_item_id === null && row.reward_id === null) ? {} : { price: num(row.price) }),
           ...(row.reward_id === null || row.reward_id === undefined ? {} : { rewardId: key(row.reward_id) }),
           ...(row.gift_card_id === null || row.gift_card_id === undefined
             ? {}
@@ -709,7 +718,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
       cash: sum('cash'),
       qr: sum('qr'),
       gift: sum('gift_card'),
-      tips: cents(takings.map((row) => row.tip ?? 0)),
+      tips: cents([...takings.map((row) => row.tip ?? 0), ...lateTips.filter((row) => instant(row.at) >= shiftStart).map((row) => row.amount)]),
       refunds: cents(refunds.filter((row) => instant(row.refunded_at) >= shiftStart).map((row) => row.amount)),
       cashRefunds: cents(refunds.filter((row) => instant(row.refunded_at) >= shiftStart && row.method === 'cash').map((row) => row.amount)),
       comps: 0,
@@ -766,6 +775,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
       pointsMoved: (settings as unknown as { points_in_offers?: string | null } | undefined)?.points_in_offers ?? null,
       guestLook: settings === undefined ? null : guestLookOf(settings as unknown as Record<string, unknown>),
       ownCards,
+      discountMax: settings?.discount_max === null || settings?.discount_max === undefined ? null : num(settings.discount_max),
       tipPresets: tipPresets.length === 0 ? null : tipPresets.map((p) => p / 100),
       rules,
       staff,
@@ -852,6 +862,7 @@ export function snapshotSource(snap: Snapshot, operator: Staff | null = null, em
     // Unset tax is a visible zero, never a plausible rate nobody chose.
     taxRate: () => snap.taxRate ?? 0,
     /* Tip presets are BUTTONS a cashier taps; the venue's own, else the app's four. */
+    discountMax: () => snap.discountMax,
     tipPresets: () => [...(snap.tipPresets ?? [0, 0.1, 0.15, 0.2])],
     favourites: () => [...snap.favourites],
     zoneOrder: () => [...snap.zones],

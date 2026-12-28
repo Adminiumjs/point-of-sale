@@ -59,14 +59,14 @@ describe('the manifest and the till name the same features', () => {
       // …and after them what Offers & gift cards took off, each printed as taken off (nothing while it is away).
       items: {
         collections: [
-          { table: 'ticket_items', via: 'ticket_id', unless: 'voided_at', columns: { desc: 'name', qty: 'qty', rate: 'unit_price' } },
+          { table: 'ticket_items', via: 'ticket_id', unless: 'voided_at', columns: { desc: 'name', qty: 'qty', rate: 'price' } },
           { addOn: 'offers', table: 'applied', match: { table: 'source_table', row: 'source_row' }, columns: { desc: 'name', rate: 'amount' }, takenOff: ['rate'] },
         ],
       },
       subtotal: { column: 'subtotal' },
       tax: { column: 'tax' },
       total: { column: 'total' },
-      tip: { column: 'tip' },
+      tip: { column: 'tip_now' },
       amount: { column: 'charged' },
       reference: { column: 'number' },
     });

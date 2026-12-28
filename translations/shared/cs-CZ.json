@@ -1,4 +1,12 @@
 {
+  "tipAfter.saved": "Spropitné uloženo: {amount}",
+  "tipAfter.askManager": "Požádejte vedoucího. Směna je uzavřená, nebo účtenku přijal někdo jiný.",
+  "tipAfter.tooLittle": "Spropitné bylo změněno na jiné pokladně. Otevřete účtenku znovu.",
+  "gift.toastLeft": "Na kartě zbývá jen {amount}",
+  "toast.menuPrice": "Cena se změnila. Účtenka ukazuje novou.",
+  "staff.askSent": "Odesláno. Potvrdí to vedoucí.",
+  "staff.askOffline": "Žádné připojení. Zkuste to za chvíli znovu.",
+  "staff.askWrong": "Konec je před začátkem.",
   "ticket.reward": "Odměna",
   "points.count": "{n} bod|{n} body|{n} bodu|{n} bodů",
   "points.notMember": "Není členem",

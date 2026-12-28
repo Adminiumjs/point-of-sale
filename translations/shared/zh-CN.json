@@ -1,4 +1,12 @@
 {
+  "tipAfter.saved": "小费已保存：{amount}",
+  "tipAfter.askManager": "请找经理处理。班次已结束，或这张小票由别人开单。",
+  "tipAfter.tooLittle": "小费已在另一台收银台更改。请重新打开小票。",
+  "gift.toastLeft": "此卡只剩 {amount}",
+  "toast.menuPrice": "有价格已更改。小票显示的是新价格。",
+  "staff.askSent": "已发送，等待经理确认。",
+  "staff.askOffline": "没有连接。请稍后再试。",
+  "staff.askWrong": "下班时间早于上班时间。",
   "ticket.reward": "奖励",
   "points.count": "{n} 积分",
   "points.notMember": "非会员",

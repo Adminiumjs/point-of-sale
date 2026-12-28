@@ -17,7 +17,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.17",
+    "minAdminiumVersion": "0.4.22",
     "engines": [
       "sqlite",
       "postgres",
@@ -3297,6 +3297,17 @@
               "ar-EG": "أُغلقت",
               "zh-CN": "结账时间",
               "zh-TW": "結帳時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "status",
+                  "values": [
+                    "paid"
+                  ]
+                }
+              }
             }
           },
           {
@@ -3979,6 +3990,70 @@
                       0
                     ]
                   }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "books_cards",
+            "type": "money",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Gift cards sold on it",
+              "de-DE": "Darauf verkaufte Geschenkkarten",
+              "fr-FR": "Cartes cadeaux vendues",
+              "da-DK": "Solgte gavekort",
+              "cs-CZ": "Prodané dárkové karty",
+              "ar-EG": "بطاقات الهدايا المباعة فيها",
+              "zh-CN": "售出的礼品卡",
+              "zh-TW": "售出的禮物卡"
+            },
+            "rules": {
+              "formula": {
+                "sub": [
+                  {
+                    "coalesce": [
+                      "subtotal",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "goods",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "books_rate",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Tax rate (percent)",
+              "de-DE": "Steuersatz (Prozent)",
+              "fr-FR": "Taux de taxe (pour cent)",
+              "da-DK": "Momssats (procent)",
+              "cs-CZ": "Sazba daně (procent)",
+              "ar-EG": "نسبة الضريبة (بالمئة)",
+              "zh-CN": "税率（百分比）",
+              "zh-TW": "稅率（百分比）"
+            },
+            "rules": {
+              "formula": {
+                "div": [
+                  {
+                    "coalesce": [
+                      "tax_rate_bp",
+                      0
+                    ]
+                  },
+                  100
                 ]
               }
             }
@@ -6660,6 +6735,32 @@
             }
           },
           {
+            "ref": "refund_done_at",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Money given back at",
+              "de-DE": "Geld zurückgegeben am",
+              "fr-FR": "Argent rendu le",
+              "da-DK": "Penge givet tilbage den",
+              "cs-CZ": "Peníze vráceny dne",
+              "ar-EG": "وقت إعادة المال",
+              "zh-CN": "退款完成时间",
+              "zh-TW": "退款完成時間"
+            },
+            "rules": {
+              "stamp": {
+                "set": "now",
+                "on": {
+                  "column": "refund_state",
+                  "values": [
+                    "done"
+                  ]
+                }
+              }
+            }
+          },
+          {
             "ref": "cash_part",
             "type": "money",
             "nullable": true,
@@ -7472,6 +7573,16 @@
                                 "same": [
                                   "staff_id",
                                   "t_staff"
+                                ]
+                              },
+                              {
+                                "and": [
+                                  {
+                                    "isNull": "staff_id"
+                                  },
+                                  {
+                                    "isNull": "t_staff"
+                                  }
                                 ]
                               },
                               {
@@ -9817,7 +9928,7 @@
             "into": {
               "addOn": "offers",
               "ledger": "points",
-              "action": "points-close"
+              "action": "points-unbring"
             },
             "needs": "points",
             "only": {
@@ -9833,9 +9944,6 @@
               }
             },
             "map": {
-              "kind": {
-                "value": "adjust"
-              },
               "member": "undone_member",
               "points": "back",
               "reason": "undone_reason",
@@ -14408,6 +14516,60 @@
                   "limit": 12
                 }
               }
+            },
+            {
+              "i": "addresses",
+              "widget": "mini-table",
+              "x": 0,
+              "y": 24,
+              "w": 12,
+              "h": 6,
+              "config": {
+                "title": "Emails entered at the till for guests with points",
+                "titles": {
+                  "en-US": "Emails entered at the till for guests with points",
+                  "de-DE": "An der Kasse eingetragene E-Mails von Gästen mit Punkten",
+                  "fr-FR": "E-mails saisis en caisse pour des clients avec des points",
+                  "da-DK": "E-mails indtastet ved kassen for gæster med point",
+                  "cs-CZ": "E-maily zadané na pokladně u hostů s body",
+                  "ar-EG": "رسائل بريد أُدخلت عند الصندوق لضيوف لديهم نقاط",
+                  "zh-CN": "在收银台为有积分的顾客录入的邮箱",
+                  "zh-TW": "在收銀台為有點數的顧客輸入的電子郵件"
+                },
+                "binding": {
+                  "kind": "table-query",
+                  "source": {
+                    "name": "customers",
+                    "type": "table"
+                  },
+                  "shape": "record-list",
+                  "select": [
+                    "name",
+                    "email",
+                    "points",
+                    "reach_by",
+                    "addressed_at"
+                  ],
+                  "filters": [
+                    {
+                      "column": "reach_by",
+                      "op": "is_not_null"
+                    },
+                    {
+                      "column": "points",
+                      "op": "gt",
+                      "value": 0
+                    }
+                  ],
+                  "orderBy": [
+                    {
+                      "column": "addressed_at",
+                      "dir": "desc"
+                    }
+                  ],
+                  "limit": 12
+                }
+              }
             }
           ]
         }
@@ -16570,7 +16732,7 @@
       },
       {
         "key": "offers",
-        "range": ">=1.0.58",
+        "range": ">=1.0.61",
         "reason": {
           "en-US": "Take discount codes, give staff discounts with a reason, sell and accept gift cards, and keep your guests’ points.",
           "de-DE": "Rabattcodes, Personalrabatte mit Grund, Gutscheinkarten und die Punkte Ihrer Gäste.",
@@ -17351,6 +17513,82 @@
           "state": "refund_state",
           "openIn": "/"
         }
+      }
+    ]
+  },
+  "books": {
+    "takings": [
+      {
+        "id": "tickets",
+        "table": "tickets",
+        "number": "number",
+        "sold": {
+          "when": {
+            "column": "status",
+            "in": [
+              "paid"
+            ]
+          },
+          "at": "closed_at"
+        },
+        "kept": [
+          "void"
+        ],
+        "none": [
+          "open",
+          "sent"
+        ],
+        "total": "total",
+        "parts": [
+          {
+            "as": "sales",
+            "net": "net",
+            "tax": "tax",
+            "rate": "books_rate"
+          },
+          {
+            "as": "cards",
+            "amount": "books_cards"
+          }
+        ],
+        "money": {
+          "amount": "took",
+          "tips": "tip",
+          "tipNow": "tip_now",
+          "less": [
+            "refunded_elsewhere"
+          ],
+          "undone": {
+            "method": [
+              "gift_card"
+            ],
+            "when": {
+              "column": "status",
+              "in": [
+                "void"
+              ]
+            }
+          }
+        },
+        "paid": {
+          "column": "paid",
+          "refunds": "left-in"
+        },
+        "refunds": {
+          "at": "refunded_at",
+          "way": "method",
+          "tax": "tax",
+          "only": [
+            "sales"
+          ]
+        }
+      }
+    ],
+    "drawers": [
+      {
+        "table": "shifts",
+        "amount": "over_short",
+        "at": "ended_at"
       }
     ]
   }

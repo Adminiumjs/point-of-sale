@@ -296,6 +296,13 @@ export const ROW_HISTORY_FLOOR = '0.4.17';
 export const PEOPLE_DATA_FLOOR = '0.4.17';
 /** The first Adminium whose reminder is not sent for a row made after its moment (`before.madeAt`). The release round sets the real version here, in this one edit. */
 export const REMINDER_MADE_AT_FLOOR = '0.4.17';
+/** The first Adminium that asks who may record a payment by hand (`payments.payables[].recordBy`). The release round sets the real version here, in this one edit. */
+export const RECORD_BY_FLOOR = '0.4.20';
+
+/** The first Adminium that reads what an app has for the books (`books`, a shape's `books`). The release round sets the real version here, in this one edit. */
+export const BOOKS_FLOOR = '0.4.22';
+/** The first Adminium that books gift cards an add-on sells itself (`books.cards`), that asks whether every payment is entered (`unentered`), and that knows the day a refund was done (`refunds.done`). The release round sets the real version here, in this one edit. */
+export const BOOKS_CARDS_FLOOR = '0.4.23';
 
 /** Whether an entry's chain of `visibleWith` parents ends on an entry that asks nothing of its reader (`openChild`, raw). */
 function openParent(entries: readonly unknown[], index: number, seen: ReadonlySet<number> = new Set()): boolean {
@@ -1179,6 +1186,7 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'column.secondFactor',
   // A buyer's withdrawal from a purchase, made online (LEARNING_044_FLOOR).
   'payments.withdraw',
+  'payments.recordBy',
   // Whose a row of an add-on's table is: a staff column, or `belongs` (ADD_ON_ROWS_FLOOR).
   'addOn.belongs',
   // An add-on whose pages show maps: its install asks whether they are shown (ADD_ON_ROWS_FLOOR).
@@ -1190,6 +1198,13 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   // What a status page's reader answers, and what they pay from it (STATUS_PAGES_FLOOR).
   'statusPages.answers',
   'statusPages.pay',
+  // Which rows are sales and which are money, for the business's own books; and how a shape's invoice goes there (BOOKS_FLOOR).
+  'books',
+  'addOn.shapes.books',
+  // Gift cards an add-on sells on its own page, sales counted as far as they were paid, and the day a refund was done (BOOKS_CARDS_FLOOR).
+  'books.cards',
+  'books.takings.unentered',
+  'books.takings.refunds.done',
   'roles.answersNote',
   'outbox.statusLinks',
   'outbox.statusLinks.orWithout',
@@ -1785,12 +1800,18 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'formula.same': LEARNING_044_FLOOR,
   'column.secondFactor': LEARNING_044_FLOOR,
   'payments.withdraw': LEARNING_044_FLOOR,
+  'payments.recordBy': RECORD_BY_FLOOR,
   'addOn.belongs': ADD_ON_ROWS_FLOOR,
   'addOn.maps': ADD_ON_ROWS_FLOOR,
   'roles.tables.own': ADD_ON_ROWS_FLOOR,
   statusPages: STATUS_PAGES_FLOOR,
   'statusPages.answers': STATUS_PAGES_FLOOR,
   'statusPages.pay': STATUS_PAGES_FLOOR,
+  books: BOOKS_FLOOR,
+  'addOn.shapes.books': BOOKS_FLOOR,
+  'books.cards': BOOKS_CARDS_FLOOR,
+  'books.takings.unentered': BOOKS_CARDS_FLOOR,
+  'books.takings.refunds.done': BOOKS_CARDS_FLOOR,
   'roles.answersNote': STATUS_PAGES_FLOOR,
   'outbox.statusLinks': STATUS_PAGES_FLOOR,
   'outbox.statusLinks.orWithout': STATUS_PAGES_FLOOR,
@@ -2013,6 +2034,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
         out.push({ word: 'payments.refundOnStaff', path: `payments.payables.${String(p)}.refundOn` });
       }
       // A buyer withdraws from the purchase online (LEARNING_044_FLOOR).
+      if (payable['recordBy'] !== undefined) out.push({ word: 'payments.recordBy', path: `payments.payables.${String(p)}.recordBy` });
       if (payable['withdraw'] !== undefined) out.push({ word: 'payments.withdraw', path: `payments.payables.${String(p)}.withdraw` });
     });
     // A row removed through a public entry of an app (an add-on's own link says `publicAccess.ownDelete`).
@@ -2609,6 +2631,20 @@ export function installFloorWords(document: unknown): ManifestWord[] {
   if (document['kind'] !== 'add-on') learning043Words(document, out);
   learningNextWords(document, out);
   addOnRowWords(document, out);
+  if (document['books'] !== undefined) out.push({ word: 'books', path: 'books' });
+  if (isDoc(document['books'])) {
+    if (document['books']['cards'] !== undefined) out.push({ word: 'books.cards', path: 'books.cards' });
+    list(document['books']['takings']).forEach((entry, e) => {
+      if (!isDoc(entry)) return;
+      if (entry['unentered'] !== undefined) out.push({ word: 'books.takings.unentered', path: `books.takings.${String(e)}.unentered` });
+      if (isDoc(entry['refunds']) && entry['refunds']['done'] !== undefined) out.push({ word: 'books.takings.refunds.done', path: `books.takings.${String(e)}.refunds.done` });
+    });
+  }
+  if (isDoc(document['addOn'])) {
+    list(document['addOn']['shapes']).forEach((shape, s) => {
+      if (isDoc(shape) && shape['books'] !== undefined) out.push({ word: 'addOn.shapes.books', path: `addOn.shapes.${String(s)}.books` });
+    });
+  }
   if (document['statusPages'] !== undefined) out.push({ word: 'statusPages', path: 'statusPages' });
   list(document['statusPages']).forEach((page, p) => {
     for (const key of ['answers', 'pay'] as const) if (isDoc(page) && page[key] !== undefined) out.push({ word: `statusPages.${key}`, path: `statusPages.${String(p)}.${key}` });

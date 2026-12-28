@@ -7,6 +7,7 @@ import { history } from '../data/history';
 import type { BackTo, PastSale, PayMethod } from '../data/types';
 import { useI18n, useT, type MessageKey } from '../i18n';
 import { Icon } from '../components/Icon';
+import { TipAfter } from '../components/TipAfter';
 import { AuxHeader, Caps, MONO } from '../components/AuxHeader';
 import { css } from '../components/css';
 
@@ -264,6 +265,11 @@ function Pick({ sale }: { sale: PastSale }) {
       </div>
       <div className="refund-side" style={css('width:40%;min-width:300px;display:flex;flex-direction:column;')}>
         <div className="pos-scroll" style={css('flex:1;min-height:0;overflow-y:auto;padding:22px;')}>
+          {s.connected && sale.tip !== undefined && (
+            <div style={css('margin-bottom:22px;')}>
+              <TipAfter sale={{ rid: sale.rid, number: sale.number, tip: sale.tip, payments: sale.payments ?? [] }} />
+            </div>
+          )}
           <Caps>{t('refund.to')}</Caps>
           {pays.length > 0 ? (
             <div role="radiogroup" aria-label={t('refund.to')} style={css('display:flex;flex-direction:column;gap:8px;margin-bottom:22px;')}>

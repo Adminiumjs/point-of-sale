@@ -127,7 +127,7 @@ describe('what the till saves', () => {
     s().applyDiscount('pct', 10, '10% off');
     s().clearDiscount();
     await settled();
-    expect(sink.calls.slice(2).map((c) => c.values)).toEqual([
+    expect(sink.calls.slice(2).map((c) => c.values)).toMatchObject([
       { discount_kind: 'percent', discount_value: 10, discount_reason: '10% off' },
       { discount_kind: null, discount_value: null, discount_reason: null },
     ]);

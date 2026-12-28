@@ -279,6 +279,26 @@ export function withoutModules<T>(manifest: T, gone: readonly string[]): T {
 
   paymentsWithout(out, goneTables, lostColumns);
 
+  // What is booked goes with its table, its payments or its drawer; and with the last of the takings goes the word.
+  if (isDoc(out['books'])) {
+    const books = out['books'];
+    const payable = (table: unknown): boolean => isDoc(out['payments']) && list(out['payments']['payables']).some((entry) => isDoc(entry) && entry['table'] === table);
+    const takings = list(books['takings']).filter((entry) => !(isDoc(entry) && (onGoneTable(entry['table']) || !payable(entry['table']))));
+    if (Array.isArray(books['drawers'])) {
+      const drawers = list(books['drawers']).filter((drawer) => !(isDoc(drawer) && onGoneTable(drawer['table'])));
+      if (drawers.length === 0) delete books['drawers'];
+      else books['drawers'] = drawers;
+    }
+    const { cards } = books;
+    if (isDoc(cards) && (onGoneTable(cards['table']) || (isDoc(cards['balances']) && onGoneTable(cards['balances']['table'])))) delete books['cards'];
+    if (takings.length > 0) books['takings'] = takings;
+    else {
+      delete books['takings'];
+      delete books['drawers'];
+      if (books['cards'] === undefined) delete out['books'];
+    }
+  }
+
   if (Array.isArray(out['documents'])) {
     const kept = list(out['documents']).filter((entry) => !(inGone(entry) || (isDoc(entry) && onGoneTable(entry['table']))));
     if (kept.length === 0) delete out['documents'];

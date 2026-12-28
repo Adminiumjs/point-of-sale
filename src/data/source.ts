@@ -42,6 +42,8 @@ export interface DataSource {
   taxRate(): number;
   /** Tip presets as fractions — the four buttons on the payment screen. */
   tipPresets(): number[];
+  /** How far a cashier's own discount goes, in percent of the goods; null when the owner set no limit. */
+  discountMax(): number | null;
   /** Menu item ids pinned to the register's first row. */
   favourites(): string[];
   /** The order the floor plan lays its zones out in. */
@@ -114,6 +116,7 @@ export const source: DataSource = {
   venue: () => ((read = true), current.venue()),
   taxRate: () => ((read = true), current.taxRate()),
   tipPresets: () => ((read = true), current.tipPresets()),
+  discountMax: () => ((read = true), current.discountMax()),
   favourites: () => ((read = true), current.favourites()),
   zoneOrder: () => ((read = true), current.zoneOrder()),
   shiftStart: () => ((read = true), current.shiftStart()),

@@ -53,7 +53,7 @@ import { pointsFor, pointsLeft } from './points';
 import { matches as matchesMember } from '../data/loyalty';
 import { demoCards, giftCards, normaliseCode } from '../data/giftCards';
 import { cardPrints, dropCardPrint, keepCardPrint, markCardsPaid, type CardPrint } from './cardPrints';
-import { isOwner, mayIssueCards, mayRunCardMove, mayRunPointsMove } from './may';
+import { isManager, isOwner, mayIssueCards, mayRunCardMove, mayRunPointsMove } from './may';
 import { printOnly } from '../components/print';
 import { SESSION_STAFF_ID } from '../data/sessionOperator';
 import type { OutboxState } from './outbox';
@@ -109,6 +109,8 @@ import {
   modLabel,
   money,
   netSub,
+  itemsSub,
+  type PricingState,
   regTotal,
   remaining,
   round2,
@@ -581,6 +583,10 @@ export interface PosState {
 
   clockIn: (staffId: string) => void;
   clockOut: (staffId: string) => void;
+  /** Ask a manager to put an entry of the time clock right; null when it was sent, else why not. */
+  askHours: (ask: { clockId: string; from: number; to: number | null; reason: string }) => Promise<string | null>;
+  /** The tip of a paid ticket, as it should be, all together; null when it was saved, else why not. */
+  changeTip: (sale: TippedSale, tip: number) => Promise<string | null>;
   addStaff: (person: { name: string; role: string; email: string }) => Promise<boolean>;
   deactivateStaff: (staffId: string) => void;
 
@@ -755,6 +761,31 @@ export function refundMoney(sale: PastSale, sel: number[]): { sub: number; tax: 
   const total = Math.min(round2(sub + tax$), round2(sale.total - sale.refunded));
   return { sub, tax: round2(Math.min(tax$, total)), total: Math.max(0, total) };
 }
+
+/** A paid ticket as the tip sheet needs it. */
+export interface TippedSale {
+  rid?: string | undefined;
+  number: number;
+  tip: number;
+  /** Its payments: a tip belongs to whoever took the ticket, or took its payment. */
+  payments: readonly { id?: string | undefined; staffId?: string | undefined }[];
+}
+
+/** How much of the goods a discount takes, in percent: what the owner's limit for cashiers is held against. */
+export const discountShare = (s: PricingState, kind: DiscountKind, value: number): number => {
+  if (kind === 'comp') return 100;
+  if (kind === 'pct') return value;
+  const goods = s.ticket.server?.goods ?? itemsSub(goodsOf(s.ticket.items));
+  return goods <= 0 ? 100 : Math.min(100, Math.ceil((value / goods) * 100 - 1e-9));
+};
+/** Whether this discount goes further than a cashier's own. */
+export const overLimit = (s: PricingState, kind: DiscountKind, value: number): boolean => {
+  const max = source.discountMax();
+  return max !== null && discountShare(s, kind, value) > max;
+};
+/** A manager who gives more than a cashier may says so on the ticket: Adminium takes that word from no one else. */
+const allowed = (s: PosState, kind: DiscountKind, value: number): SinkRow =>
+  isManager(s.access) && overLimit(s, kind, value) ? { discount_allowed: discountShare(s, kind, value) } : {};
 
 /** What a dry run of a staff discount answered. */
 export type DiscountPreview =
@@ -1110,6 +1141,32 @@ export const usePos = create<PosState>()((set, get) => {
       };
     });
     askPartPaid(rid);
+    void alignLines(rid);
+  };
+  /**
+   * The menu changed after this till read it, or a manager gave a line another
+   * price: Adminium's subtotal is not the lines' as this till knows them. Their
+   * prices are read, so the lines add up to what the guest pays.
+   */
+  const alignLines = async (rid: string): Promise<void> => {
+    const { ticket: tk, ticketBusy } = get();
+    const d = desk();
+    const id = outbox().resolve(rid);
+    if (tk.rid !== rid || tk.server === undefined || ticketBusy || d === null || id === undefined) return;
+    if (Math.abs(round2(itemsSub(tk.items)) - tk.server.subtotal) < 0.005) return;
+    const rows = await d.rows('ticket_items', { and: [{ column: 'ticket_id', op: 'eq', value: dbKey(id) }, { column: 'voided_at', op: 'is_null' }] }, 1000).catch(() => null);
+    if (rows === null || get().ticket.rid !== rid) return;
+    const priceOf = new Map(rows.filter((row) => !blank(row['price'])).map((row) => [String(row['id']), num(row['price'])]));
+    let moved = false;
+    const items = get().ticket.items.map((li) => {
+      const price = li.rid === undefined || li.giftCard !== undefined ? undefined : priceOf.get(String(outbox().resolve(li.rid) ?? li.rid));
+      if (price === undefined || Math.abs(price - round2(lineUnit(li))) < 0.005) return li;
+      moved = true;
+      return { ...li, price };
+    });
+    if (!moved) return;
+    set((st) => ({ ticket: { ...st.ticket, items } }));
+    get().showToast(t('toast.menuPrice'));
   };
   /**
    * A ticket from before the update that cannot be paid: does it already hold
@@ -1731,6 +1788,8 @@ export const usePos = create<PosState>()((set, get) => {
       discount: sale.discount,
       tax: sale.tax,
       total: round2(sale.total - sale.tip),
+      tip: sale.tip,
+      ...(staffKey() === null ? {} : { staffId: String(staffKey()) }),
       refunded: 0,
       ...(s.ticket.customerId === undefined ? {} : { customerId: s.ticket.customerId }),
       ...(s.ticket.pointsMember === undefined ? {} : { pointsMember: s.ticket.pointsMember }),
@@ -1738,7 +1797,7 @@ export const usePos = create<PosState>()((set, get) => {
       ...(splits.find((x) => x.method === 'gift_card' && x.cardLeft === undefined)?.reference === undefined
         ? {}
         : { giftCardCode: splits.find((x) => x.method === 'gift_card' && x.cardLeft === undefined)!.reference! }),
-      payments: splits.flatMap((x) =>
+      payments: splits.flatMap((x, i) =>
         x.id === undefined
           ? []
           : [
@@ -1747,6 +1806,8 @@ export const usePos = create<PosState>()((set, get) => {
                 method: x.method,
                 // What a refund can give back of it: a reader's tip is no part of that.
                 amount: round2(x.amount - (x.via === 'reader' ? (x.tip ?? 0) : 0)),
+                // The one that closed the ticket was taken by whoever stands at the till now.
+                ...(i !== splits.length - 1 || staffKey() === null ? {} : { staffId: String(staffKey()) }),
                 ...(x.cardLeft === undefined || x.reference === undefined ? {} : { last4: x.reference }),
                 ...(x.via === undefined ? {} : { via: x.via }),
                 ...(x.via !== undefined && x.last4 !== undefined ? { cardLast4: x.last4 } : {}),
@@ -2530,6 +2591,8 @@ export const usePos = create<PosState>()((set, get) => {
         discount_kind: DISCOUNT_KIND[kind],
         discount_value: value,
         discount_reason: reason ?? label,
+        discount_staff_id: staffKey(),
+        ...allowed(get(), kind, value),
       });
       get().showToast(t(kind === 'comp' ? 'toast.comped' : 'toast.discounted', { label }), 'success');
     },
@@ -2554,7 +2617,7 @@ export const usePos = create<PosState>()((set, get) => {
         return;
       }
       set({ discount: null, discountOpen: false });
-      void saveTicket(get().ticket.rid, { discount_kind: null, discount_value: null, discount_reason: null });
+      void saveTicket(get().ticket.rid, { discount_kind: null, discount_value: null, discount_reason: null, discount_staff_id: staffKey() });
       get().showToast(t('toast.discountRemoved'));
     },
 
@@ -2597,7 +2660,7 @@ export const usePos = create<PosState>()((set, get) => {
       }
       // The till's own discount goes with it; one given through Offers is given again, by someone who may.
       if (s.discount !== null && !offers) {
-        void outbox().update(rid, 'tickets', rid, { discount_kind: DISCOUNT_KIND[s.discount.kind], discount_value: s.discount.value, discount_reason: s.discount.label }, { onRefused: refused });
+        void outbox().update(rid, 'tickets', rid, { discount_kind: DISCOUNT_KIND[s.discount.kind], discount_value: s.discount.value, discount_reason: s.discount.label, discount_staff_id: staffKey(), ...allowed(s, s.discount.kind, s.discount.value) }, { onRefused: refused });
       }
       void outbox().update(rid, 'tickets', old, { status: 'void', merged_into_id: rid, held: false }, { onRefused: refused });
       const { server: _figures, rateless: _was, partPaid: _paid, codes: _codes, card: _card, ...rest } = tk;
@@ -3326,6 +3389,56 @@ export const usePos = create<PosState>()((set, get) => {
         });
       }
       get().showToast(t('staff.toastOut', { name: get().roster.find((p) => p.id === staffId)?.name ?? '' }));
+    },
+    askHours: async ({ clockId, from, to, reason }) => {
+      const d = desk();
+      const id = outbox().resolve(clockId) ?? clockId;
+      if (d === null) return t('staff.askOffline');
+      try {
+        await d.create('clock_asks', {
+          clock_id: dbKey(id),
+          wants_in: new Date(from).toISOString(),
+          wants_out: to === null ? null : new Date(to).toISOString(),
+          reason: reason.trim() === '' ? null : reason.trim(),
+        });
+      } catch (raw) {
+        return asSinkError(raw).kind === 'offline' ? t('staff.askOffline') : t('staff.askWrong');
+      }
+      get().showToast(t('staff.askSent'), 'success');
+      return null;
+    },
+    changeTip: async (sale, tip) => {
+      const by = round2(tip - sale.tip);
+      if (sale.rid === undefined || by === 0) return null;
+      const staff = staffKey();
+      const own = sale.payments.find((x) => x.staffId !== undefined && staff !== null && x.staffId === String(staff));
+      let refusal: string | null = null;
+      const row = await outbox().insert(
+        sale.rid,
+        'tip_changes',
+        {
+          id: deviceKey(),
+          ticket_id: sale.rid,
+          amount: by,
+          staff_id: staff,
+          ...(own?.id === undefined ? {} : { payment_id: own.id }),
+          ...(isManager(get().access) ? { by_manager: true } : {}),
+        },
+        {
+          onRefused: (error) => {
+            refusal = error.code === 'BALANCE_EXCEEDED' ? t('tipAfter.tooLittle') : error.code === 'STATE_MOVE_REFUSED' ? t('tipAfter.askManager') : t('toast.notSaved');
+          },
+        },
+      );
+      if (row === null) return refusal ?? t('toast.notSaved');
+      set((st) => ({
+        lastSale: st.lastSale !== null && st.lastSale.rid === sale.rid ? { ...st.lastSale, tip, total: round2(st.lastSale.total + by) } : st.lastSale,
+        sales: st.sales.map((x) => (x.rid === sale.rid ? { ...x, tip } : x)),
+        refundSale: st.refundSale !== null && st.refundSale.rid === sale.rid ? { ...st.refundSale, tip } : st.refundSale,
+        shiftTotals: { ...st.shiftTotals, tips: round2(st.shiftTotals.tips + by) },
+      }));
+      get().showToast(t('tipAfter.saved', { amount: money(tip) }), 'success');
+      return null;
     },
     addStaff: async ({ name, role, email }) => {
       const clean = name.trim();
@@ -4176,12 +4289,33 @@ export const usePos = create<PosState>()((set, get) => {
       const split: Split = { method: 'gift_card', amount, reference: card.code };
       const settles = rem - amount <= 0.005;
       const ticketRid = ensureTicket();
-      void savePayment(split, settles).then((ok) => {
-        if (!ok) return;
-        // The card pays: its history takes the amount off, under the ticket.
-        const id = deviceKey();
-        const at = Date.now();
-        void outbox().insert(ticketRid, 'gift_card_ledger', { id, card_id: dbKey(card.id), kind: 'redeem', amount: -amount, ticket_id: ticketRid, staff_id: staffKey() }, { onRefused: refusedCard });
+      /*
+       * The card pays first: its history takes the amount off, under the
+       * ticket, and only then is the payment written. A card that holds less
+       * than this till thought is said before anything is paid with it.
+       */
+      const id = deviceKey();
+      const at = Date.now();
+      const onCard = (kind: 'redeem' | 'refund', key: string, by: number) =>
+        outbox().insert(ticketRid, 'gift_card_ledger', { id: key, card_id: dbKey(card.id), kind, amount: by, ticket_id: ticketRid, staff_id: staffKey() }, {
+          onRefused: (error) => {
+            if (error.code !== 'BALANCE_EXCEEDED' || blank(error.details['balance'])) return refusedCard(error);
+            const balance = num(error.details['balance']);
+            set((st) => (st.cards[card.id] === undefined ? {} : { cards: { ...st.cards, [card.id]: { ...st.cards[card.id]!, balance } } }));
+            get().showToast(t('gift.toastLeft', { amount: money(balance) }), 'error');
+          },
+        });
+      set({ paying: true });
+      void onCard('redeem', id, -amount).then(async (taken) => {
+        if (taken === null) {
+          set({ paying: false });
+          return;
+        }
+        if (!(await savePayment(split, settles))) {
+          // The payment was not taken: the card has its money back.
+          void onCard('refund', deviceKey(), amount);
+          return;
+        }
         set((st) => {
           const was = st.cards[card.id];
           const entry: GiftCardEntry = { id, kind: 'redeem', amount: -amount, at };

@@ -82,6 +82,8 @@ export interface LineItem {
   note: string;
   seat: number;
   sent: boolean;
+  /** What one costs as Adminium says it, once it has said so: the menu may have changed since it was rung up, or a manager gave it another price. */
+  price?: number;
   /**
    * A reward the ticket's member spent points on (wave 2): the line is the
    * reward's item, free. Its points are taken when the ticket is paid.
@@ -369,6 +371,10 @@ export interface PastSale {
   total: number;
   /** What earlier refunds on it came to. */
   refunded: number;
+  /** The tip as it stands, one entered after payment included. */
+  tip?: number;
+  /** Who took the ticket. */
+  staffId?: string;
   /** The loyalty member it was for: a refund takes back the points it earned. */
   customerId?: string;
   /** It earned in Offers: Adminium takes the points back with the refund, and the till writes nothing. */
@@ -383,6 +389,8 @@ export interface PastPayment {
   id: string;
   method: PayMethod;
   amount: number;
+  /** Who took it. */
+  staffId?: string;
   /** A gift card's last four, when one paid. */
   last4?: string;
   /** How a card or an online payment was taken: a reader or a pay link (the money goes back through the service), a standalone terminal. */

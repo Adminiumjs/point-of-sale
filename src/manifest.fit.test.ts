@@ -24,7 +24,7 @@ const PAIRINGS: Pairing[] = [
   // What a card pays is its own column: `amount` is the cashier's figure for the other tenders. The ticket's void gives a card its money back.
   { table: 'payments', shape: 'card-payment@1', part: 'payments', tables: { order: 'tickets' }, columns: { order_id: 'ticket_id', amount: 'card_amount', voided_at: null } },
   // A card is sold or loaded by a line: the card it names, and the line's own price as what goes on it.
-  { table: 'ticket_items', shape: 'card-sale@1', part: 'lines', tables: { order: 'tickets' }, columns: { order_id: 'ticket_id', gift_card_id: 'card_id', load_amount: 'unit_price' } },
+  { table: 'ticket_items', shape: 'card-sale@1', part: 'lines', tables: { order: 'tickets' }, columns: { order_id: 'ticket_id', gift_card_id: 'card_id', load_amount: 'price' } },
 ];
 
 describe("the ticket, its lines, its codes and its payments fit Offers' parts, column for column", () => {
@@ -33,7 +33,7 @@ describe("the ticket, its lines, its codes and its payments fit Offers' parts, c
   /**
    * What the till cannot be made to match, and why — each held here by name,
    * so a ninth difference fails. Three columns were released before the parts
-   * existed and a release never retypes a column: `subtotal` and `unit_price`
+   * existed and a release never retypes a column: `subtotal` and a line's `price`
    * are plain money, a payment's key is the till's own device key. A card line
    * is told by `load_ref`, which is set for a card of the till's own (before
    * its cards are moved) as well as for one of Offers', so neither kind is
@@ -44,8 +44,8 @@ describe("the ticket, its lines, its codes and its payments fit Offers' parts, c
     'tickets as discountable@1/order: "tickets.subtotal" is not declared as the shape declares it',
     'payments as card-payment@1/payments: "payments.id" is not declared as the shape declares it',
     'payments as card-payment@1/payments: a card may not pay for a card: the posting into "spend" says "refuses": [{"table": "ticket_items", …, "column": "card_id", "set": true}]',
-    'ticket_items as card-sale@1/lines: "ticket_items.unit_price" is money at another scale than the order\'s',
-    'ticket_items as card-sale@1/lines: "ticket_items.unit_price" is not declared as the shape declares it',
+    'ticket_items as card-sale@1/lines: "ticket_items.price" is money at another scale than the order\'s',
+    'ticket_items as card-sale@1/lines: "ticket_items.price" is not declared as the shape declares it',
     'ticket_items as card-sale@1/lines: a line that loads a card takes no reduction: the price rule\'s lines of "ticket_items" say "excludes": {"column":"card_id","set":true}',
     'ticket_items as card-sale@1/lines: the posting into "issue" carries "unlessSet", which the part does not',
   ];

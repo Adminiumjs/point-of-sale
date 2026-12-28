@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
-import { isOffline, usePos, type DiscountPreview } from '../state/store';
+import { isOffline, overLimit, usePos, type DiscountPreview } from '../state/store';
+import { source } from '../data/source';
+import { isManager } from '../state/may';
 import type { DiscountKind } from '../data/types';
 import { money, tableName } from '../state/calc';
 import { useI18n, useT, type MessageKey } from '../i18n';
@@ -36,6 +38,9 @@ export function DiscountModal() {
   // Why: picked before the discount itself, and saved with it (before, they could not be chosen).
   const [reason, setReason] = useState<MessageKey | null>(null);
   if (!s.discountOpen) return null;
+  // How far a cashier may go without a manager is the owner's to say, in the till's settings.
+  const max = source.discountMax();
+  const manager = s.access === null || isManager(s.access);
   // With Offers, a staff discount is Offers' to give: its reasons, its ceiling, its figures.
   if (s.features.offers && s.connected) return <OffersDiscount />;
 
@@ -66,8 +71,9 @@ export function DiscountModal() {
           {OPTS.map((o) => {
             const comp = o.kind === 'comp';
             const label = labelOf(o);
+            const off = !manager && overLimit(s, o.kind, o.value);
             return (
-              <button key={o.kind + String(o.value)} className="pos-press" onClick={() => s.applyDiscount(o.kind, o.value, label, reason === null ? undefined : t(reason))} style={css('display:flex;align-items:center;gap:12px;padding:16px;border-radius:15px;border:1.5px solid ' + (comp ? 'color-mix(in srgb, var(--danger) 40%, transparent)' : 'var(--border-strong)') + ';background:var(--surface);cursor:pointer;text-align:start;')}>
+              <button key={o.kind + String(o.value)} className="pos-press" disabled={off} onClick={() => s.applyDiscount(o.kind, o.value, label, reason === null ? undefined : t(reason))} style={css('display:flex;align-items:center;gap:12px;padding:16px;border-radius:15px;border:1.5px solid ' + (comp ? 'color-mix(in srgb, var(--danger) 40%, transparent)' : 'var(--border-strong)') + ';background:var(--surface);cursor:' + (off ? 'not-allowed' : 'pointer') + ';opacity:' + (off ? '.5' : '1') + ';text-align:start;')}>
                 <span style={css('width:40px;height:40px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:' + (comp ? 'var(--danger-soft)' : 'var(--accent-soft)') + ';color:' + (comp ? 'var(--danger)' : 'var(--accent)') + ';')}>
                   <Icon name={comp ? 'gift' : o.kind === 'pct' ? 'percent' : 'minus'} size={19} />
                 </span>
@@ -86,6 +92,9 @@ export function DiscountModal() {
             );
           })}
         </div>
+        {max !== null && max < 100 && !manager && (
+          <p role="note" style={css('font-size:13.5px;line-height:1.5;color:var(--fg-muted);margin:0 0 18px;')}>{t('discount.limit', { pct: max })}</p>
+        )}
         <div id="discount-reason" style={css('font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--fg-subtle);margin-bottom:10px;')}>{t('discount.reason')}</div>
         <div role="radiogroup" aria-labelledby="discount-reason" style={css('display:flex;flex-wrap:wrap;gap:8px;')}>
           {REASONS.map((r) => {

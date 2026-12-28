@@ -1,4 +1,12 @@
 {
+  "tipAfter.saved": "Trinkgeld gespeichert: {amount}",
+  "tipAfter.askManager": "Bitte fragen Sie einen Manager. Die Schicht ist beendet, oder jemand anderes hat diesen Bon aufgenommen.",
+  "tipAfter.tooLittle": "Das Trinkgeld wurde an einer anderen Kasse geändert. Öffnen Sie den Bon erneut.",
+  "gift.toastLeft": "Auf dieser Karte sind nur noch {amount}",
+  "toast.menuPrice": "Ein Preis hat sich geändert. Der Bon zeigt den neuen.",
+  "staff.askSent": "Gesendet. Ein Manager bestätigt es.",
+  "staff.askOffline": "Keine Verbindung. Versuchen Sie es gleich noch einmal.",
+  "staff.askWrong": "Das Ende liegt vor dem Beginn.",
   "ticket.reward": "Prämie",
   "points.count": "{n} Punkt|{n} Punkte",
   "points.notMember": "Kein Mitglied",

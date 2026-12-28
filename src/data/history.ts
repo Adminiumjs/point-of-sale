@@ -57,6 +57,9 @@ interface WireTicket {
   subtotal: Num;
   tax: Num;
   total: Num;
+  tip?: Num | null;
+  tip_now?: Num | null;
+  staff_id?: Key | null;
   closed_at: string | null;
   customer_id: Key | null;
   points_member?: Key | null;
@@ -67,6 +70,7 @@ interface WireLine {
   name: string;
   qty: Num;
   unit_price: Num;
+  price?: Num | null;
   voided_at: string | null;
   gift_card_id: Key | null;
 }
@@ -80,6 +84,7 @@ interface WirePayment {
   method: PayMethod;
   reference: string | null;
   amount?: Num | null;
+  staff_id?: Key | null;
   /** The last four of a gift card kept by Offers, when one paid, and what it paid (`amount` stays nothing). */
   card_last4?: string | null;
   /** A payment Adminium took, or one a standalone terminal's slip recorded: the card's last four, the reader's words, the service. */
@@ -138,8 +143,8 @@ export function portHistory(
         rid: key(row.id),
         name: row.name,
         qty: n(row.qty),
-        unit: n(row.unit_price),
-        line: round2(n(row.unit_price) * n(row.qty)),
+        unit: n(row.price ?? row.unit_price),
+        line: round2(n(row.price ?? row.unit_price) * n(row.qty)),
         mod: options
           .filter((o) => key(o.ticket_item_id) === key(row.id) && o.modifier_id !== null)
           .map((o) => deps.optionName(key(o.modifier_id!)))
@@ -158,6 +163,7 @@ export function portHistory(
             id: key(p.id),
             method: p.method,
             amount: n(p.method === 'gift_card' && p.card_amount !== null && p.card_amount !== undefined ? p.card_amount : p.amount),
+            ...(p.staff_id === null || p.staff_id === undefined ? {} : { staffId: key(p.staff_id) }),
             ...(filled(p.card_last4) ? { last4: p.card_last4 } : {}),
             // How a card or an online payment was taken, and where its money goes back.
             ...(way === 'reader' || way === 'link' || way === 'terminal' ? { via: way } : {}),
@@ -182,6 +188,8 @@ export function portHistory(
         discount: Math.max(0, round2(subtotal + tax - total)),
         tax,
         total,
+        tip: n(ticket.tip_now ?? ticket.tip),
+        ...(ticket.staff_id === null || ticket.staff_id === undefined ? {} : { staffId: key(ticket.staff_id) }),
         refunded: round2(refunds.filter((r) => key(r.ticket_id) === key(ticket.id)).reduce((sum, r) => sum + n(r.amount), 0)),
         ...(ticket.customer_id === null || ticket.customer_id === undefined ? {} : { customerId: key(ticket.customer_id) }),
         ...(ticket.points_member === null || ticket.points_member === undefined ? {} : { pointsMember: key(ticket.points_member) }),

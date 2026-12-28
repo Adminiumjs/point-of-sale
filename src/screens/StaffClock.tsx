@@ -3,6 +3,7 @@ import { usePos } from '../state/store';
 import { roleName } from '../state/calc';
 import { useI18n, useT } from '../i18n';
 import { Icon } from '../components/Icon';
+import { AskHours } from '../components/AskHours';
 import { AuxHeader } from '../components/AuxHeader';
 import { css } from '../components/css';
 
@@ -22,6 +23,7 @@ export function StaffClock() {
   const t = useT();
   const { date } = useI18n();
   const [adding, setAdding] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   // A second tap confirms a deactivation; it lapses after a few seconds.
   useEffect(() => {
@@ -68,7 +70,13 @@ export function StaffClock() {
                   </div>
                   <div style={css('font-size:13px;color:var(--fg-muted);margin-top:2px;')}>{[p.role === '' ? null : roleName(p.role), last].filter(Boolean).join(' · ')}</div>
                 </div>
-                <div style={css('display:flex;gap:8px;')}>
+                <div style={css('display:flex;flex-wrap:wrap;gap:8px;')}>
+                  {s.connected && (
+                    <button className="pos-press" data-ask-hours="" onClick={() => setAsking(p.id)} aria-label={t('staff.askTitle', { name: p.name })} style={css(rowBtn + 'background:var(--surface);color:var(--fg);')}>
+                      <Icon name="clock" size={16} />
+                      {t('staff.ask')}
+                    </button>
+                  )}
                   <button className="pos-press" onClick={() => (on ? s.clockOut(p.id) : s.clockIn(p.id))} style={css(rowBtn + 'background:var(--surface-2);color:var(--fg);')}>
                     <Icon name={on ? 'log-out' : 'log-in'} size={16} />
                     {t(on ? 'staff.clockOut' : 'staff.clockIn')}
@@ -93,6 +101,7 @@ export function StaffClock() {
           })}
         </ul>
       </div>
+      {asking !== null && s.roster.some((p) => p.id === asking) && <AskHours person={s.roster.find((p) => p.id === asking)!} onClose={() => setAsking(null)} />}
       {adding && <AddStaffSheet onClose={() => setAdding(false)} />}
     </div>
   );

@@ -267,7 +267,9 @@ CREATE TABLE pos_tickets (
   card_gap NUMERIC(12, 2),
   free_lines INTEGER,
   rewards_taken INTEGER,
-  rewards_open INTEGER
+  rewards_open INTEGER,
+  books_cards NUMERIC(12, 2),
+  books_rate NUMERIC(12, 2)
 );
 
 CREATE TABLE pos_rewards (
@@ -395,6 +397,7 @@ CREATE TABLE pos_refunds (
   payment_id UUID REFERENCES pos_payments (id),
   refund_ref VARCHAR(255),
   refund_state TEXT CHECK (refund_state IN ('asked', 'pending', 'done', 'not-sent')),
+  refund_done_at TIMESTAMPTZ,
   cash_part NUMERIC(12, 2),
   t_points INTEGER,
   to_card NUMERIC(12, 2)

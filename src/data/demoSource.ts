@@ -33,6 +33,7 @@ export const demoSource: DataSource = {
   venue: () => ({ name: BRAND, address: VENUE_ADDRESS, phone: VENUE_PHONE, footer: null }),
   taxRate: () => TAX,
   tipPresets: () => [...TIP_PRESETS],
+  discountMax: () => null,
   favourites: () => [...FAVOURITES],
   zoneOrder: () => [...ZONE_ORDER],
   shiftStart: () => SHIFT_START,

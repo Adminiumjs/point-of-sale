@@ -25,6 +25,8 @@ export const TABLE_OF_REF = {
   ticketItems: 'ticket_items',
   ticketItemModifiers: 'ticket_item_modifiers',
   payments: 'payments',
+  tipChanges: 'tip_changes',
+  clockAsks: 'clock_asks',
   refunds: 'refunds',
   refundItems: 'refund_items',
   shifts: 'shifts',

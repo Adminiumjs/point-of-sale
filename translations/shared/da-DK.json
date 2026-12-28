@@ -1,4 +1,12 @@
 {
+  "tipAfter.saved": "Drikkepenge gemt: {amount}",
+  "tipAfter.askManager": "Spørg en leder. Vagten er lukket, eller en anden tog imod denne bon.",
+  "tipAfter.tooLittle": "Drikkepengene blev ændret på en anden kasse. Åbn bonen igen.",
+  "gift.toastLeft": "Der er kun {amount} tilbage på kortet",
+  "toast.menuPrice": "En pris er ændret. Bonen viser den nye.",
+  "staff.askSent": "Sendt. En leder bekræfter det.",
+  "staff.askOffline": "Ingen forbindelse. Prøv igen om lidt.",
+  "staff.askWrong": "Slut ligger før start.",
   "ticket.reward": "Belønning",
   "points.count": "{n} point|{n} point",
   "points.notMember": "Ikke medlem",

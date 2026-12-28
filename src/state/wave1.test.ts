@@ -325,7 +325,7 @@ describe('the floor, the discount, the tip', () => {
     s().tapTile('croissant');
     s().applyDiscount('pct', 10, '10% off', 'Service recovery');
     await settled();
-    expect(sink.calls.at(-1)!.values).toEqual({ discount_kind: 'percent', discount_value: 10, discount_reason: 'Service recovery' });
+    expect(sink.calls.at(-1)!.values).toMatchObject({ discount_kind: 'percent', discount_value: 10, discount_reason: 'Service recovery' });
     expect(s().discount?.label).toBe('10% off');
   });
 

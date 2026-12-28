@@ -1,4 +1,12 @@
 {
+  "tipAfter.saved": "Tip saved: {amount}",
+  "tipAfter.askManager": "Ask a manager. The shift is closed, or somebody else took this ticket.",
+  "tipAfter.tooLittle": "The tip was changed on another till. Open the ticket again.",
+  "gift.toastLeft": "This card has only {amount} left",
+  "toast.menuPrice": "A price has changed. The ticket shows the new one.",
+  "staff.askSent": "Sent. A manager confirms it.",
+  "staff.askOffline": "No connection. Try again in a moment.",
+  "staff.askWrong": "The end is before the start.",
   "ticket.reward": "Reward",
   "points.count": "{n} point|{n} points",
   "points.notMember": "Not a member",
