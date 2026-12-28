@@ -295,14 +295,15 @@ describe.skipIf(why !== null)(`what a till's staff may write${why === null ? '' 
         await d.owner.update('settings', settings, { discount_max: null });
       }, 240_000);
 
-      it('a menu item that was sold can go, and what was sold keeps its price', async () => {
+      it('a menu item that was sold stays, and what was sold keeps its price', async () => {
         const gone = (await d.manager.insert('menu_items', { name: 'Seasonal', price: 9, available: true }))['id'];
         const ticket = await open(d.cashier);
         const sold = await line(d.cashier, ticket, { menu_item_id: gone, name: 'Seasonal', unit_price: 9 });
         await pay(d.cashier, ticket);
         expect((await close(d.cashier, ticket)).status).toBe(200);
         const removed = await who.owner.send('DELETE', `${s.data('menu_items')}/${String(gone)}`);
-        console.info(`[${engine}] a sold item is removed: ${String(removed.status)}`);
+        expect(removed.status).toBe(409);
+        await d.manager.update('menu_items', gone, { price: 4, available: false });
         expect(cents((await d.owner.one('ticket_items', sold['id']))['price'])).toBe(900);
         expect(await of(ticket, 'subtotal', 'total')).toEqual([900, 990]);
       }, 60_000);

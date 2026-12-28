@@ -234,6 +234,46 @@ gives them. Without Offers, and until somebody presses the button, the till's ow
 - **If Offers is disconnected later**, tickets are paid as before and no points are shown or given. Connect it again and
   everybody has the points they had. The same while it is only switched off.
 
+### Updating to 0.3.11
+
+0.3.11 needs Adminium **0.4.22** or later (0.3.10 needed 0.4.17). **Update Adminium first, then Offers if you use it (to
+1.0.61), then the app.** It updates an install on 0.3.10 in place and keeps every row, every total and every open
+ticket; a shift may stay open. **Reload each till after the update.** Adminium shows the new rights of the till's roles
+at the update; allow them.
+
+This version moves what a till may charge, and who may change it afterwards, from the till's screen into Adminium.
+**Update soon if cashiers sign in with their own accounts.**
+
+**After the update, two things for the owner:**
+
+1. **Set the largest discount a cashier may give** in Settings, in percent. An updated shop has none, so nothing changes
+   until you set one. A manager may always give more, under their name.
+2. **Open the screen "To look at"** now and then. It lists what is allowed and worth a look: tips changed after
+   payment, discounts by hand, hours entered later, a guest who is on very many tickets. Nothing on it is refused or
+   changed by itself.
+
+What is different:
+
+- **An item costs what the menu says.** Adminium takes the price, with its extras, from the menu when the item is rung
+  up. A till that still shows an older price says so and charges the menu's. A manager can give one item another price;
+  their name stays with it. An item already on a ticket keeps its price when the menu changes later.
+- **A tip can be entered after payment** (new, on the paid ticket): by whoever took the ticket until their shift is
+  closed, after that by a manager. Each change is kept with the name and the time. The tip of a paid ticket is no longer
+  changed in any other way.
+- **A gift card pays only what comes off it.** A ticket paid with a card of the till's own closes when the amount has
+  left the card.
+- **A free reward stands for its points**: a ticket with one closes when the points were taken.
+- **A closed shift stays closed** for a cashier. A manager can still correct one, and their name is kept.
+- **Hours**: staff clock in and out as before and can ask for a correction (new, in the staff clock). A manager confirms
+  or refuses it. Hours a manager types are marked as typed.
+- **A guest's email or mobile, once there, is changed by a manager.** A cashier can still fill in an email that is
+  missing.
+- **Bookkeeping**: Adminium can send this app's days to your books: sales by tax rate, payments by kind, tips, gift
+  cards sold and used, refunds, and what a drawer was over or short. Older tickets are included where they have the hour
+  they were paid. Nothing is sent until somebody switches it on in Adminium.
+- **With an Offers older than 1.0.61** everything at the till works as before, except one thing: a manager cannot take
+  waiting points back from a wrong guest until Offers is updated.
+
 ### Updating to 0.3.10
 
 0.3.10 needs Adminium **0.4.17** or later, as 0.3.9 did. It updates an install on 0.3.9 in place and keeps every row,
