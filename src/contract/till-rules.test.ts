@@ -254,7 +254,7 @@ describe.skipIf(why !== null)(`what a till's staff may write${why === null ? '' 
         expect(await put(entry['id'], { wants_in: held['clock_in'], wants_out: ago(2) })).toEqual([360, 120]);
         expect(await put(early['id'], { wants_in: ago(4) })).toEqual([240, null]);
         expect(await put(early['id'], { wants_in: ago(4), wants_out: ago(1) })).toEqual([240, 60]);
-        const left = await d.cashier.insert('time_clock', { staff_id: id['sam'], clock_in: new Date().toISOString() });
+        const left = await d.cashier.insert('time_clock', { staff_id: id['sam'], clock_in: ago(0.1) });
         const since = (await d.owner.one('time_clock', left['id']))['clock_in'];
         expect((await put(left['id'], { wants_in: since, wants_out: new Date().toISOString() }))[1]).toBe(0);
       }, 120_000);
