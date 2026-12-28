@@ -40,7 +40,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import manifest from '../../manifest.json';
 import { addOnBundle, appBundle, boot, Caller, ENGINES, FROM_ADMINIUM, FROM_VERSION, mailbox, missing, ok, rawTables, releasedBundle, releasedMissing, until, type Engine, type RawTable, type Server } from './harness';
-import { ADMIN, cents, doors, memberBook, readIds, with0310, type Row } from './stand';
+import { ADMIN, cents, doors, memberBook, readIds, FROM_0310, with0310, type Row } from './stand';
 
 const why = missing() ?? releasedMissing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the update contract must run here, and cannot: ${why}`);
@@ -360,10 +360,12 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
             expect([name, stands.filter((c) => stood.includes(c) || !linkIndex(c))]).toEqual([name, stood]);
             // The sample's own list notes each row whose table has a new column again, under the same key.
             const listed = name === `${PREFIX}sample_data`;
-            const noted = (row: Record<string, string | null>) => (listed && /^'?(customers|tickets|ticket_items|loyalty_ledger|gift_card_ledger|settings)'?$/.test(String(row['table_ref'])) ? { ...row, row_hash: null, col_hashes: null } : row);
+            const noted = (row: Record<string, string | null>) => (listed && /^'?(customers|tickets|ticket_items|loyalty_ledger|gift_card_ledger|refunds|settings)'?$/.test(String(row['table_ref'])) ? { ...row, row_hash: null, col_hashes: null } : row);
             expect(now.rows.map(old).map(noted), `the rows of ${name}`).toEqual(was.rows.map(noted));
             // (A sum of nothing reads 0; `points_total` repeats the ticket's total, less the cards it sold.)
-            for (const row of now.rows) for (const column of fresh) expect([name, column, cents(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' && row['total'] != null ? cents(row['total']) - cents(row['subtotal'] ?? 0) + cents(row['goods'] ?? 0) : 0]);
+            // What 0.3.10 works out about each row (its writer, the ticket behind it, what counts) is not empty, and is held in `points-hands.test.ts`.
+            const workedOut = FROM_0310[name.slice(PREFIX.length)] ?? [];
+            for (const row of now.rows) for (const column of fresh) if (!workedOut.includes(column)) expect([name, column, cents(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' && row['total'] != null ? cents(row['total']) - cents(row['subtotal'] ?? 0) + cents(row['goods'] ?? 0) : 0]);
           }
         }, 120_000);
 
@@ -445,9 +447,11 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
         it('floors a card that was there: a spend over its balance is refused, the three old rows count', async () => {
           const card = (await d.rows('gift_cards')).find((c) => c['code'] === 'GC-48219930')!;
           expect(cents(card['balance'])).toBe(3850);
-          const over = await d.post('gift_card_ledger', { id: randomUUID(), card_id: card['id'], kind: 'redeem', amount: -38.51 });
+          // A card is spent on a ticket, as the till spends it.
+          const ticket = (await d.insert('tickets', { guests: 1, status: 'open' }))['id'];
+          const over = await d.post('gift_card_ledger', { id: randomUUID(), card_id: card['id'], ticket_id: ticket, kind: 'redeem', amount: -38.51 });
           expect([over.status, over.code, cents(over.details['balance'])]).toEqual([409, 'BALANCE_EXCEEDED', 3850]);
-          await d.insert('gift_card_ledger', { id: randomUUID(), card_id: card['id'], kind: 'redeem', amount: -38.5 });
+          await d.insert('gift_card_ledger', { id: randomUUID(), card_id: card['id'], ticket_id: ticket, kind: 'redeem', amount: -38.5 });
           const now = (await d.rows('gift_cards')).find((c) => c['id'] === card['id'])!;
           expect([cents(now['balance']), cents(now['remaining'])]).toEqual([0, 0]);
         }, 60_000);

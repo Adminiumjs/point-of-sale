@@ -242,6 +242,7 @@ the old screens is told "not saved" when it takes points back with a refund, or 
 sale.
 
 This version closes gaps in who may write points and money. **Update soon if guests collect points at your till.**
+Adminium shows the new rights of the till's roles at the update; allow them.
 
 **After the update, three things to do:**
 

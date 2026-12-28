@@ -288,9 +288,9 @@ test.describe('the staff screens on a built Adminium', () => {
 
     // A card of the till's own, as a till without Offers would have sold one: $25.00 on it.
     const person = (await rows(contexts.admin!, tables['staff']!))[0]!;
-    // (Made as the till makes one: a new card waits, its first money is written, and then it is switched on.)
+    // (Made as the till makes one: a new card waits, its money is written, here by hand, and then it is switched on.)
     const old = await writeAs(contexts.admin!, tables['gift_cards']!, { status: 'inactive' });
-    await writeAs(contexts.admin!, tables['gift_card_ledger']!, { id: crypto.randomUUID(), card_id: old['id'], kind: 'issue', amount: 25, staff_id: person['id'] });
+    await writeAs(contexts.admin!, tables['gift_card_ledger']!, { id: crypto.randomUUID(), card_id: old['id'], kind: 'adjust', amount: 25, staff_id: person['id'] });
     await writeAs(contexts.admin!, tables['gift_cards']!, { status: 'active', issued_at: new Date().toISOString() }, old['id']);
 
     // A cashier: the till's own Gift cards screen again — no banner, and nothing of Offers' cards.
