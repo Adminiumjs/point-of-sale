@@ -475,10 +475,13 @@ CREATE TABLE pos_refunds (
   gross_1 NUMERIC(12, 2),
   gross_2 NUMERIC(12, 2),
   gross_3 NUMERIC(12, 2),
+  gross_load NUMERIC(12, 2),
   goods_before NUMERIC(12, 2),
   sub_before NUMERIC(12, 2),
   sub_after NUMERIC(12, 2),
   own_total NUMERIC(12, 2),
+  load_paid NUMERIC(12, 2),
+  goods_paid NUMERIC(12, 2),
   one_tax NUMERIC(12, 2),
   was_own_1 NUMERIC(12, 2),
   was_own_2 NUMERIC(12, 2),
@@ -510,7 +513,8 @@ CREATE TABLE pos_refund_items (
   rate_no INTEGER NOT NULL DEFAULT 1,
   qty_1 INTEGER,
   qty_2 INTEGER,
-  qty_3 INTEGER
+  qty_3 INTEGER,
+  qty_load INTEGER
 );
 
 CREATE TABLE pos_tip_changes (

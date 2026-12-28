@@ -90,6 +90,8 @@ interface WireLine {
   price?: Num | null;
   voided_at: string | null;
   gift_card_id: Key | null;
+  /** The same, of a card Offers keeps. */
+  card_id?: Key | null;
   rate_no?: Num | null;
 }
 interface WireOption {
@@ -170,7 +172,8 @@ export function portHistory(
           .filter((name): name is string => name !== null)
           .join(' · '),
         refunded: given.get(key(row.id)) ?? 0,
-        ...(row.gift_card_id === null || row.gift_card_id === undefined ? {} : { giftCard: true as const }),
+        // The till's own card or one of Offers: neither goes back here.
+        ...((row.gift_card_id ?? row.card_id ?? null) === null ? {} : { giftCard: true as const }),
         ...(n(row.rate_no) >= 1 && n(row.rate_no) <= 3 ? { rateNo: n(row.rate_no) as RateNo } : {}),
       }));
       const paid = payments.filter((p) => key(p.ticket_id) === key(ticket.id)).sort((a, b) => a.paid_at.localeCompare(b.paid_at));

@@ -126,8 +126,8 @@ export const FROM_0312: Readonly<Record<string, readonly string[]>> = {
   menu_items: ['category_class', 'rate_pick', 'rate_pick_away', 'tax_class', 'tax_class_away'],
   tickets: ['amount_back', 'books_net', 'books_tax', 'goods_1', 'goods_2', 'goods_3', 'goods_back_1', 'goods_back_2', 'goods_back_3', 'left_1', 'left_2', 'left_3', 'net_1', 'net_2', 'net_3', 'off_2', 'off_3', 'own_off_2', 'own_off_3', 'paper_subtotal', 'rate_only', 'tax_1', 'tax_2', 'tax_3', 'tax_mode', 'tax_rate_2_bp', 'tax_rate_3_bp'],
   ticket_items: ['at_1', 'at_2', 'at_3', 'm_rate', 'm_rate_away', 'rate_asked', 'rate_no', 't_rate_1', 't_rate_2', 't_rate_3', 'takeaway', 'tax_rate'],
-  refunds: ['goods_before', 'gross_1', 'gross_2', 'gross_3', 'is_1', 'is_2', 'is_3', 'is_own_1', 'is_own_2', 'is_own_3', 'is_p1', 'is_p2', 'is_split', 'net_1', 'net_2', 'net_3', 'one_tax', 'own_total', 'sent_back', 'split_at', 'sub_after', 'sub_before', 't_amount_back', 't_back_1', 't_back_2', 't_back_3', 't_goods_1', 't_goods_2', 't_goods_3', 't_mode', 't_net_1', 't_net_2', 't_net_3', 't_only', 't_tax_1', 't_tax_2', 't_tax_3', 'tax_1', 'tax_2', 'tax_3', 'was_1', 'was_2', 'was_3', 'was_own_1', 'was_own_2', 'was_own_3', 'was_p1', 'was_p2'],
-  refund_items: ['qty_1', 'qty_2', 'qty_3', 'rate_no'],
+  refunds: ['goods_before', 'goods_paid', 'gross_1', 'gross_2', 'gross_3', 'gross_load', 'is_1', 'is_2', 'is_3', 'is_own_1', 'is_own_2', 'is_own_3', 'is_p1', 'is_p2', 'is_split', 'load_paid', 'net_1', 'net_2', 'net_3', 'one_tax', 'own_total', 'sent_back', 'split_at', 'sub_after', 'sub_before', 't_amount_back', 't_back_1', 't_back_2', 't_back_3', 't_goods_1', 't_goods_2', 't_goods_3', 't_mode', 't_net_1', 't_net_2', 't_net_3', 't_only', 't_tax_1', 't_tax_2', 't_tax_3', 'tax_1', 'tax_2', 'tax_3', 'was_1', 'was_2', 'was_3', 'was_own_1', 'was_own_2', 'was_own_3', 'was_p1', 'was_p2'],
+  refund_items: ['qty_1', 'qty_2', 'qty_3', 'qty_load', 'rate_no'],
   settings: ['tax_mode', 'tax_rate_2_bp', 'tax_rate_3_bp'],
 };
 const joined = (...lists: Readonly<Record<string, readonly string[]>>[]): Record<string, string[]> =>
