@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { isOffline, isRewardLine, kindWord, partPaidBefore, pointsState, showsEstimate, usePos } from '../state/store';
 import type { LineItem } from '../data/types';
-import { discountAmt, itemById, lineName, lineTotal, modLabel, money, payDue, regTotal, subtotal, tableName, tax, taxLabel } from '../state/calc';
+import { discountAmt, itemById, lineName, lineTotal, modLabel, money, payDue, regTotal, subtotal, tableName, ticketTaxRows } from '../state/calc';
+import { source } from '../data/source';
 import { useI18n, useT, type MessageKey } from '../i18n';
 import { pointsLeft } from '../state/points';
 import { Icon } from './Icon';
@@ -47,6 +48,8 @@ export function TicketPane() {
   const code = s.codeDraft;
   const setCode = s.setCodeDraft;
   const kept = s.ticket.card;
+  // Asked only where some item is taxed otherwise to take away.
+  const asksAway = source.menu().some((item) => item.rateAway !== undefined);
   // What Offers said of a code belongs to the ticket it was typed on.
   const clearSaid = s.clearCodeSaid;
   const onTicket = s.ticket.rid;
@@ -152,6 +155,19 @@ export function TicketPane() {
         </div>
       </div>
 
+      {asksAway && !rateless && (
+        <div role="radiogroup" aria-label={t('ticket.howServed')} data-away="" style={css('flex-shrink:0;display:flex;gap:4px;margin:10px 12px 0;padding:4px;border-radius:13px;background:var(--surface-2);border:1px solid var(--border);')}>
+          {([false, true] as const).map((away) => {
+            const on = (s.ticket.away === true) === away;
+            return (
+              <button key={String(away)} role="radio" aria-checked={on} className="pos-press" onClick={() => s.setAway(away)} style={css('flex:1;height:44px;border-radius:10px;border:none;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;background:' + (on ? 'var(--surface)' : 'transparent') + ';color:' + (on ? 'var(--fg)' : 'var(--fg-muted)') + ';' + (on ? 'box-shadow:var(--shadow);' : ''))}>
+                <Icon name={away ? 'shopping-bag' : 'utensils'} size={16} />
+                {t(away ? 'ticket.takeAway' : 'ticket.eatIn')}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {rateless && <CarryStrip partPaid={s.ticket.partPaid === true || s.splits.length > 0} known={!partPaidBefore(s)} onCarry={s.carryOver} />}
       {/* A code that is for a named customer: asked for here, and tried again once the ticket names one. */}
       {s.codeAsk !== null && (
@@ -243,6 +259,13 @@ export function TicketPane() {
                         </span>
                       )}
                     </div>
+                    {/* The line's own: tapped when one of the ticket's things goes out of the door, or stays. */}
+                    {itemById(li.id)?.rateAway !== undefined && (
+                      <button className="pos-press" aria-pressed={li.away === true} onClick={() => s.setLineAway(li.key, li.away !== true)} style={css('display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;margin-top:6px;border-radius:9px;border:1px solid ' + (li.away === true ? 'transparent' : 'var(--border-strong)') + ';background:' + (li.away === true ? 'var(--accent-soft)' : 'transparent') + ';color:' + (li.away === true ? 'var(--accent)' : 'var(--fg-muted)') + ';font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;')}>
+                        <Icon name="shopping-bag" size={13} />
+                        {t('ticket.takeAway')}
+                      </button>
+                    )}
                     {!!ml && <div style={css('font-size:12.5px;color:var(--fg-muted);margin-top:3px;')}>{ml}</div>}
                     {/* Inventory counts none of it: the sale goes through, and the shelf wants counting. */}
                     {stockOf(li)?.state === 'out' && (
@@ -341,10 +364,13 @@ export function TicketPane() {
             <span style={css(MONO + 'font-weight:700;')}>−{money(discountAmt(s))}</span>
           </div>
         )}
-        <div style={css('display:flex;justify-content:space-between;font-size:14px;margin-bottom:12px;')}>
-          <span style={css('color:var(--fg-muted);font-weight:600;')}>{taxLabel()}</span>
-          <span style={css(MONO + 'font-weight:600;')}>{money(tax(s))}</span>
-        </div>
+        {/* One row for each rate on the ticket; a business with one rate has one row. */}
+        {ticketTaxRows(s).map((row, i, all) => (
+          <div key={row.label} data-tax-row="" style={css('display:flex;justify-content:space-between;font-size:14px;margin-bottom:' + (i === all.length - 1 ? '12' : '8') + 'px;')}>
+            <span style={css('color:var(--fg-muted);font-weight:600;')}>{row.label}</span>
+            <span style={css(MONO + 'font-weight:600;')}>{money(row.tax)}</span>
+          </div>
+        ))}
         <div style={css('display:flex;align-items:baseline;justify-content:space-between;padding-top:12px;border-top:1px dashed var(--border-strong);')}>
           <TotalLabel estimate={estimate} />
           <span style={css('font-size:32px;font-weight:800;' + MONO + 'letter-spacing:-.02em;')}>{money(regTotal(s))}</span>

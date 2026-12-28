@@ -843,5 +843,16 @@
   "staff.askSend": "Envoyer à un responsable",
   "staff.askWaiting": "En attente d’un responsable",
   "staff.askStill": "en cours",
-  "staff.askNone": "Aucune heure ces 14 derniers jours."
+  "staff.askNone": "Aucune heure ces 14 derniers jours.",
+  "ticket.eatIn": "Sur place",
+  "ticket.takeAway": "À emporter",
+  "ticket.howServed": "Sur place ou à emporter",
+  "complete.taxMark": "{mark} · {pct} %",
+  "complete.taxRate": "Taux",
+  "complete.net": "HT",
+  "complete.gross": "TTC",
+  "eod.taxTitle": "Taxe par taux, après remboursements",
+  "eod.taxFailed": "Les totaux par taux n’ont pas pu être lus. Vérifiez la connexion et rouvrez le rapport.",
+  "eod.mixed": "{count} ticket a plusieurs taux de taxe|{count} tickets ont plusieurs taux de taxe|{count} tickets ont plusieurs taux de taxe",
+  "eod.mixedWhy": "La comptabilité automatique ne les accepte pas encore : Adminium les retient et les nomme. Saisissez-les à la main dans vos comptes."
 }

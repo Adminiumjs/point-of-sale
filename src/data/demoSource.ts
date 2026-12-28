@@ -32,6 +32,7 @@ export const demoSource: DataSource = {
   brand: () => BRAND,
   venue: () => ({ name: BRAND, address: VENUE_ADDRESS, phone: VENUE_PHONE, footer: null }),
   taxRate: () => TAX,
+  tax: () => ({ rates: [Math.round(TAX * 10_000), null, null], mode: 'added' }),
   tipPresets: () => [...TIP_PRESETS],
   discountMax: () => null,
   favourites: () => [...FAVOURITES],

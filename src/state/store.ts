@@ -114,12 +114,17 @@ import {
   regTotal,
   remaining,
   round2,
+  lineRate,
+  rateOn,
   subtotal,
   tableName,
   tax,
   tipAmt,
+  ticketMode,
+  ticketRates,
   total,
 } from './calc';
+import { RATE_NOS, rateNoOf, ratesOfRow, refundRates, taxOfRow, taxOn, usedRates, type RateNo, type RateSum, type TaxSettings } from './tax';
 
 type CardState = 'waiting' | 'reading' | 'approved' | 'declined';
 type SplitMode = 'none' | 'even' | 'amount';
@@ -321,7 +326,7 @@ export interface PosState {
   /** Where each returned line goes (Inventory, retail), by line index. */
   refundGoes: Record<number, BackTo>;
   /** What Adminium says the refund comes to, and what each payment can still take back. */
-  refundQuote: { amount: number; tax: number; payments: { key: string; took: number; max: number }[] } | null;
+  refundQuote: { amount: number; tax: number; rates?: RateSum[]; payments: { key: string; took: number; max: number }[] } | null;
   refundQuoting: boolean;
   /** Why the refund cannot be made, in plain words. */
   refundWords: string | null;
@@ -450,6 +455,10 @@ export interface PosState {
   setSearch: (q: string) => void;
   setDensity: (d: 'cozy' | 'dense') => void;
   toggleCoursing: () => void;
+  /** The whole ticket to take away, or for here again. */
+  setAway: (away: boolean) => void;
+  /** One line to take away, or for here. */
+  setLineAway: (key: string, away: boolean) => void;
   emptyTicket: () => void;
   resetTicket: () => void;
 
@@ -750,16 +759,48 @@ export const expectedDrawer = (s: Pick<PosState, 'drawer' | 'shiftTotals'>): num
  * sold for, less their share of any discount, plus the tax on that. Never more
  * than the sale has left after earlier refunds.
  */
-export function refundMoney(sale: PastSale, sel: number[]): { sub: number; tax: number; total: number } {
+export function refundMoney(sale: PastSale, sel: number[]): { sub: number; tax: number; total: number; rates?: RateSum[] } {
   const goods = sel.reduce((sum, i) => {
     const l = sale.lines[i];
     return l === undefined ? sum : sum + l.unit * Math.max(0, l.qty - l.refunded);
   }, 0);
+  const left = Math.max(0, round2(sale.total - sale.refunded));
+  if ((sale.rates?.length ?? 0) > 1) {
+    const { amount, rates } = backByRate(sale, sel);
+    const total = Math.min(amount / 100, left);
+    const tax$ = rates.reduce((sum, one) => sum + one.tax, 0) / 100;
+    return { sub: round2(total - tax$), tax: tax$, total, rates: usedRates(rates.map((one) => ({ ...one, bp: sale.rates!.find((x) => x.no === one.no)?.bp ?? 0, net: one.net / 100, tax: one.tax / 100 }))) };
+  }
   const share = sale.subtotal > 0 ? Math.max(0, 1 - sale.discount / sale.subtotal) : 1;
   const sub = round2(goods * share);
-  const tax$ = round2(sub * source.taxRate());
-  const total = Math.min(round2(sub + tax$), round2(sale.total - sale.refunded));
-  return { sub, tax: round2(Math.min(tax$, total)), total: Math.max(0, total) };
+  const bp = sale.rates?.[0]?.bp ?? source.tax().rates[0];
+  const tax$ = taxOn(Math.round(sub * 100), bp, sale.taxMode ?? 'added') / 100;
+  const total = Math.min(sale.taxMode === 'included' ? sub : round2(sub + tax$), left);
+  return { sub: sale.taxMode === 'included' ? round2(sub - tax$) : sub, tax: round2(Math.min(tax$, total)), total: Math.max(0, total) };
+}
+
+/** The rates a sale was made at, as a ticket keeps them. */
+const taxOfSale = (sale: PastSale): TaxSettings => {
+  const bp = (no: RateNo): number | null => sale.rates?.find((one) => one.no === no)?.bp ?? null;
+  return { rates: [bp(1) ?? 0, bp(2), bp(3)], mode: sale.taxMode ?? 'added' };
+};
+
+/** The same for a sale at several rates: each line's money goes back at the rate it was sold at. In cents. */
+function backByRate(sale: PastSale, sel: number[]) {
+  type Three = [number, number, number];
+  const goods: Three = [0, 0, 0];
+  const before: Three = [0, 0, 0];
+  const back: Three = [0, 0, 0];
+  sale.lines.forEach((l, i) => {
+    if (l.giftCard === true) return;
+    const at = (l.rateNo ?? 1) - 1;
+    const unit = Math.round(l.unit * 100);
+    goods[at] += unit * l.qty;
+    before[at] += unit * l.refunded;
+    if (sel.includes(i)) back[at] += unit * Math.max(0, l.qty - l.refunded);
+  });
+  const of = (what: 'net' | 'tax'): Three => RATE_NOS.map((no) => Math.round((sale.rates?.find((one) => one.no === no)?.[what] ?? 0) * 100)) as Three;
+  return refundRates({ goods, net: of('net'), tax: of('tax') }, before, back, Math.round(sale.refunded * 100));
 }
 
 /** A paid ticket as the tip sheet needs it. */
@@ -860,6 +901,8 @@ export function figuresOfRow(row: SinkRow, applied: AppliedLine[], offers: boole
     net: num(row['net']),
     tax: num(row['tax']),
     total: num(row['total']),
+    rates: ratesOfRow(row),
+    mode: taxOfRow(row).mode,
     due: num(row['due']),
     applied,
     at: Date.now(),
@@ -974,6 +1017,8 @@ const parked = (tk: Ticket, discount: Discount | null = null): HeldTicket => ({
   seats: tk.seats,
   items: tk.items,
   ...(tk.customerId === undefined ? {} : { customerId: tk.customerId }),
+  ...(tk.away === undefined ? {} : { away: tk.away }),
+  ...(tk.tax === undefined ? {} : { tax: tk.tax }),
   ...(discount === null ? {} : { discount }),
 });
 
@@ -1036,6 +1081,7 @@ export const usePos = create<PosState>()((set, get) => {
   };
   const freshTicket = (): Ticket => ({
     number: nextNum(),
+    tax: source.tax(),
     table: get().mode === 'retail' ? '—' : null,
     seats: 2,
     openedAt: Date.now(),
@@ -1049,7 +1095,8 @@ export const usePos = create<PosState>()((set, get) => {
   ) => {
     const items = get().ticket.items.slice();
     const selection = opt.selection ?? {};
-    const k = keyOf(id, selection, opt.note, opt.seat, opt.rewardId);
+    const away = get().ticket.away === true;
+    const k = keyOf(id, selection, opt.note, opt.seat, opt.rewardId, away);
     const i = items.findIndex((x) => x.key === k);
     if (i >= 0) {
       items[i] = { ...items[i], qty: items[i].qty + (opt.qty || 1) };
@@ -1063,6 +1110,7 @@ export const usePos = create<PosState>()((set, get) => {
         note: opt.note || '',
         seat: opt.seat || 0,
         sent: false,
+        ...(away ? { away: true } : {}),
         ...(opt.rewardId === undefined ? {} : { rewardId: opt.rewardId }),
       });
     }
@@ -1082,6 +1130,24 @@ export const usePos = create<PosState>()((set, get) => {
           refused(error);
         },
       });
+    }
+  };
+  /** Lines that go out of the door, or stay: Adminium taxes them again. */
+  const sendAway = (keys: string[], away: boolean) => {
+    if (keys.length === 0) return;
+    const items = get().ticket.items;
+    const next = items.map((li) => {
+      if (!keys.includes(li.key)) return li;
+      const { away: _was, ...rest } = li;
+      // Its key says so too, so the same item rung up again joins the right line.
+      const key = keyOf(li.id, li.selection, li.note, li.seat, li.rewardId, away);
+      return { ...rest, ...(away ? { away: true } : {}), key: items.some((x) => x.key === key) ? li.key : key };
+    });
+    set((s) => ({ ticket: { ...withoutServer(s.ticket), items: next } }));
+    const ticketRid = ensureTicket();
+    for (const li of next) {
+      const was = items.find((x) => x.rid === li.rid);
+      if (li.rid !== undefined && was !== undefined && was.away !== li.away) void outbox().update(ticketRid, 'ticket_items', li.rid, { takeaway: away }, { onRefused: refused });
     }
   };
   /** The item as it is usually had: every required choice at its first free option. */
@@ -1131,11 +1197,14 @@ export const usePos = create<PosState>()((set, get) => {
       const open = row['status'] === undefined || row['status'] === 'open' || row['status'] === 'sent';
       // A ticket from before tickets kept their own rate: it can never be paid. A row that does not say keeps what was known.
       const rateless = 'tax_rate_bp' in row ? open && blank(row['tax_rate_bp']) : st.ticket.rateless === true;
+      // …and the rates it was opened with are its own from its first save.
+      const tax = 'tax_rate_bp' in row && !blank(row['tax_rate_bp']) ? { tax: taxOfRow(row) } : {};
       return {
         ticket: {
           ...withoutServer(st.ticket),
           ...(fig === null || st.ticketBusy ? {} : { server: fig }),
           rateless,
+          ...tax,
           ...(codes === undefined ? {} : { codes }),
         },
       };
@@ -1351,6 +1420,7 @@ export const usePos = create<PosState>()((set, get) => {
     unit_price: round2(lineUnit(li)),
     seat: li.seat,
     notes: li.note === '' ? null : li.note,
+    ...(li.away === true ? { takeaway: true } : {}),
     ...(li.rewardId === undefined ? {} : { reward_id: dbKey(li.rewardId) }),
     // A card of the till's own is named by `gift_card_id`; one kept by Offers by `card_id`.
     ...(li.giftCard === undefined ? {} : li.giftCard.offers === true ? { card_id: dbKey(li.giftCard.cardId) } : { gift_card_id: dbKey(li.giftCard.cardId) }),
@@ -1729,11 +1799,14 @@ export const usePos = create<PosState>()((set, get) => {
         line: lineTotal(x),
         mod: modLabel(x),
         note: x.note,
+        ...rateOn(x, s.ticket.tax),
       })),
       subtotal: subtotal(s),
       discount: discountAmt(s),
       discountLabel: s.discount ? s.discount.label : '',
       tax: tax(s),
+      rates: ticketRates(s),
+      taxMode: ticketMode(s),
       tip,
       total: charged,
       splits,
@@ -1782,11 +1855,13 @@ export const usePos = create<PosState>()((set, get) => {
         line: lineTotal(x),
         mod: modLabel(x),
         refunded: 0,
-        ...(x.giftCard === undefined ? {} : { giftCard: true as const }),
+        ...(x.giftCard === undefined ? { rateNo: rateNoOf(s.ticket.tax ?? source.tax(), lineRate(x)) } : { giftCard: true as const }),
       })),
       subtotal: sale.subtotal,
       discount: sale.discount,
       tax: sale.tax,
+      ...(sale.rates === undefined ? {} : { rates: sale.rates }),
+      ...(sale.taxMode === undefined ? {} : { taxMode: sale.taxMode }),
       total: round2(sale.total - sale.tip),
       tip: sale.tip,
       ...(staffKey() === null ? {} : { staffId: String(staffKey()) }),
@@ -2255,6 +2330,11 @@ export const usePos = create<PosState>()((set, get) => {
     setSearch: (q) => set({ search: q }),
     setDensity: (d) => set({ menuDensity: d }),
     toggleCoursing: () => set((s) => ({ coursing: !s.coursing })),
+    setAway: (away) => {
+      set((s) => ({ ticket: { ...s.ticket, away } }));
+      sendAway(get().ticket.items.filter((li) => li.giftCard === undefined && (li.away === true) !== away).map((li) => li.key), away);
+    },
+    setLineAway: (key, away) => sendAway([key], away),
     emptyTicket: () => {
       // Rewards on it go back to their guest first.
       if ((get().ticket.codes ?? []).some((code) => code.reward !== undefined)) void points.undoAllRewards();
@@ -2424,6 +2504,8 @@ export const usePos = create<PosState>()((set, get) => {
           seats: h.seats || 2,
           openedAt: h.at,
           items: h.items,
+          ...(h.away === undefined ? {} : { away: h.away }),
+          ...(h.tax === undefined ? {} : { tax: h.tax }),
           ...(h.customerId === undefined ? {} : { customerId: h.customerId }),
         },
         heldOpen: false,
@@ -2665,7 +2747,7 @@ export const usePos = create<PosState>()((set, get) => {
       void outbox().update(rid, 'tickets', old, { status: 'void', merged_into_id: rid, held: false }, { onRefused: refused });
       const { server: _figures, rateless: _was, partPaid: _paid, codes: _codes, card: _card, ...rest } = tk;
       set((st) => ({
-        ticket: { ...rest, rid },
+        ticket: { ...rest, rid, tax: source.tax() },
         discount: offers ? null : st.discount,
         kds: st.kds.map((o) => (o.rid === old ? { ...o, rid } : o)),
         pickups: st.pickups.map((p) => (p.rid === old ? { ...p, rid } : p)),
@@ -3556,6 +3638,8 @@ export const usePos = create<PosState>()((set, get) => {
           refundQuote: {
             amount: num(reply.data['amount']),
             tax: num(reply.data['tax']),
+            // By rate, where the sale has several: Adminium's own split, with the sale's rates.
+            ...((sale.rates?.length ?? 0) > 1 ? { rates: ratesOfRow(reply.data, taxOfSale(sale)) } : {}),
             payments: (reply.refund?.payments ?? []).map((one) => ({ key: String(one.key), took: num(one.took), max: num(one.max) })),
           },
           refundWords: null,
@@ -3624,7 +3708,8 @@ export const usePos = create<PosState>()((set, get) => {
           : estimated;
       // Money given back takes back the points it earned (never the visit).
       const memberId = sale.customerId;
-      const back = pointsFor(money$.sub);
+      // Points are earned on what the goods came to: with the tax, where the prices contain it.
+      const back = pointsFor(sale.taxMode === 'included' ? money$.total : money$.sub);
       if (memberId !== undefined && saleRid !== undefined && back > 0 && earnedTheOldWay(s, sale)) {
         const id = deviceKey();
         void outbox().insert(

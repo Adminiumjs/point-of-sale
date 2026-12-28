@@ -843,5 +843,16 @@
   "staff.askSend": "傳送給經理",
   "staff.askWaiting": "等待經理",
   "staff.askStill": "仍在班",
-  "staff.askNone": "最近 14 天沒有工時紀錄。"
+  "staff.askNone": "最近 14 天沒有工時紀錄。",
+  "ticket.eatIn": "內用",
+  "ticket.takeAway": "外帶",
+  "ticket.howServed": "內用或外帶",
+  "complete.taxMark": "{mark} · {pct}%",
+  "complete.taxRate": "稅率",
+  "complete.net": "淨額",
+  "complete.gross": "含稅額",
+  "eod.taxTitle": "依稅率彙總的稅額（已扣退款）",
+  "eod.taxFailed": "無法讀取依稅率的彙總。請檢查網路連線，然後重新開啟報表。",
+  "eod.mixed": "{count} 張帳單含多種稅率",
+  "eod.mixedWhy": "自動記帳目前還不能處理這些帳單：Adminium 會將其留下並列出。請手動入帳。"
 }

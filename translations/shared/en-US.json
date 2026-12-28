@@ -1,4 +1,5 @@
 {
+  "common.taxInside": "Includes tax · {pct}%",
   "tipAfter.saved": "Tip saved: {amount}",
   "tipAfter.askManager": "Ask a manager. The shift is closed, or somebody else took this ticket.",
   "tipAfter.tooLittle": "The tip was changed on another till. Open the ticket again.",

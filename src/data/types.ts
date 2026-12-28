@@ -1,6 +1,8 @@
 // Domain types for Point of Sale. Ported from the design comp's implied data
 // model — see src/data/demo.ts for the seed data these describe.
 
+import type { RateNo, RateSum, TaxMode, TaxSettings } from '../state/tax';
+
 export type ServiceMode = 'restaurant' | 'retail';
 export type Theme = 'light' | 'dark';
 /**
@@ -62,6 +64,10 @@ export interface MenuItem {
   available?: boolean;
   /** What a scanner reads off its label (menu v1's `barcode`). */
   barcode?: string | null;
+  /** Which of the business's tax rates it is sold at: its own, or its category's. Absent: the first. */
+  rate?: RateNo;
+  /** …and to take away, where that is another one. */
+  rateAway?: RateNo;
 }
 
 export interface Category {
@@ -82,6 +88,8 @@ export interface LineItem {
   note: string;
   seat: number;
   sent: boolean;
+  /** Sold to take away: an item may be taxed otherwise then. */
+  away?: boolean;
   /** What one costs as Adminium says it, once it has said so: the menu may have changed since it was rung up, or a manager gave it another price. */
   price?: number;
   /**
@@ -124,6 +132,10 @@ export interface ServerFigures {
   net: number;
   tax: number;
   total: number;
+  /** Net and tax of each rate something on it is sold at. */
+  rates: RateSum[];
+  /** Whether its prices contain the tax. */
+  mode: TaxMode;
   /** What is still owing (the tip is none of it). */
   due: number;
   /** The reductions, one line each. */
@@ -158,6 +170,10 @@ export interface Ticket {
   customerId?: string;
   /** That guest as a member in Offers, once the points are kept there: Adminium gives them the points when it is paid. */
   pointsMember?: string;
+  /** To take away: every line rung up on it is, unless a line says otherwise. */
+  away?: boolean;
+  /** The rates it was opened with: a change in Settings is for the next ticket. */
+  tax?: TaxSettings;
   /** Taken for pickup (wave 2): how it came in. The order itself lives in `pickups`. */
   pickup?: PickupChannel;
   table: string | null;
@@ -196,6 +212,9 @@ export interface HeldTicket {
   items: LineItem[];
   /** Its discount, parked with it: resuming the ticket brings it back. */
   discount?: Discount;
+  /** To take away, and the rates it was opened with. */
+  away?: boolean;
+  tax?: TaxSettings;
 }
 
 export type TableStatus = 'open' | 'occupied' | 'attention';
@@ -258,6 +277,8 @@ export interface SaleLine {
   line: number;
   mod: string;
   note: string;
+  /** The tax rate it was sold at, in hundredths of a percent; absent for a gift card. */
+  rateBp?: number;
 }
 
 export interface Sale {
@@ -277,6 +298,9 @@ export interface Sale {
   discount: number;
   discountLabel: string;
   tax: number;
+  /** Net and tax of each rate on it: a receipt names them once there is more than one. */
+  rates?: RateSum[];
+  taxMode?: TaxMode;
   tip: number;
   total: number;
   splits: Split[];
@@ -353,6 +377,8 @@ export interface PastLine {
   refunded: number;
   /** Money put on a gift card: it is on the card, and is never refunded from here. */
   giftCard?: true;
+  /** The tax rate it was sold at. */
+  rateNo?: RateNo;
 }
 
 /** A closed (paid) ticket, as Refund reads it. */
@@ -368,6 +394,9 @@ export interface PastSale {
   subtotal: number;
   discount: number;
   tax: number;
+  /** Net and tax of each rate it was sold at. */
+  rates?: RateSum[];
+  taxMode?: TaxMode;
   total: number;
   /** What earlier refunds on it came to. */
   refunded: number;

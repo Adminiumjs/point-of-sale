@@ -1,4 +1,5 @@
 {
+  "common.taxInside": "Dont taxe · {pct} %",
   "tipAfter.saved": "Pourboire enregistré : {amount}",
   "tipAfter.askManager": "Demandez à un responsable. Le service est clos, ou quelqu’un d’autre a pris ce ticket.",
   "tipAfter.tooLittle": "Le pourboire a été modifié sur une autre caisse. Rouvrez le ticket.",

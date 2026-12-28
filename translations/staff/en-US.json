@@ -843,5 +843,16 @@
   "staff.askSend": "Send to a manager",
   "staff.askWaiting": "Waiting for a manager",
   "staff.askStill": "still on",
-  "staff.askNone": "No hours in the last 14 days."
+  "staff.askNone": "No hours in the last 14 days.",
+  "ticket.eatIn": "Eat in",
+  "ticket.takeAway": "Take away",
+  "ticket.howServed": "Eat in or take away",
+  "complete.taxMark": "{mark} · {pct}%",
+  "complete.taxRate": "Rate",
+  "complete.net": "Net",
+  "complete.gross": "Gross",
+  "eod.taxTitle": "Tax by rate, after refunds",
+  "eod.taxFailed": "The sums by rate couldn’t be read. Check the connection and open the report again.",
+  "eod.mixed": "{count} ticket has several tax rates|{count} tickets have several tax rates",
+  "eod.mixedWhy": "Automatic bookkeeping can’t take these yet: Adminium holds them back and names them. Enter them in your books by hand."
 }

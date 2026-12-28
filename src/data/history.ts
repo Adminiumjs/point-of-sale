@@ -15,6 +15,7 @@
  * rung up a minute ago is on the list before any read.
  */
 import { DEMO } from '../surface';
+import { addRates, ratesOfRow, taxOfRow, type RateNo, type RateSum } from '../state/tax';
 import { seedSales } from './demo';
 import { listAll, listIn } from './listing';
 import { wayOf } from './payments';
@@ -27,15 +28,27 @@ export interface SalesHistory {
   today(): Promise<PastSale[]>;
   /** Paid tickets with this number, whenever they closed. */
   find(number: string): Promise<PastSale[]>;
+  /** What was taxed at each rate since a moment, refunds taken off. */
+  taxes(since: number): Promise<DayTaxes>;
 }
+
+export interface DayTaxes {
+  /** One row for each rate, in money: added up from what Adminium worked out ticket by ticket. */
+  rates: RateSum[];
+  /** Tickets with more than one rate on them, by number. */
+  mixed: string[];
+}
+const NO_TAXES: DayTaxes = { rates: [], mixed: [] };
 
 export const demoHistory: SalesHistory = {
   today: async () => seedSales(),
   find: async (number) => seedSales().filter((sale) => String(sale.number) === digits(number)),
+  // One rate: nothing to tell apart.
+  taxes: async () => NO_TAXES,
 };
 
 /** Before the hosted till sets its reader: nothing to list (the demo lists its own). */
-const noHistory: SalesHistory = { today: async () => [], find: async () => [] };
+const noHistory: SalesHistory = { today: async () => [], find: async () => [], taxes: async () => NO_TAXES };
 let current: SalesHistory = DEMO ? demoHistoryFor() : noHistory;
 function demoHistoryFor(): SalesHistory {
   return demoHistory;
@@ -57,6 +70,10 @@ interface WireTicket {
   subtotal: Num;
   tax: Num;
   total: Num;
+  tax_rate_bp?: Num | null;
+  tax_rate_2_bp?: Num | null;
+  tax_rate_3_bp?: Num | null;
+  tax_mode?: string | null;
   tip?: Num | null;
   tip_now?: Num | null;
   staff_id?: Key | null;
@@ -73,6 +90,7 @@ interface WireLine {
   price?: Num | null;
   voided_at: string | null;
   gift_card_id: Key | null;
+  rate_no?: Num | null;
 }
 interface WireOption {
   ticket_item_id: Key;
@@ -152,6 +170,7 @@ export function portHistory(
           .join(' · '),
         refunded: given.get(key(row.id)) ?? 0,
         ...(row.gift_card_id === null || row.gift_card_id === undefined ? {} : { giftCard: true as const }),
+        ...(n(row.rate_no) >= 1 && n(row.rate_no) <= 3 ? { rateNo: n(row.rate_no) as RateNo } : {}),
       }));
       const paid = payments.filter((p) => key(p.ticket_id) === key(ticket.id)).sort((a, b) => a.paid_at.localeCompare(b.paid_at));
       const filled = (value: string | null | undefined): value is string => value !== null && value !== undefined && value !== '';
@@ -176,6 +195,9 @@ export function portHistory(
       const subtotal = n(ticket.subtotal);
       const tax = n(ticket.tax);
       const total = n(ticket.total);
+      const wire = ticket as unknown as Record<string, unknown>;
+      const taxed = taxOfRow(wire);
+      const rates = ratesOfRow(wire, taxed);
       return {
         rid: key(ticket.id),
         number: Number(/(\d+)/.exec(ticket.number ?? '')?.[1] ?? ticket.id),
@@ -184,9 +206,11 @@ export function portHistory(
         method: paid[0]?.method ?? 'card',
         lines: pastLines,
         subtotal,
-        // Total = goods after the discount + tax, so what is left over is the discount.
-        discount: Math.max(0, round2(subtotal + tax - total)),
+        // Total = goods after the discount (+ tax, where it is not in them), so what is left over is the discount.
+        discount: Math.max(0, round2(subtotal + (taxed.mode === 'included' ? 0 : tax) - total)),
         tax,
+        ...(rates.length === 0 ? {} : { rates }),
+        ...(taxed.mode === 'included' ? { taxMode: taxed.mode } : {}),
         total,
         tip: n(ticket.tip_now ?? ticket.tip),
         ...(ticket.staff_id === null || ticket.staff_id === undefined ? {} : { staffId: key(ticket.staff_id) }),
@@ -207,6 +231,30 @@ export function portHistory(
           { column: 'closed_at', op: 'gte', value: venueMidnight(venueDay(Date.now(), deps.timeZone), deps.timeZone) },
         ],
       }),
+    taxes: async (since) => {
+      const from = new Date(since).toISOString();
+      const [sold, back] = await Promise.all([
+        listAll<WireTicket>(port, 'tickets', { size: 100, max: 10_000, where: { and: [{ column: 'status', op: 'eq', value: 'paid' }, { column: 'closed_at', op: 'gte', value: from }] }, order: 'closed_at.desc' }),
+        listAll<WireRefund>(port, 'refunds', { size: 100, max: 10_000, where: { column: 'refunded_at', op: 'gte', value: from } }),
+      ]);
+      // A refund's rates are its ticket's, which may be from another day.
+      const known = new Map(sold.map((row) => [key(row.id), row]));
+      const others = [...new Set(back.map((row) => row.ticket_id).filter((id) => !known.has(key(id))))];
+      for (const row of others.length === 0 ? [] : await listIn<WireTicket>(port, 'tickets', 'id', others, 200)) known.set(key(row.id), row);
+      let rates: RateSum[] = [];
+      const mixed: string[] = [];
+      for (const row of sold) {
+        const own = ratesOfRow(row as unknown as Record<string, unknown>);
+        rates = addRates(rates, own);
+        if (own.length > 1) mixed.push(row.number ?? key(row.id));
+      }
+      for (const row of back) {
+        const ticket = known.get(key(row.ticket_id));
+        if (ticket === undefined) continue;
+        rates = addRates(rates, ratesOfRow(row as unknown as Record<string, unknown>, taxOfRow(ticket as unknown as Record<string, unknown>)), -1);
+      }
+      return { rates, mixed };
+    },
     find: (number) => {
       const typed = number.trim();
       const bare = digits(typed);

@@ -1,4 +1,5 @@
 {
+  "common.taxInside": "Heraf moms · {pct} %",
   "tipAfter.saved": "Drikkepenge gemt: {amount}",
   "tipAfter.askManager": "Spørg en leder. Vagten er lukket, eller en anden tog imod denne bon.",
   "tipAfter.tooLittle": "Drikkepengene blev ændret på en anden kasse. Åbn bonen igen.",

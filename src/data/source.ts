@@ -32,14 +32,17 @@ import type {
   Ticket,
   VenueDetails,
 } from './types';
+import type { TaxSettings } from '../state/tax';
 
 export interface DataSource {
   /** The shop whose till this is. */
   brand(): string;
   /** Its name, address, phone and receipt footer. */
   venue(): VenueDetails;
-  /** Sales tax, as a fraction. */
+  /** The first tax rate, as a fraction. */
   taxRate(): number;
+  /** Every tax rate the business has, and whether its prices contain the tax. */
+  tax(): TaxSettings;
   /** Tip presets as fractions — the four buttons on the payment screen. */
   tipPresets(): number[];
   /** How far a cashier's own discount goes, in percent of the goods; null when the owner set no limit. */
@@ -115,6 +118,7 @@ export const source: DataSource = {
   brand: () => ((read = true), current.brand()),
   venue: () => ((read = true), current.venue()),
   taxRate: () => ((read = true), current.taxRate()),
+  tax: () => ((read = true), current.tax()),
   tipPresets: () => ((read = true), current.tipPresets()),
   discountMax: () => ((read = true), current.discountMax()),
   favourites: () => ((read = true), current.favourites()),

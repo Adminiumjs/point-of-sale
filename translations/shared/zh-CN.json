@@ -1,4 +1,5 @@
 {
+  "common.taxInside": "含税 · {pct}%",
   "tipAfter.saved": "小费已保存：{amount}",
   "tipAfter.askManager": "请找经理处理。班次已结束，或这张小票由别人开单。",
   "tipAfter.tooLittle": "小费已在另一台收银台更改。请重新打开小票。",

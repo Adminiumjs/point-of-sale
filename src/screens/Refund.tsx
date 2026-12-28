@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { REFUND_REASONS, sendsBack, type RefundReason } from '../data/payments';
 import type { PastPayment } from '../data/types';
 import { cardState, payOrder, usePos, refundMoney } from '../state/store';
-import { money, tableName } from '../state/calc';
+import { money, pctOf, tableName } from '../state/calc';
+import type { RateSum } from '../state/tax';
 import { history } from '../data/history';
 import type { BackTo, PastSale, PayMethod } from '../data/types';
 import { useI18n, useT, type MessageKey } from '../i18n';
@@ -409,19 +410,23 @@ function ConfirmBack({ amount, payment, number, back }: { amount: number; paymen
  * till's own estimate, labelled as one. The demo, which has no server, shows
  * its estimate as its figures.
  */
-export function RefundFigures({ count, quote, estimate, asked }: { count: number; quote: { amount: number; tax: number } | null; estimate: { sub: number; tax: number; total: number }; asked: boolean }) {
+export function RefundFigures({ count, quote, estimate, asked }: { count: number; quote: { amount: number; tax: number; rates?: RateSum[] } | null; estimate: { sub: number; tax: number; total: number; rates?: RateSum[] }; asked: boolean }) {
   const t = useT();
   const row = 'display:flex;justify-content:space-between;font-size:14px;';
+  const rates = (quote === null ? estimate.rates : quote.rates) ?? [];
   return (
     <>
       <div style={css(row + 'margin-bottom:9px;')}>
         <span style={css('color:var(--fg-muted);font-weight:600;')}>{t('refund.items', { count })}</span>
         {quote === null && <span style={css('font-weight:600;' + MONO)}>{money(estimate.sub)}</span>}
       </div>
-      <div style={css(row + 'margin-bottom:12px;')}>
-        <span style={css('color:var(--fg-muted);font-weight:600;')}>{t('common.tax')}</span>
-        <span style={css('font-weight:600;' + MONO)}>{money(quote === null ? estimate.tax : quote.tax)}</span>
-      </div>
+      {/* A sale at several rates says the tax that goes back at each. */}
+      {(rates.length === 0 ? [{ label: t('common.tax'), tax: quote === null ? estimate.tax : quote.tax }] : rates.map((one) => ({ label: t('common.taxRate', { pct: pctOf(one.bp) }), tax: one.tax }))).map((one, i, all) => (
+        <div key={one.label} data-refund-tax="" style={css(row + 'margin-bottom:' + (i === all.length - 1 ? '12' : '9') + 'px;')}>
+          <span style={css('color:var(--fg-muted);font-weight:600;')}>{one.label}</span>
+          <span style={css('font-weight:600;' + MONO)}>{money(one.tax)}</span>
+        </div>
+      ))}
       <div style={css('display:flex;align-items:baseline;justify-content:space-between;padding-top:12px;border-top:1px dashed var(--border-strong);')}>
         <span style={css('display:inline-flex;align-items:baseline;gap:8px;font-size:15px;font-weight:800;')}>
           {t('refund.total')}

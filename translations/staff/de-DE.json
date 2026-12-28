@@ -843,5 +843,16 @@
   "staff.askSend": "An einen Manager senden",
   "staff.askWaiting": "Wartet auf einen Manager",
   "staff.askStill": "noch da",
-  "staff.askNone": "Keine Zeiten in den letzten 14 Tagen."
+  "staff.askNone": "Keine Zeiten in den letzten 14 Tagen.",
+  "ticket.eatIn": "Hier essen",
+  "ticket.takeAway": "Mitnehmen",
+  "ticket.howServed": "Hier essen oder mitnehmen",
+  "complete.taxMark": "{mark} · {pct} %",
+  "complete.taxRate": "Satz",
+  "complete.net": "Netto",
+  "complete.gross": "Brutto",
+  "eod.taxTitle": "Steuer nach Satz, nach Erstattungen",
+  "eod.taxFailed": "Die Summen nach Satz ließen sich nicht lesen. Verbindung prüfen und den Bericht noch einmal öffnen.",
+  "eod.mixed": "{count} Bon hat mehrere Steuersätze|{count} Bons haben mehrere Steuersätze",
+  "eod.mixedWhy": "Die automatische Buchhaltung kann sie noch nicht übernehmen: Adminium hält sie zurück und nennt sie. Bitte von Hand buchen."
 }

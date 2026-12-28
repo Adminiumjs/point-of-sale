@@ -57,6 +57,7 @@ import type { DataSource } from './source';
 import { instant, venueMidnight } from './venueTime';
 import { listAll, listIn } from './listing';
 import { wayOf, type PaymentWay } from './payments';
+import { NO_TAX, taxOfRow, type RateNo, type TaxSettings } from '../state/tax';
 
 /* --------------------------------------------------------------- the wire */
 
@@ -72,6 +73,9 @@ interface WireSettings {
   phone: string | null;
   receipt_footer: string | null;
   tax_rate_bp: Num;
+  tax_rate_2_bp?: Num | null;
+  tax_rate_3_bp?: Num | null;
+  tax_mode?: string | null;
   tip_presets: unknown;
   discount_max?: Num | null;
 }
@@ -101,6 +105,7 @@ interface WireCategory {
   position: Num;
   icon: string | null;
   tint: string | null;
+  tax_class?: string | null;
 }
 interface WireMenuItem {
   id: Key;
@@ -113,6 +118,8 @@ interface WireMenuItem {
   featured: boolean | number;
   position: Num;
   barcode: string | null;
+  tax_class?: string | null;
+  tax_class_away?: string | null;
 }
 interface WireGroup {
   id: Key;
@@ -154,6 +161,11 @@ interface WireTicket {
   closed_at: string | null;
   /** The loyalty member it is for (wave 2). */
   customer_id: Key | null;
+  /** The rates it was opened with. */
+  tax_rate_bp?: Num | null;
+  tax_rate_2_bp?: Num | null;
+  tax_rate_3_bp?: Num | null;
+  tax_mode?: string | null;
   /** The discount the till saved on it: read back, or a reload charges full price. */
   discount_kind?: 'percent' | 'amount' | 'comp' | null;
   discount_value?: Num | null;
@@ -182,6 +194,7 @@ interface WireTicketItem {
   gift_card_id: Key | null;
   /** A card kept by Offers & gift cards that this line sells or loads (0.3.0). */
   card_id?: Key | null;
+  takeaway?: boolean | number | null;
 }
 interface WirePayment {
   id: Key;
@@ -254,16 +267,16 @@ interface WireReservation {
  * set, and `schema-contract.test.ts` holds it to what the manifest installs.
  */
 export const REQUIRED = {
-  settings: ['id', 'venue_name', 'venue_mark', 'address', 'phone', 'tax_rate_bp', 'tip_presets', 'discount_max', 'receipt_footer', 'tagline', 'accent', 'accent_dark', 'look'],
+  settings: ['id', 'venue_name', 'venue_mark', 'address', 'phone', 'tax_rate_bp', 'tax_rate_2_bp', 'tax_rate_3_bp', 'tax_mode', 'tip_presets', 'discount_max', 'receipt_footer', 'tagline', 'accent', 'accent_dark', 'look'],
   bookingRules: ['id', 'opens', 'closes', 'slot_minutes', 'covers_per_slot', 'days_ahead', 'max_party', 'hold_minutes', 'cancel_hours', 'occasions'],
   staff: ['id', 'name', 'initials', 'role', 'email', 'active'],
-  menuCategories: ['id', 'slug', 'name', 'position', 'icon', 'tint'],
-  menuItems: ['id', 'category_id', 'slug', 'name', 'price', 'image', 'available', 'featured', 'position', 'barcode'],
+  menuCategories: ['id', 'slug', 'name', 'position', 'icon', 'tint', 'tax_class'],
+  menuItems: ['id', 'category_id', 'slug', 'name', 'price', 'image', 'available', 'featured', 'position', 'barcode', 'tax_class', 'tax_class_away'],
   modifierGroups: ['id', 'item_id', 'slug', 'name', 'kind', 'min', 'max', 'position'],
   modifiers: ['id', 'group_id', 'slug', 'name', 'price_delta', 'available', 'position'],
   restaurantTables: ['id', 'label', 'seats', 'zone', 'position'],
   tickets: ['id', 'number', 'table_id', 'status', 'kitchen_status', 'held', 'guests', 'subtotal', 'tax', 'total', 'opened_at', 'sent_at', 'closed_at', 'customer_id', 'channel', 'pickup_code', 'pickup_stage', 'ready_at', 'notified_at'],
-  ticketItems: ['id', 'ticket_id', 'menu_item_id', 'name', 'qty', 'unit_price', 'price', 'seat', 'notes', 'sent_at', 'voided_at', 'reward_id', 'gift_card_id'],
+  ticketItems: ['id', 'ticket_id', 'menu_item_id', 'name', 'qty', 'unit_price', 'price', 'seat', 'notes', 'sent_at', 'voided_at', 'reward_id', 'gift_card_id', 'takeaway'],
   ticketItemModifiers: ['id', 'ticket_item_id', 'modifier_id', 'price_delta'],
   payments: ['id', 'ticket_id', 'method', 'amount', 'tip', 'reference', 'paid_at'],
   tipChanges: ['id', 'ticket_id', 'amount', 'at'],
@@ -301,6 +314,8 @@ export interface Snapshot {
   /** The venue's address, phone and receipt footer. */
   venue: { address: string | null; phone: string | null; footer: string | null };
   taxRate: number | null;
+  /** Every rate of the business, and whether its prices contain the tax. */
+  tax: TaxSettings;
   /** The till's gift cards have been brought into Offers & gift cards (`settings.cards_moved`). */
   cardsMoved: boolean;
   /** When the guests' points were moved into Offers & gift cards (`settings.points_in_offers`); null while the till keeps its own. */
@@ -358,6 +373,8 @@ export function clientFromEnv(): PublicClient | null {
   });
 }
 
+/** `rate_2` is rate 2; nothing chosen is no rate of its own. */
+const rateOfClass = (value: string | null | undefined): RateNo | undefined => (value === 'rate_1' ? 1 : value === 'rate_2' ? 2 : value === 'rate_3' ? 3 : undefined);
 const num = (value: Num | null | undefined): number => (value === null || value === undefined ? 0 : Number(value));
 const yes = (value: boolean | number | null | undefined): boolean => value === true || value === 1;
 const key = (value: Key): string => String(value);
@@ -506,6 +523,8 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
     const slugOf = new Map(categories.map((c) => [key(c.id), c]));
     const mappedMenu: MenuItem[] = [...items].sort(byPosition).map((row) => {
       const category = row.category_id === null ? undefined : slugOf.get(key(row.category_id));
+      const rate = rateOfClass(row.tax_class) ?? rateOfClass(category?.tax_class);
+      const away = rateOfClass(row.tax_class_away);
       return {
         id: key(row.id),
         name: row.name,
@@ -517,6 +536,9 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
         mods: null,
         available: yes(row.available),
         barcode: row.barcode,
+        ...(rate === undefined ? {} : { rate }),
+        // Only where take-away is taxed otherwise: then the till asks.
+        ...(away === undefined || away === (rate ?? 1) ? {} : { rateAway: away }),
       };
     });
     const mappedCategories: Category[] = [...categories].sort(byPosition).map((c) => ({
@@ -578,6 +600,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
           note: row.notes ?? '',
           seat: num(row.seat),
           sent: row.sent_at !== null,
+          ...(yes(row.takeaway) ? { away: true } : {}),
           ...(row.price === null || row.price === undefined || (row.menu_item_id === null && row.reward_id === null) ? {} : { price: num(row.price) }),
           ...(row.reward_id === null || row.reward_id === undefined ? {} : { rewardId: key(row.reward_id) }),
           ...(row.gift_card_id === null || row.gift_card_id === undefined
@@ -605,6 +628,12 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
       return { discount: { kind, value, label: '' } };
     };
 
+    /** The rates a ticket was opened with, and whether all of it goes out of the door. */
+    const openedWith = (row: WireTicket): { tax: TaxSettings; away?: boolean } => {
+      const goods = linesOf(row).filter((li) => li.giftCard === undefined);
+      return { tax: taxOfRow(row as unknown as Record<string, unknown>), ...(goods.length > 0 && goods.every((li) => li.away === true) ? { away: true } : {}) };
+    };
+
     const current = live.find((t) => !yes(t.held));
     const openTicket: Ticket =
       current === undefined
@@ -616,6 +645,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
             seats: current.table_id === null ? num(current.guests) : (seatsOf.get(key(current.table_id)) ?? num(current.guests)),
             openedAt: instant(current.opened_at),
             items: linesOf(current),
+            ...openedWith(current),
             ...(current.customer_id === null || current.customer_id === undefined ? {} : { customerId: key(current.customer_id) }),
             ...discountOf(current),
           };
@@ -628,6 +658,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
         at: instant(row.opened_at),
         seats: row.table_id === null ? num(row.guests) : (seatsOf.get(key(row.table_id)) ?? num(row.guests)),
         items: linesOf(row),
+        ...openedWith(row),
         ...(row.customer_id === null || row.customer_id === undefined ? {} : { customerId: key(row.customer_id) }),
         ...discountOf(row),
       }));
@@ -771,6 +802,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
       brand: settings?.venue_name ?? null,
       venue: { address: settings?.address ?? null, phone: settings?.phone ?? null, footer: settings?.receipt_footer ?? null },
       taxRate: settings === undefined ? null : num(settings.tax_rate_bp) / 10_000,
+      tax: settings === undefined ? NO_TAX : taxOfRow(settings as unknown as Record<string, unknown>),
       cardsMoved: settings !== undefined && yes((settings as unknown as { cards_moved?: boolean | number | null }).cards_moved ?? false),
       pointsMoved: (settings as unknown as { points_in_offers?: string | null } | undefined)?.points_in_offers ?? null,
       guestLook: settings === undefined ? null : guestLookOf(settings as unknown as Record<string, unknown>),
@@ -861,6 +893,7 @@ export function snapshotSource(snap: Snapshot, operator: Staff | null = null, em
     venue: () => ({ name: snap.brand ?? appName() ?? '', ...snap.venue }),
     // Unset tax is a visible zero, never a plausible rate nobody chose.
     taxRate: () => snap.taxRate ?? 0,
+    tax: () => snap.tax,
     /* Tip presets are BUTTONS a cashier taps; the venue's own, else the app's four. */
     discountMax: () => snap.discountMax,
     tipPresets: () => [...(snap.tipPresets ?? [0, 0.1, 0.15, 0.2])],

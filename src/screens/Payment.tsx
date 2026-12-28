@@ -11,7 +11,7 @@ import {
   tableName,
   tax,
   tipAmt,
-  taxLabel,
+  ticketTaxRows,
   tipFor,
   total,
 } from '../state/calc';
@@ -375,7 +375,9 @@ export function Payment() {
             ) : (
               !!s.discount && <Row label={s.discount.label} value={'−' + money(discountAmt(s))} />
             )}
-            <Row label={taxLabel()} value={money(tax(s))} />
+            {ticketTaxRows(s).map((row) => (
+              <Row key={row.label} label={row.label} value={money(row.tax)} />
+            ))}
             <Row label={t('common.tip')} value={money(tipAmt(s))} />
             <div style={css('display:flex;justify-content:space-between;font-size:16px;padding-top:9px;border-top:1px solid var(--border);')}>
               <TotalLabel estimate={estimate} style="font-size:16px;font-weight:800;" />

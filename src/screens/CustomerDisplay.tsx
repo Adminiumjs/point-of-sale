@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { receiptWho, usePos, whoKey } from '../state/store';
-import { discountAmt, lineName, lineTotal, modLabel, money, subtotal, tableName, tax, tipAmt, tipFor, total } from '../state/calc';
+import { discountAmt, lineName, lineTotal, modLabel, money, subtotal, tableName, tax, ticketMode, ticketTaxRows, tipAmt, tipFor, total } from '../state/calc';
 import { source } from '../data/source';
 import { useT, type MessageKey } from '../i18n';
 import { Icon } from '../components/Icon';
@@ -143,7 +143,12 @@ export function CustomerDisplay() {
           )}
           <Row label={t('common.subtotal')} value={money(subtotal(s))} />
           {s.discount !== null && <Row label={s.discount.label} value={'−' + money(discountAmt(s))} tone="var(--pos)" />}
-          <Row label={t('common.tax')} value={money(tax(s))} gap={14} />
+          {/* Several rates, or prices that contain the tax: said for each; otherwise the one word it always was. */}
+          {ticketMode(s) === 'added' && ticketTaxRows(s).length === 1 ? (
+            <Row label={t('common.tax')} value={money(tax(s))} gap={14} />
+          ) : (
+            ticketTaxRows(s).map((row, i, all) => <Row key={row.label} label={row.label} value={money(row.tax)} gap={i === all.length - 1 ? 14 : 8} />)
+          )}
           {tipAmt(s) > 0 && <Row label={t('common.tip')} value={money(tipAmt(s))} tone="var(--accent)" gap={14} />}
           <div style={css('display:flex;align-items:baseline;justify-content:space-between;padding-top:16px;border-top:1px dashed var(--border-strong);')}>
             <span style={css('font-size:20px;font-weight:800;')}>{t('common.total')}</span>

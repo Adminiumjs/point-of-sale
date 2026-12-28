@@ -26,8 +26,10 @@ export function selectionKey(selection: Selection): string {
  * for a free line a member's points paid for, the reward, so it never merges
  * with the same item bought.
  */
-export function keyOf(id: string, selection: Selection = {}, note?: string, seat?: number, rewardId?: string): string {
+export function keyOf(id: string, selection: Selection = {}, note?: string, seat?: number, rewardId?: string, away?: boolean): string {
   const parts = [id, selectionKey(selection), note ? 'n:' + note : '', seat ? 's' + seat : ''];
   if (rewardId) parts.push('r:' + rewardId);
+  // To take away it may be taxed otherwise: never one line with the same item for here.
+  if (away) parts.push('away');
   return parts.join('|');
 }

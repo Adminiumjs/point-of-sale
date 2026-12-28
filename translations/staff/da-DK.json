@@ -843,5 +843,16 @@
   "staff.askSend": "Send til en leder",
   "staff.askWaiting": "Venter på en leder",
   "staff.askStill": "stadig på",
-  "staff.askNone": "Ingen timer de sidste 14 dage."
+  "staff.askNone": "Ingen timer de sidste 14 dage.",
+  "ticket.eatIn": "Spis her",
+  "ticket.takeAway": "Tag med",
+  "ticket.howServed": "Spis her eller tag med",
+  "complete.taxMark": "{mark} · {pct} %",
+  "complete.taxRate": "Sats",
+  "complete.net": "Netto",
+  "complete.gross": "Brutto",
+  "eod.taxTitle": "Moms pr. sats, efter refusioner",
+  "eod.taxFailed": "Summerne pr. sats kunne ikke læses. Tjek forbindelsen, og åbn rapporten igen.",
+  "eod.mixed": "{count} bon har flere momssatser|{count} boner har flere momssatser",
+  "eod.mixedWhy": "Det automatiske bogholderi kan ikke tage dem endnu: Adminium holder dem tilbage og nævner dem. Bogfør dem i hånden."
 }

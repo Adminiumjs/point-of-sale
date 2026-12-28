@@ -843,5 +843,16 @@
   "staff.askSend": "发送给经理",
   "staff.askWaiting": "等待经理",
   "staff.askStill": "仍在班",
-  "staff.askNone": "最近 14 天没有工时记录。"
+  "staff.askNone": "最近 14 天没有工时记录。",
+  "ticket.eatIn": "堂食",
+  "ticket.takeAway": "外带",
+  "ticket.howServed": "堂食或外带",
+  "complete.taxMark": "{mark} · {pct}%",
+  "complete.taxRate": "税率",
+  "complete.net": "净额",
+  "complete.gross": "含税额",
+  "eod.taxTitle": "按税率汇总的税额（已扣退款）",
+  "eod.taxFailed": "无法读取按税率的汇总。请检查网络连接，然后重新打开报表。",
+  "eod.mixed": "{count} 张账单含多种税率",
+  "eod.mixedWhy": "自动记账目前还不能处理这些账单：Adminium 会将其留下并列出。请手工入账。"
 }

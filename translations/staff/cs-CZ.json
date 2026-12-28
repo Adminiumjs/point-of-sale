@@ -843,5 +843,16 @@
   "staff.askSend": "Poslat vedoucímu",
   "staff.askWaiting": "Čeká na vedoucího",
   "staff.askStill": "stále ve službě",
-  "staff.askNone": "Za posledních 14 dní žádné hodiny."
+  "staff.askNone": "Za posledních 14 dní žádné hodiny.",
+  "ticket.eatIn": "Na místě",
+  "ticket.takeAway": "S sebou",
+  "ticket.howServed": "Na místě nebo s sebou",
+  "complete.taxMark": "{mark} · {pct} %",
+  "complete.taxRate": "Sazba",
+  "complete.net": "Základ",
+  "complete.gross": "Celkem",
+  "eod.taxTitle": "Daň podle sazby, po vrácení",
+  "eod.taxFailed": "Součty podle sazeb se nepodařilo načíst. Zkontrolujte připojení a otevřete přehled znovu.",
+  "eod.mixed": "{count} účet má více sazeb daně|{count} účty mají více sazeb daně|{count} účtů má více sazeb daně|{count} účtů má více sazeb daně",
+  "eod.mixedWhy": "Automatické účetnictví je zatím nepřevezme: Adminium je zadrží a vyjmenuje. Zaúčtujte je ručně."
 }

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 
 import { receiptWho, usePos, curStaffOf, whoKey } from '../state/store';
 import { source } from '../data/source';
-import { demoSale, money, tableName } from '../state/calc';
-import { useI18n } from '../i18n';
+import { demoSale, money, pctOf, tableName } from '../state/calc';
+import { useI18n, useT } from '../i18n';
 import { DEMO } from '../surface';
 import { Icon } from '../components/Icon';
 import { TotalLabel } from '../components/Figures';
@@ -40,6 +40,8 @@ export function Complete() {
    */
   const sale = s.lastSale ?? (DEMO ? demoSale(s.ticket, curStaffOf(s).name) : null);
   if (sale === null) return <NoSale />;
+  // A letter on each line says its rate, once the sale has more than one.
+  const marks = (sale.rates?.length ?? 0) > 1;
   const venue = source.venue();
   const contact = [venue.address, venue.phone].filter((x): x is string => x !== null && x !== '').join(' · ');
 
@@ -99,7 +101,10 @@ export function Complete() {
                       <span style={css('font-weight:700;' + MONO)}>{it.qty}×</span> {it.name}
                       {!!sub && <span style={css('display:block;font-size:11px;color:var(--fg-muted);')}>{sub}</span>}
                     </span>
-                    <span style={css('font-size:12.5px;' + MONO)}>{money(it.line)}</span>
+                    <span style={css('font-size:12.5px;flex-shrink:0;' + MONO)}>
+                      {money(it.line)}
+                      {marks && it.rateBp !== undefined && <span style={css('color:var(--fg-muted);')}> {markOf(sale, it.rateBp)}</span>}
+                    </span>
                   </div>
                 );
               })}
@@ -109,12 +114,13 @@ export function Complete() {
                   Total that had the discount removed — a receipt whose own rows
                   contradicted its total. */}
               <ReceiptReductions sale={sale} />
-              <ReceiptRow label={t('common.tax')} value={money(sale.tax)} />
+              {marks || sale.taxMode === 'included' ? null : <ReceiptRow label={t('common.tax')} value={money(sale.tax)} />}
               <ReceiptRow label={t('common.tip')} value={money(sale.tip)} />
               <div style={css('display:flex;justify-content:space-between;font-size:15px;font-weight:800;padding-top:9px;border-top:1px solid var(--border);margin-top:4px;')}>
                 <TotalLabel estimate={sale.estimate === true} style="font-size:15px;font-weight:800;" />
                 <span style={css(MONO)}>{money(sale.total)}</span>
               </div>
+              {(marks || sale.taxMode === 'included') && <TaxTable sale={sale} />}
               <div style={css('border-top:1px dashed var(--border-strong);margin:13px 0;')} />
               {/* One row per payment: what each took, and a gift card by its last four. */}
               {sale.splits.length === 0 ? (
@@ -374,5 +380,38 @@ export function ReceiptCards({ sale }: { sale: Pick<Sale, 'cardBalances' | 'newC
         </div>
       ))}
     </div>
+  );
+}
+
+/** "A" for the first rate on the receipt, "B" for the next. */
+const markOf = (sale: Sale, bp: number): string => String.fromCharCode(65 + Math.max(0, (sale.rates ?? []).findIndex((one) => one.bp === bp)));
+
+/** Net, tax and gross of each rate: what a receipt owes a guest who files it. */
+function TaxTable({ sale }: { sale: Sale }) {
+  const t = useT();
+  const rates = sale.rates ?? [];
+  if (rates.length === 0) return null;
+  const cell = 'padding:2px 0;text-align:end;font-weight:500;' + MONO;
+  return (
+    <table data-tax-table="" style={css('width:100%;border-collapse:collapse;margin-top:10px;font-size:11px;color:var(--fg-muted);')}>
+      <thead>
+        <tr>
+          <th scope="col" style={css('padding:2px 0;text-align:start;font-weight:700;')}>{t('complete.taxRate')}</th>
+          <th scope="col" style={css('padding:2px 0;text-align:end;font-weight:700;')}>{t('complete.net')}</th>
+          <th scope="col" style={css('padding:2px 0;text-align:end;font-weight:700;')}>{t('common.tax')}</th>
+          <th scope="col" style={css('padding:2px 0;text-align:end;font-weight:700;')}>{t('complete.gross')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rates.map((one, i) => (
+          <tr key={one.no}>
+            <th scope="row" style={css('padding:2px 0;text-align:start;font-weight:500;' + MONO)}>{rates.length > 1 ? t('complete.taxMark', { mark: String.fromCharCode(65 + i), pct: pctOf(one.bp) }) : `${pctOf(one.bp)}%`}</th>
+            <td style={css(cell)}>{money(one.net)}</td>
+            <td style={css(cell)}>{money(one.tax)}</td>
+            <td style={css(cell)}>{money(one.net + one.tax)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

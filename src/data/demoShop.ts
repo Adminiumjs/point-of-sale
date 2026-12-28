@@ -33,7 +33,7 @@
  * line of it (`testing/demoDataAbsent.test.ts`).
  */
 import { money, t } from '../i18n/ambient';
-import { estimate, lineUnit, round2 } from '../state/calc';
+import { estimate, lineRate, lineUnit, round2 } from '../state/calc';
 import { refundMoney, usePos } from '../state/store';
 import { outbox, setSink } from '../state/writes';
 import { DEMO_CEILING, DEMO_CODE, DEMO_GIFT_CARD, DEMO_OFFER, DEMO_REASONS, DEMO_STOCK, DEMO_STOCK_LOW } from './demo';
@@ -112,7 +112,7 @@ export function demoShop(inner: MemorySink = memorySink()): DemoShop {
   function worked(id: unknown, trying?: StaffDiscount | null): { row: SinkRow; applied: WireApplied[]; base: number } | null {
     const tk = onRegister(id);
     if (tk === null) return null;
-    const lines = tk.items.map((li) => ({ unit: lineUnit(li), qty: li.qty, load: li.giftCard !== undefined, id: li.id, reward: li.rewardId !== undefined }));
+    const lines = tk.items.map((li) => ({ unit: lineUnit(li), qty: li.qty, load: li.giftCard !== undefined, id: li.id, reward: li.rewardId !== undefined, rate: lineRate(li) }));
     const goods = lines.filter((li) => !li.load).reduce((sum, li) => sum + cents(li.unit) * li.qty, 0);
     const state = of(id);
     const applied: WireApplied[] = [];
@@ -141,14 +141,18 @@ export function demoShop(inner: MemorySink = memorySink()): DemoShop {
     }
 
     const reduced = goods - left;
-    const fig = estimate(lines, reduced > 0 ? { kind: 'amt', value: reduced / 100 } : null, source.taxRate());
+    const fig = estimate(lines, reduced > 0 ? { kind: 'amt', value: reduced / 100 } : null, source.tax());
     const paid = paidCents(id);
     return {
       base,
       applied,
       row: {
         id,
-        tax_rate_bp: Math.round(source.taxRate() * 10_000),
+        tax_rate_bp: source.tax().rates[0],
+        tax_rate_2_bp: source.tax().rates[1],
+        tax_rate_3_bp: source.tax().rates[2],
+        tax_mode: fig.mode,
+        ...Object.fromEntries(fig.rates.flatMap((one) => [[`net_${String(one.no)}`, one.net], [`tax_${String(one.no)}`, one.tax]])),
         subtotal: fig.subtotal,
         goods: fig.goods,
         own_discount: 0,

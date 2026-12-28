@@ -1,4 +1,5 @@
 {
+  "common.taxInside": "Enthält Steuer · {pct} %",
   "tipAfter.saved": "Trinkgeld gespeichert: {amount}",
   "tipAfter.askManager": "Bitte fragen Sie einen Manager. Die Schicht ist beendet, oder jemand anderes hat diesen Bon aufgenommen.",
   "tipAfter.tooLittle": "Das Trinkgeld wurde an einer anderen Kasse geändert. Öffnen Sie den Bon erneut.",

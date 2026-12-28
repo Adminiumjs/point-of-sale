@@ -7,10 +7,11 @@ import { source } from '../data/source';
 import type { Category, Discount, LineItem, MenuItem, ModifierGroup, Sale, ServerFigures, Split, ServiceMode } from '../data/types';
 import type { MessageKey } from '../i18n';
 import { money as fmtMoney, number as fmtNumber, t, tOr } from '../i18n/ambient';
+import { divRound, leftOf, rateNoOf, ratesOf, usedRates, type RateNo, type RateSum, type TaxMode, type TaxSettings } from './tax';
 
 /** The slice of store state the pricing helpers read. */
 export interface PricingState {
-  ticket: { items: LineItem[]; table: string | null; seats: number; server?: ServerFigures };
+  ticket: { items: LineItem[]; table: string | null; seats: number; server?: ServerFigures; tax?: TaxSettings };
   discount: Discount | null;
   tip: number | 'c';
   tipCustom: string;
@@ -67,10 +68,11 @@ export const zoneName = (zone: string): string => tOr('zone.' + zone.toLowerCase
 export const roleName = (role: string): string =>
   tOr('role.' + role.toLowerCase().replace(/\s+/g, ''), role);
 
-/** The tax row's label. Derived from source.taxRate() so the rate and the label cannot drift
- * — it used to be the literal "Tax · 8.25%", written out in both the register
- * pane and the payment summary. */
-export const taxLabel = (): string => t('common.taxRate', { pct: fmtNumber(round2(source.taxRate() * 100)) });
+/** A rate in hundredths of a percent, as people read it: 1900 is "19". */
+export const pctOf = (bp: number): string => fmtNumber(round2(bp / 100));
+
+/** A tax row's label: "Tax · 8.25%", or "Includes tax · 19%" where the prices contain it. */
+export const taxLabel = (bp: number = source.tax().rates[0], mode: TaxMode = source.tax().mode): string => t(mode === 'included' ? 'common.taxInside' : 'common.taxRate', { pct: pctOf(bp) });
 
 export const tintOf = (id: string): string => {
   const m = itemById(id);
@@ -165,6 +167,8 @@ export interface EstimateLine {
   qty: number;
   /** A gift card load: taxed, discounted and tipped on nothing. */
   load?: boolean;
+  /** Which of the business's rates it is sold at: the first unless said. */
+  rate?: RateNo;
 }
 
 /** A ticket's figures, each in whole cents made back into money. */
@@ -175,28 +179,35 @@ export interface Estimate {
   net: number;
   tax: number;
   total: number;
+  /** Net and tax of each rate something was sold at. */
+  rates: RateSum[];
+  mode: TaxMode;
 }
 
 const toCents = (n: number): number => Math.round((n + Number.EPSILON) * 100);
-/** `a ÷ b` rounded half up, on whole numbers: no float decides a half-cent. */
-const divRound = (a: number, b: number): number => Math.floor((2 * a + b) / (2 * b));
+/** One rate on top of the prices, as a fraction: what a business with a single rate has. */
+export const oneRate = (rate: number): TaxSettings => ({ rates: [Math.round(rate * 10_000), null, null], mode: 'added' });
 
 /**
  * THE TILL'S ESTIMATE of a ticket, worked out exactly as Adminium works the
  * real figures out: in whole cents, the reduction rounded once (half up)
- * before the tax is taken on what is left, the tax rounded once.
+ * before the tax is taken on what is left, the tax rounded once for each rate.
  *
  * It is an estimate: the server decides the figures of a ticket, and the
  * screens show its answer as soon as they have it. This is what they show
  * until then (and what the demo, which has no server, shows always).
  */
-export function estimate(lines: readonly EstimateLine[], discount: Pick<Discount, 'kind' | 'value'> | null, rate: number): Estimate {
+export function estimate(lines: readonly EstimateLine[], discount: Pick<Discount, 'kind' | 'value'> | null, tax: number | TaxSettings): Estimate {
+  const settings = typeof tax === 'number' ? oneRate(tax) : tax;
+  const at: [number, number, number] = [0, 0, 0];
   let all = 0;
   let goods = 0;
   for (const line of lines) {
     const amount = toCents(line.unit) * line.qty;
     all += amount;
-    if (line.load !== true) goods += amount;
+    if (line.load === true) continue;
+    goods += amount;
+    at[rateNoOf(settings, line.rate) - 1] += amount;
   }
   let off = 0;
   if (discount !== null) {
@@ -208,16 +219,37 @@ export function estimate(lines: readonly EstimateLine[], discount: Pick<Discount
     off = Math.min(Math.max(0, off), goods);
   }
   const net = Math.max(0, goods - off);
-  const taxCents = divRound(net * Math.round(rate * 10_000), 10_000);
-  const total = Math.max(0, all - off) + taxCents;
-  return { subtotal: all / 100, goods: goods / 100, discount: off / 100, net: net / 100, tax: taxCents / 100, total: total / 100 };
+  const rates = ratesOf(leftOf(at, off), settings);
+  const taxCents = rates.reduce((sum, one) => sum + one.tax, 0);
+  const total = Math.max(0, all - off) + (settings.mode === 'included' ? 0 : taxCents);
+  return {
+    subtotal: all / 100,
+    goods: goods / 100,
+    discount: off / 100,
+    net: net / 100,
+    tax: taxCents / 100,
+    total: total / 100,
+    rates: usedRates(rates).map((one) => ({ ...one, net: one.net / 100, tax: one.tax / 100 })),
+    mode: settings.mode,
+  };
 }
+
+/** Which rate a line is sold at: its item's, or the item's for take-away. */
+export const lineRate = (li: LineItem): RateNo | undefined => {
+  const item = itemById(li.id);
+  return li.away === true ? (item?.rateAway ?? item?.rate) : item?.rate;
+};
+/** A line as the estimate counts it. */
+export const estimated = (li: LineItem): EstimateLine => {
+  const rate = lineRate(li);
+  return { unit: lineUnit(li), qty: li.qty, load: li.giftCard !== undefined, ...(rate === undefined ? {} : { rate }) };
+};
 
 const estimateOf = (s: PricingState): Estimate =>
   estimate(
-    s.ticket.items.map((li) => ({ unit: lineUnit(li), qty: li.qty, load: li.giftCard !== undefined })),
+    s.ticket.items.map(estimated),
     s.discount,
-    source.taxRate(),
+    s.ticket.tax ?? source.tax(),
   );
 
 /**
@@ -226,6 +258,13 @@ const estimateOf = (s: PricingState): Estimate =>
  * — its figures are passed through as they came.
  */
 const figures = (s: PricingState): Estimate => s.ticket.server ?? estimateOf(s);
+/** One row of tax for each rate on the ticket; the business's first rate when nothing is taxed yet. */
+export const taxRows = (figs: Pick<Estimate, 'rates' | 'mode' | 'tax'>): { label: string; tax: number }[] =>
+  figs.rates.length === 0 ? [{ label: taxLabel(source.tax().rates[0], figs.mode), tax: figs.tax }] : figs.rates.map((one) => ({ label: taxLabel(one.bp, figs.mode), tax: one.tax }));
+/** Net and tax of each rate on the ticket, and whether its prices contain the tax. */
+export const ticketRates = (s: PricingState): RateSum[] => figures(s).rates;
+export const ticketMode = (s: PricingState): TaxMode => figures(s).mode;
+export const ticketTaxRows = (s: PricingState): { label: string; tax: number }[] => taxRows(figures(s));
 
 /** True while the figures shown are the till's own estimate, not yet Adminium's answer. */
 export const isEstimate = (s: PricingState): boolean => s.ticket.server === undefined;
@@ -270,9 +309,9 @@ export const payDue = (s: PricingState): number => {
  */
 export const linesTotal = (items: LineItem[]): number =>
   estimate(
-    (items || []).map((li) => ({ unit: lineUnit(li), qty: li.qty, load: li.giftCard !== undefined })),
+    (items || []).map(estimated),
     null,
-    source.taxRate(),
+    source.tax(),
   ).total;
 export const total = (s: PricingState): number => round2(regTotal(s) + tipAmt(s));
 export const paid = (s: PricingState): number => s.splits.reduce((a, x) => a + x.amount, 0);
@@ -308,23 +347,30 @@ export const modLabel = (li: LineItem): string =>
     .map((option) => option.name)
     .join(' · ');
 
+/** The rate a receipt's line names, where the item has one of its own. */
+export const rateOn = (li: LineItem, tax: TaxSettings = source.tax()): { rateBp?: number } => {
+  return li.giftCard !== undefined ? {} : { rateBp: tax.rates[rateNoOf(tax, lineRate(li)) - 1] ?? 0 };
+};
+
 // Synthetic sale for the Receipt view when no real sale has been finalised yet
 // (e.g. opening it straight from the dock). Mirrors the comp's demoSale().
 export const demoSale = (ticket: { items: LineItem[]; number: number; table: string | null }, staffName: string): Sale => {
   const items = ticket.items.length ? ticket.items : seedTicket().items;
-  const sub = round2(itemsSub(items));
-  const t = round2(itemsSub(items) * source.taxRate());
+  const figs = estimate(items.map(estimated), null, source.tax());
+  const sub = figs.subtotal;
   // The 15% preset, not a second hand-written 0.15.
   const tip = round2(itemsSub(items) * source.tipPresets()[2]);
-  const grand = round2(sub + t + tip);
+  const grand = round2(figs.total + tip);
   return {
     number: ticket.number || 1042,
     table: ticket.table || 'T12',
-    items: items.map((x) => ({ name: lineName(x), qty: x.qty, unit: lineUnit(x), line: lineTotal(x), mod: modLabel(x), note: x.note })),
+    items: items.map((x) => ({ name: lineName(x), qty: x.qty, unit: lineUnit(x), line: lineTotal(x), mod: modLabel(x), note: x.note, ...rateOn(x) })),
     subtotal: sub,
     discount: 0,
     discountLabel: '',
-    tax: t,
+    tax: figs.tax,
+    rates: figs.rates,
+    taxMode: figs.mode,
     tip,
     total: grand,
     splits: [{ method: 'card', amount: grand }],

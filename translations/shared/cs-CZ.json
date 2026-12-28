@@ -1,4 +1,5 @@
 {
+  "common.taxInside": "Z toho daň · {pct} %",
   "tipAfter.saved": "Spropitné uloženo: {amount}",
   "tipAfter.askManager": "Požádejte vedoucího. Směna je uzavřená, nebo účtenku přijal někdo jiný.",
   "tipAfter.tooLittle": "Spropitné bylo změněno na jiné pokladně. Otevřete účtenku znovu.",

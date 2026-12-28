@@ -1,4 +1,5 @@
 {
+  "common.taxInside": "تشمل ضريبة · {pct}٪",
   "tipAfter.saved": "حُفظ البقشيش: {amount}",
   "tipAfter.askManager": "اسأل المدير. أُغلقت الوردية، أو أن شخصًا آخر أخذ هذه التذكرة.",
   "tipAfter.tooLittle": "تغيّر البقشيش على نقطة بيع أخرى. افتح التذكرة من جديد.",
