@@ -248,9 +248,10 @@ This version closes gaps in who may write points and money. **Update soon if gue
 1. **Give the owner the new role.** The update brings a role **POS owner**: all a POS manager may do, and the decisions
    about points below. Nobody gets it by itself. In Adminium, give it to the owner (beside **Offers manager** where the
    points are in Offers). A Super Admin needs nothing.
-2. **The owner opens the Loyalty screen once** and looks at the list **Rows with no paid ticket behind them**. It holds points no paid
+2. **The owner opens the Loyalty screen once**, presses **From the till** (before the move: **Move points into
+   Offers**) and looks at the list **Rows with no paid ticket behind them**. It holds points no paid
    ticket stands behind, points given twice for one ticket, and points given by hand, each with who wrote it and when.
-   Most are harmless: points carried over from an old card, a till that was offline. Say **counts** or **leave out**,
+   Most are harmless: points carried over from an old card, a till that was offline. Press **Count it** or **Leave it out**,
    one by one or for one person at once. Nothing was taken from any guest and nothing is taken by itself: in a shop
    whose points already are in Offers, what waits for a guest changes only when the owner decides. Points a guest has
    **already taken along** stay with them; if a row on the list was wrong, change that member's points in Offers.
