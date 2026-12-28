@@ -613,6 +613,34 @@ export interface RawTable {
 /** Asked for when used, so listing the tests needs no Adminium checkout. */
 const driver = (name: string): unknown => createRequire(join(ADMINIUM_REPO, "apps", "e2e", "package.json"))(name);
 
+/** One statement on the kitchen's own database, past HTTP: for what only a payment service's word would write. */
+export async function writeSource(engine: Engine, port: number, asked: string, sql: string): Promise<void> {
+  if (engine === "sqlite") {
+    type Db = { exec(sql: string): void; close(): void };
+    const Database = driver("better-sqlite3") as new (file: string, options: { timeout: number }) => Db;
+    const db = new Database(join(tmpdir(), `adminium-e2e-source-sqlite-${String(port)}.db`), { timeout: 10_000 });
+    try {
+      db.exec(sql);
+    } finally {
+      db.close();
+    }
+    return;
+  }
+  type Client = { connect(): Promise<void>; query(sql: string): Promise<unknown>; end(): Promise<void> };
+  const url = new URL(process.env[engine === "postgres" ? "TEST_POSTGRES_URL" : "TEST_MYSQL_URL"] ?? "");
+  url.pathname = `/${ownDatabase(asked)}`;
+  const client =
+    engine === "postgres"
+      ? new (driver("pg") as { Client: new (options: { connectionString: string }) => Client }).Client({ connectionString: url.toString() })
+      : await (driver("mysql2/promise") as { createConnection(uri: string): Promise<Client> }).createConnection(url.toString());
+  if (engine === "postgres") await client.connect();
+  try {
+    await client.query(sql);
+  } finally {
+    await client.end();
+  }
+}
+
 /**
  * Every table whose name starts with `prefix`, read past HTTP from the
  * engine's source database (the drivers are the Adminium checkout's own; this

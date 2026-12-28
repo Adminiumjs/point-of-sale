@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { appBundle, ENGINES, missing, ok, until, type Engine } from './harness';
+import { appBundle, ENGINES, missing, ok, until, writeSource, type Engine } from './harness';
 import { cents, standUp, type Row, type Stand } from './stand';
 
 const why = missing();
@@ -41,11 +41,12 @@ describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' :
     describe.skipIf(!available)(`on ${engine}`, () => {
       let s: Stand;
       let d: Pick<Stand, 'insert' | 'post' | 'update' | 'patch' | 'one' | 'rows'>;
-      let manager: typeof d;
+      let manager: typeof d & { drop: (ref: string, id: unknown) => Promise<{ status: number }> };
       beforeAll(async () => {
         s = await standUp(engine as Engine, PORT, `pos_books_${engine}`, { now: NOON });
         d = s.as(await s.member('cashier', 'Maya Ortiz'));
-        manager = s.as(await s.member('manager', 'Tom Reyes'));
+        const tom = await s.member('manager', 'Tom Reyes');
+        manager = { ...s.as(tom), drop: (ref, id) => tom.send('DELETE', `/api/v1/data/${s.connectionId}/${encodeURIComponent(s.ids[ref]!)}/${String(id)}`) };
       }, 600_000);
       afterAll(async () => {
         await s?.server.stop();
@@ -88,6 +89,24 @@ describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' :
         await close(sold);
         await d.insert('gift_card_ledger', { id: randomUUID(), card_id: card, kind: 'issue', amount: 25, ticket_id: sold, staff_id: maya });
         await d.update('gift_cards', card, { status: 'active', issued_at: new Date(NOON).toISOString() });
+
+        // A part paid on an open ticket and given back: no refund can stand on it, a manager takes the payment off, and the guest pays anew.
+        const twice = await ticket([plain]);
+        const part = await pay(twice, 'cash', 5);
+        const [first] = (await d.rows('ticket_items')).filter((row) => row['ticket_id'] === twice);
+        const early = await manager.post('refunds', { id: randomUUID(), ticket_id: twice, method: 'cash', payment_id: part }, { refund_items: [{ id: randomUUID(), ticket_item_id: first!['id'], qty: 1 }] });
+        expect([early.status, early.code]).toEqual([409, 'RECORD_LOCKED']);
+        expect((await manager.drop('payments', part)).status).toBeLessThan(300);
+        expect(await due(twice)).toBe(16.02);
+        await pay(twice, 'card');
+        await close(twice);
+        // Given back where the money was taken, outside the till, before the ticket was closed: the sale is what was kept.
+        const outside = await ticket([plain]);
+        const paidOutside = await pay(outside, 'card');
+        expect((await manager.patch('payments', paidOutside, { refunded_elsewhere: 4 })).status).toBe(403);
+        await writeSource(engine as Engine, PORT, `pos_books_${engine}`, `UPDATE pos_payments SET refunded_elsewhere = 4 WHERE id = '${String(paidOutside)}'`);
+        expect(await due(outside)).toBe(0);
+        await close(outside);
 
         // The next day: a card pays a part, a manager gives another price, and somebody has money back.
         await s.server.setClock(NOON + DAY);
@@ -132,11 +151,11 @@ describe.skipIf(why !== null)(`the till's days in the books${why === null ? '' :
           throw new Error(`${String(error)}\n${JSON.stringify(ok(await owner.get(`${at}/proof?from=${isoDay(NOON)}&to=${isoDay(NOON + 2 * DAY)}`))).slice(0, 5000)}\n${JSON.stringify(ok(await owner.get(`${at}/entries?list=needs-you&limit=50`))).slice(0, 3000)}`);
         });
         expect(proof.undated.count).toBe(0);
-        expect(proof.apps.map((one) => [one.app, one.equal, one.orders])).toEqual([['Point of Sale', true, 6]]);
-        // By hand: 26.64 + 16.97 (its tip 3.35) + 35.04 + 28.54 (25.00 of it a card), and the day after 32.04 + 11.99 − 3.54 back − 0.75 short.
+        expect(proof.apps.map((one) => [one.app, one.equal, one.orders])).toEqual([['Point of Sale', true, 8]]);
+        // By hand: 26.64 + 16.97 (its tip 3.35) + 35.04 + 28.54 (25.00 of it a card) + 16.02 paid anew + 12.02 kept of 16.02, and the day after 32.04 + 11.99 − 3.54 back − 0.75 short.
         const { entries } = ok(await owner.get<{ entries: Entry[] }>(`${at}/entries?list=sent&limit=50`));
         expect(entries.map((one) => [one.kind, one.day, one.total, one.tax]).sort()).toEqual([
-          ['takings', isoDay(NOON), 10719, 1264],
+          ['takings', isoDay(NOON), 13523, 1731],
           ['takings', isoDay(NOON + DAY), 3974, 675],
         ]);
       }, 900_000);

@@ -17261,7 +17261,7 @@
       },
       {
         "key": "offers",
-        "range": ">=1.0.61",
+        "range": ">=1.0.62",
         "reason": {
           "en-US": "Take discount codes, give staff discounts with a reason, sell and accept gift cards, and keep your guests’ points.",
           "de-DE": "Rabattcodes, Personalrabatte mit Grund, Gutscheinkarten und die Punkte Ihrer Gäste.",

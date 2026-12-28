@@ -237,7 +237,7 @@ gives them. Without Offers, and until somebody presses the button, the till's ow
 ### Updating to 0.3.11
 
 0.3.11 needs Adminium **0.4.22** or later (0.3.10 needed 0.4.17). **Update Adminium first, then Offers if you use it (to
-1.0.61), then the app.** It updates an install on 0.3.10 in place and keeps every row, every total and every open
+1.0.62), then the app.** It updates an install on 0.3.10 in place and keeps every row, every total and every open
 ticket; a shift may stay open. **Reload each till after the update.** Adminium shows the new rights of the till's roles
 at the update; allow them.
 
@@ -271,7 +271,7 @@ What is different:
 - **Bookkeeping**: Adminium can send this app's days to your books: sales by tax rate, payments by kind, tips, gift
   cards sold and used, refunds, and what a drawer was over or short. Older tickets are included where they have the hour
   they were paid. Nothing is sent until somebody switches it on in Adminium.
-- **With an Offers older than 1.0.61** everything at the till works as before, except one thing: a manager cannot take
+- **With an Offers older than 1.0.62** everything at the till works as before, except one thing: a manager cannot take
   waiting points back from a wrong guest until Offers is updated.
 
 ### Updating to 0.3.10

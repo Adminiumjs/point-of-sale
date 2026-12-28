@@ -26,8 +26,8 @@ on:
   workflow_dispatch:
 
 env:
-  # The first release whose Offers lets a manager take a guest's points back (Offers 1.0.61).
-  ADD_ONS_REF: v1.0.61
+  # The first release whose Offers lets a manager take a guest's points back (Offers 1.0.62).
+  ADD_ONS_REF: v1.0.62
   # The add-ons as they were before Offers kept points: a shop that updates the till first still has these.
   OLD_ADD_ONS_REF: v1.0.57
   # The Adminium this release needs (the manifest's floor: the step below holds the two equal), and the one the
