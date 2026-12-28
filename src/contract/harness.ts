@@ -500,7 +500,7 @@ export function untar(buffer: Buffer): Record<string, Buffer> {
 /**
  * THE RELEASED APP, as its operator's Adminium was handed it: the published
  * tarball's own bytes (`CONTRACT_FROM_TARBALL`, e.g. `npm pack
- * the 0.3.0 package from downloads.adminium.dev`), refused unless it hashes to the integrity
+ * the 0.3.10 package from downloads.adminium.dev`), refused unless it hashes to the integrity
  * RELEASES.json recorded for its version — so the update is proved from what
  * was really shipped, never from a rebuild of its tag.
  */
@@ -509,7 +509,7 @@ export const FROM_TARBALL = process.env["CONTRACT_FROM_TARBALL"] ?? "";
 /**
  * THE ADMINIUM THE RELEASE WAS INSTALLED UNDER: a built checkout of the
  * Adminium a kitchen ran the released app on (`CONTRACT_FROM_ADMINIUM`, for
- * 0.3.0 Adminium 0.3.20), so the update is proved on the path a kitchen
+ * 0.3.10 Adminium 0.4.17), so the update is proved on the path a kitchen
  * takes: installed there, that Adminium upgraded in place
  * to `ADMINIUM_REPO` on the same data, and only then the app updated.
  */
@@ -517,8 +517,8 @@ export const FROM_ADMINIUM = process.env["CONTRACT_FROM_ADMINIUM"] ?? "";
 /** The published package of the last release (`CONTRACT_LAST_TARBALL`): the two-install proof keeps one café on it. */
 export const LAST_TARBALL = process.env["CONTRACT_LAST_TARBALL"] ?? "";
 
-/** The release an update starts from: the last one published. */
-export const FROM_VERSION = '0.3.0';
+/** The release an update starts from: the last one before Adminium itself worked out what a till may charge. */
+export const FROM_VERSION = '0.3.10';
 
 /** Whether the published tarball itself is here (`CONTRACT_FROM_TARBALL`); without it the release is read from its tag. */
 export const publishedHere = (): boolean => FROM_TARBALL !== '' && existsSync(FROM_TARBALL);
@@ -530,6 +530,7 @@ export function releasedMissing(): string | null {
   if (!publishedHere() && taggedFile('manifest.json') === null) return `neither the published tarball of ${FROM_VERSION} (CONTRACT_FROM_TARBALL) nor its tag v${FROM_VERSION} is here`;
   if (FROM_ADMINIUM === '') return 'CONTRACT_FROM_ADMINIUM is not set (a built checkout of the Adminium the released version was installed under)';
   if (!existsSync(join(FROM_ADMINIUM, 'apps', 'server', 'dist', 'app.js'))) return `no built server in ${FROM_ADMINIUM}`;
+  if (!oldAddOnsHere()) return 'CONTRACT_OLD_ADD_ONS_REPO is not set (the built add-ons of that day)';
   if (!existsSync(join(FROM_ADMINIUM, 'apps', 'dashboard', 'dist', 'index.html'))) return `no built dashboard in ${FROM_ADMINIUM}`;
   return null;
 }

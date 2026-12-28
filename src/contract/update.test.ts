@@ -1,18 +1,17 @@
 /**
- * THE UPDATE A SHOP ON 0.3.0 MAKES, ON EVERY ENGINE.
+ * THE UPDATE A SHOP ON 0.3.10 MAKES, ON EVERY ENGINE.
  *
  * The released Point of Sale — its published tarball where that is here, its
  * tag otherwise (said in the name) — installed with Invoices & Receipts ticked
- * on the Adminium it was released for (`CONTRACT_FROM_ADMINIUM`), with its own
- * sample and a morning's real work through that version's own doors. Then
- * that Adminium is stopped, the one this build needs is started on the same
- * data, and:
+ * on the Adminium it was released for (`CONTRACT_FROM_ADMINIUM`) with the
+ * add-ons of that time, its own sample and a morning's real work through that
+ * version's own doors. Then that Adminium is stopped, the one this build needs
+ * is started on the same data, the add-ons are updated, and:
  *
  *   1. ENGINE FIRST: a guest's address put on the do-not-email list, and the
- *      receipt a cashier asks 0.3.0 to email them still goes (an app that
+ *      receipt a cashier asks 0.3.10 to email them still goes (an app that
  *      says no class sends service mail);
- *   2. this build uploaded: the plan adds one table, columns that come empty
- *      and values of a list; nothing is dropped, renamed or rewritten;
+ *   2. this build uploaded: the plan adds two tables and columns; nothing is dropped, renamed or rewritten;
  *   3. every row that was there is the same, byte for byte, read straight
  *      from the database; so is every column's declaration, every index, key
  *      and check;
@@ -21,11 +20,11 @@
  *   5. THE APP NEXT: the receipt still reaches the guest on the list, now that
  *      the manifest says it is service mail, and the update put nobody else
  *      on the list;
- *   6. writes on what was there: the ticket left open under 0.3.0 is paid at
+ *   6. writes on what was there: the ticket left open under 0.3.10 is paid at
  *      the figures it carried; a line of the paid one is refunded at the
  *      figure Adminium quotes, and its other lines stay closed; a close's own
  *      tax and total are ignored; a gift card that was there is floored;
- *   7. the sample stays as 0.3.0 added it, and comes out again leaving the
+ *   7. the sample stays as 0.3.10 added it, and comes out again leaving the
  *      shop's own rows.
  *
  * Twice per engine: plainly, and with Offers & gift cards and Inventory
@@ -39,8 +38,8 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import manifest from '../../manifest.json';
-import { addOnBundle, appBundle, boot, Caller, ENGINES, FROM_ADMINIUM, FROM_VERSION, mailbox, missing, ok, rawTables, releasedBundle, releasedMissing, until, type Engine, type RawTable, type Server } from './harness';
-import { ADMIN, cents, doors, memberBook, readIds, FROM_0310, with0310, type Row } from './stand';
+import { addOnBundle, appBundle, boot, Caller, ENGINES, FROM_ADMINIUM, FROM_VERSION, mailbox, missing, OLD_ADD_ONS_REPO, ok, rawTables, releasedBundle, releasedMissing, until, type Engine, type RawTable, type Server } from './harness';
+import { ADMIN, cents, doors, memberBook, readIds, SINCE_0310, type Row } from './stand';
 
 const why = missing() ?? releasedMissing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the update contract must run here, and cannot: ${why}`);
@@ -49,47 +48,9 @@ const PREFIX = 'pos_';
 const TO = (manifest as { version: string }).version;
 const TABLES = (manifest as unknown as { requiredSchema: { tables: { ref: string; columns: { ref: string }[] }[] } }).requiredSchema.tables;
 
-/**
- * What 0.3.3 adds to 0.3.0's tables (0.3.1 and 0.3.2 added none): what a
- * payment Adminium takes leaves on the till's payments (its reference, the
- * service, what it was paid with, a card's approval code and last four, money
- * given back at the service) and on a refund it sends back (its reference and
- * where it stands), and `online` among the ways a payment and a refund go.
- * The texts add a box on a booking, and on the outbox a link to the booking
- * and a code column, with three kinds of message.
- * 0.3.4 adds the venue's tagline, accent pair and look to its settings.
- * The points a shop may keep in Offers add a table (what the till asks Offers
- * for a guest) and, on the tables that were there, what the move writes down
- * and what a ticket brings its member.
- * Every one is new and empty: no row that was there changes.
- */
-const NEW_TABLES: string[] = ['clock_asks', 'tip_changes', 'points_asks'];
-const NEW_COLUMNS = with0310({
-  payments: ['approval_code', 'paid_with', 'payment_last4', 'payment_ref', 'provider', 'refunded_elsewhere'],
-  refunds: ['refund_ref', 'refund_state', 't_points'],
-  // The guests' points in Offers.
-  customers: ['ever_kept', 'kept_at', 'points_kept', 'points_said'],
-  loyalty_ledger: ['taken_at', 'taken_member', 'taken_reason'],
-  tickets: ['points_due', 'points_member', 'points_total'],
-  // Texts (plan 80): the guest's own tick on a booking, and on the outbox the booking a text is about and Adminium's code for how it went.
-  reservations: ['texts_ok'],
-  messages: ['reservation_id', 'text_reason'],
-  // 0.3.4 (plan 84): the venue's line under its name and its accent per theme, on the guests' pages.
-  settings: ['accent', 'accent_dark', 'look', 'points_in_offers', 'tagline'],
-});
-const NEW_ENUM_VALUES: Record<string, Record<string, string[]>> = {
-  payments: { method: ['online'] },
-  refunds: { method: ['online'] },
-  messages: { kind: ['pickup_ready', 'table_reminder', 'receipt_text'] },
-  // Points taken back with a refund, said as what they are (0.3.10).
-  loyalty_ledger: { kind: ['refund'] },
-};
-/**
- * What each engine's plan widens. From Adminium 0.3.77 a one-value list (the
- * outbox's `kind = 'receipt'` on Postgres and MySQL) is read as a list too, so
- * every engine plans the same; the write after the update proves each kind is taken.
- */
-const enumValuesFor = (_engine: Engine, ref: string): Record<string, string[]> => NEW_ENUM_VALUES[ref] ?? {};
+/** What the versions since add: 0.3.11 how far a discount goes, tips and hours entered later; 0.3.12 tax by rate. */
+const NEW_TABLES: string[] = ['clock_asks', 'tip_changes'];
+const NEW_COLUMNS = SINCE_0310;
 /** A column, an index or a check that names one of the new columns. */
 const isNew = (table: string, text: string): boolean => (NEW_COLUMNS[table.slice(PREFIX.length)] ?? []).some((column) => new RegExp(`\\b${column}\\b`).test(text));
 
@@ -115,7 +76,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
         let sampleBefore = { loaded: false, total: 0 };
         const shop = mkdtempSync(join(tmpdir(), `pos-update-${run.id}-${engine}-`));
         const ran = { from: '', to: '' };
-        /** What the shop did under 0.3.0: the rows the later steps come back to. */
+        /** What the shop did under 0.3.10: the rows the later steps come back to. */
         const made = { open: 0 as unknown, paid: 0 as unknown, staff: 0 as unknown };
         /** A guest who asked for no marketing mail, and still wants their receipt. Not a reserved domain: the sink catches it. */
         const stopped = `stop.${run.id}.${engine}@tillmail.net`;
@@ -166,7 +127,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
         it(`installs the released ${FROM_VERSION} on the Adminium it was released for, with Invoices & Receipts ticked`, async () => {
           const released = releasedBundle();
           expect(released.version).toBe(FROM_VERSION);
-          const invoices = addOnBundle('invoices');
+          const invoices = addOnBundle('invoices', OLD_ADD_ONS_REPO);
           await upload('add-ons', invoices);
           await upload('apps', released);
           const body = { key: released.key, version: released.version, connectionId };
@@ -241,6 +202,14 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
           await cashier.signIn(email, password);
         }, 60_000);
 
+        it('updates Invoices & Receipts next, as Adminium offers it', async () => {
+          const invoices = addOnBundle('invoices');
+          await upload('add-ons', invoices);
+          const planned = ok(await staff.post<{ checksum?: string }>('/api/v1/add-ons/invoices/update/plan', { to: invoices.version }));
+          const reply = await staff.post('/api/v1/add-ons/invoices/update', { to: invoices.version, ...(planned.checksum === undefined ? {} : { planChecksum: planned.checksum }), publicAccess: true, roleTables: true, publicWider: true });
+          expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
+        }, 240_000);
+
         it(`still emails ${FROM_VERSION}'s receipt to a guest on the do-not-email list: an app that says no class sends service mail`, async () => {
           const added = ok(await staff.post<{ data: { added: number } }>('/api/v1/consent/stop-list', { addresses: [stopped] })).data;
           expect(added.added).toBe(1);
@@ -271,7 +240,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
           tables: { ref: string; table: string; class: string; action: string; edits: { kind: string; column: string; values?: string[] }[]; blocked: unknown[]; renameExistingTo?: string }[];
         };
 
-        it(`plans the update to ${TO}: one new table, new columns and values of a list, nothing dropped, renamed or rewritten`, async () => {
+        it(`plans the update to ${TO}: two new tables and new columns, nothing dropped, renamed or rewritten`, async () => {
           if (run.addOns) for (const key of ['inventory', 'offers']) await upload('add-ons', addOnBundle(key));
           const app = appBundle();
           await upload('apps', app);
@@ -287,7 +256,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
             const planned = byRef[ref]!;
             expect([ref, planned.action, planned.class, planned.table, planned.renameExistingTo, planned.blocked]).toEqual([ref, 'reuse', 'own-leftover', `${PREFIX}${ref}`, undefined, []]);
             expect([ref, planned.edits.filter((e) => e.kind === 'add-column').map((e) => e.column).sort()]).toEqual([ref, NEW_COLUMNS[ref] ?? []]);
-            expect([ref, Object.fromEntries(planned.edits.filter((e) => e.kind === 'enum-values').map((e) => [e.column, e.values]))]).toEqual([ref, enumValuesFor(engine as Engine, ref)]);
+            expect([ref, Object.fromEntries(planned.edits.filter((e) => e.kind === 'enum-values').map((e) => [e.column, e.values]))]).toEqual([ref, {}]);
             // The new reference is unique: its index comes with it, and nothing else.
             expect([ref, planned.edits.filter((e) => !['add-column', 'enum-values'].includes(e.kind) && !((NEW_COLUMNS[ref] ?? []).includes(e.column) && ['add-unique', 'add-index'].includes(e.kind)))]).toEqual([ref, []]);
           }
@@ -297,25 +266,22 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
           const asked = {
             planChecksum: plan.checksum,
             publicAccess: true,
-            // The manager gains "may refund online payments" for the till's own payments: the operator allows it.
-            roleGrants: true,
-            // The till's roles read more of Offers than 0.3.0's did: allowed the same way.
-            roleTables: true,
             ...(run.addOns ? { addOns: ['inventory', 'offers'].map((key) => ({ key, version: addOnBundle(key).version })) } : {}),
           };
-          // Four entries of the booking page's key grow, so Adminium asks the operator first and names what: the settings
-          // show the venue's line under its name, its accent pair and its look, a guest may allow text messages on a
-          // booking, and Adminium's own limit on how often each is read is wider than on a key made under the older one.
-          const wider = await staff.post('/api/v1/apps/pos/update', asked);
-          expect([wider.status, wider.details['reason']], JSON.stringify(wider.body).slice(0, 1500)).toEqual([422, 'PUBLIC_WIDER']);
-          const grows = wider.details['publicWider'] as { ref: string; columns: string[]; methods: string[]; writes?: string[]; rows: boolean; changes?: { kind: string }[] }[];
-          expect(grows.map((w) => [w.ref, [...w.columns].sort(), w.writes ?? [], w.methods, w.rows, (w.changes ?? []).map((change) => change.kind)]).sort()).toEqual([
-            [`${PREFIX}booking_rules`, [], [], [], false, ['limits']],
-            [`${PREFIX}reservations`, [], ['texts_ok'], [], false, ['limits']],
-            [`${PREFIX}reservations_claimed`, [], [], [], false, ['limits']],
-            [`${PREFIX}settings`, ['accent', 'accent_dark', 'look', 'tagline'], [], [], false, ['limits', 'closed']],
-          ]);
-          const reply = await staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>('/api/v1/apps/pos/update', { ...asked, publicWider: true });
+          // What its roles may do more is the operator's to allow: asked for by name, then said. The guests' pages ask for nothing new.
+          const questions: string[] = [];
+          const answers: Row = {};
+          const send = () => staff.post<{ from: string; to: string; app: { version: string; schema?: { created: string[] }; rules?: { skipped: unknown[] } } }>('/api/v1/apps/pos/update', { ...asked, ...answers });
+          let reply = await send();
+          while (reply.status === 422 && questions.length < 3) {
+            const reason = String(reply.details['reason']);
+            const answer = { ROLE_GRANTS_ADDED: 'roleGrants', ROLE_TABLES_WIDER: 'roleTables' }[reason];
+            expect(answer, JSON.stringify(reply.body).slice(0, 1500)).toBeDefined();
+            questions.push(reason);
+            answers[answer!] = true;
+            reply = await send();
+          }
+          console.info(`[update, ${engine}${run.title}] the operator is asked: ${questions.join(', ')}`);
           expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
           const updated = reply.body;
           expect([updated.from, updated.to, updated.app.version]).toEqual([FROM_VERSION, TO, TO]);
@@ -346,7 +312,7 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
           for (const [name, was] of Object.entries(before)) {
             const now = after[name]!;
             expect([name, now.key]).toEqual([name, was.key]);
-            // The new columns come empty; everything that was there is as it was.
+            // Everything that was there is as it was.
             const fresh = NEW_COLUMNS[name.slice(PREFIX.length)] ?? [];
             const old = <T,>(row: Record<string, T>) => Object.fromEntries(Object.entries(row).filter(([column]) => !fresh.includes(column)));
             expect([name, old(now.columns)]).toEqual([name, was.columns]);
@@ -360,12 +326,13 @@ describe.skipIf(why !== null)(`the update of a live ${FROM_VERSION} shop to ${TO
             expect([name, stands.filter((c) => stood.includes(c) || !linkIndex(c))]).toEqual([name, stood]);
             // The sample's own list notes each row whose table has a new column again, under the same key.
             const listed = name === `${PREFIX}sample_data`;
-            const noted = (row: Record<string, string | null>) => (listed && /^'?(customers|tickets|ticket_items|ticket_item_modifiers|payments|shifts|time_clock|loyalty_ledger|gift_card_ledger|refunds|settings)'?$/.test(String(row['table_ref'])) ? { ...row, row_hash: null, col_hashes: null } : row);
+            const noted = (row: Record<string, string | null>) => (listed && /^'?(customers|menu_categories|menu_items|refund_items|tickets|ticket_items|ticket_item_modifiers|payments|shifts|time_clock|loyalty_ledger|gift_card_ledger|refunds|settings)'?$/.test(String(row['table_ref'])) ? { ...row, row_hash: null, col_hashes: null } : row);
             expect(now.rows.map(old).map(noted), `the rows of ${name}`).toEqual(was.rows.map(noted));
-            // (A sum of nothing reads 0; `points_total` repeats the ticket's total, less the cards it sold.)
-            // What 0.3.10 works out about each row (its writer, the ticket behind it, what counts) is not empty, and is held in `points-hands.test.ts`.
-            const workedOut = FROM_0310[name.slice(PREFIX.length)] ?? [];
-            for (const row of now.rows) for (const column of fresh) if (!workedOut.includes(column)) expect([name, column, cents(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' && row['total'] != null ? cents(row['total']) - cents(row['subtotal'] ?? 0) + cents(row['goods'] ?? 0) : 0]);
+            // What this build works out about a sale and a refund: one rate, so all of it stands at the first.
+            const rates = (row: Record<string, string | null>, what: string) => [1, 2, 3].map((no) => cents(String(row[`${what}_${String(no)}`] ?? 0).replaceAll("'", '')));
+            const of = (row: Record<string, string | null>, column: string) => cents(String(row[column] ?? 0).replaceAll("'", ''));
+            if (name === `${PREFIX}tickets`) for (const row of now.rows) expect([row['id'], rates(row, 'net'), rates(row, 'tax')]).toEqual([row['id'], [of(row, 'net'), 0, 0], [of(row, 'tax'), 0, 0]]);
+            if (name === `${PREFIX}refunds`) for (const row of now.rows) expect([row['id'], rates(row, 'net'), rates(row, 'tax')]).toEqual([row['id'], [of(row, 'amount') - of(row, 'tax'), 0, 0], [of(row, 'tax'), 0, 0]]);
           }
         }, 120_000);
 

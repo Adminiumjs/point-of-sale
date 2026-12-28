@@ -20,7 +20,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { addOnBundle, appBundle, ENGINES, missing, OLD_ADD_ONS_REPO, oldAddOnsHere, ok, rawTables, taggedBundle, versionAfter, type Caller, type Engine, type RawTable } from './harness';
-import { FROM_0310, standUp, upload, with0310, type Row, type Stand } from './stand';
+import { standUp, upload, with0310, WORKED_OUT, type Row, type Stand } from './stand';
 import { openTill, type Till } from './till';
 
 const FROM = '0.3.8';
@@ -166,7 +166,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with guests' points, updated to ${
             expect([name, old(now.columns)]).toEqual([name, was.columns]);
             expect(now.rows.map(old), `the rows of ${name}`).toEqual(was.rows);
             // Empty, or a sum of nothing; `points_total` only repeats the ticket's own total.
-            for (const row of now.rows) for (const column of fresh) if (!(FROM_0310[plain(name)] ?? []).includes(column)) expect([name, column, n(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' ? n(row['total']) : 0]);
+            for (const row of now.rows) for (const column of fresh) if (!(WORKED_OUT[plain(name)] ?? []).includes(column)) expect([name, column, n(row[column] ?? 0)]).toEqual([name, column, column === 'points_total' ? n(row['total']) : 0]);
           }
           const same = (row: Row) => [row['number'], row['status'], n(row['total']), n(row['net']), n(row['due'])];
           expect((await s.rows('tickets')).map(same)).toEqual(tickets.map(same));

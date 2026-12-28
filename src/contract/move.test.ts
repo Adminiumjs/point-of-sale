@@ -1,8 +1,8 @@
 /**
  * THE TILL'S GIFT CARDS BROUGHT INTO OFFERS & GIFT CARDS, ON EVERY ENGINE.
  *
- * A shop that began on the released 0.3.0 — its sample card (GC-48219930,
- * $38.50 in three rows) and three more made through 0.3.0's own doors: one
+ * A shop that began on the released 0.3.10 — its sample card (GC-48219930,
+ * $38.50 in three rows) and three more made through that version’s own doors: one
  * spent down, one cancelled with money on it, one never sold — updated to this
  * build with Offers & gift cards connected. Then the till's own steps
  * (`runCardMove` in state/move.ts, spoken through the same doors the till
@@ -79,7 +79,7 @@ describe.skipIf(why !== null)(`the till's gift cards brought into Offers & gift 
   ENGINES.forEach(([engine, available]) => {
     describe.skipIf(!available)(`on ${engine}`, () => {
       let shop: UpdatedShop;
-      /** The cards as 0.3.0 left them: code → [status, cents, rows]. */
+      /** The cards as 0.3.10 left them: code → [status, cents, rows]. */
       const were: Record<string, [string, number, number]> = {};
       let carrying: unknown;
       const OPTIONS = { voidReason: 'Cancelled at the till before the move' };
@@ -123,7 +123,7 @@ describe.skipIf(why !== null)(`the till's gift cards brought into Offers & gift 
       const latch = async () => (await shop.d.rows('offers_settings'))[0]!['cards_paused'];
       const settings = async () => (await shop.d.rows('settings'))[0]!;
 
-      it('before the move: four cards as 0.3.0 left them, the feature on, nothing of them in Offers', async () => {
+      it('before the move: four cards as 0.3.10 left them, the feature on, nothing of them in Offers', async () => {
         expect(Object.values(were).sort((a, b) => b[1] - a[1])).toEqual([['active', 3850, 3], ['active', 1500, 2], ['void', 1000, 1], ['inactive', 0, 0]]);
         expect(were['GC-48219930']).toEqual(['active', 3850, 3]);
         expect(featuresOf(ok(await shop.staff.get<{ addOns?: Record<string, never> }>('/apps/pos/staff/surface-config.json')).addOns)).toMatchObject({ 'gift-cards': true });

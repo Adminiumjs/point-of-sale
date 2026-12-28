@@ -102,9 +102,42 @@ export const FROM_0310: Readonly<Record<string, readonly string[]>> = {
   gift_card_ledger: ['taken_off', 'fits', 'given_back', 'put_on', 'standing', 't_status', 'written_by'],
   settings: ['discount_max', 'points_checked', 'points_shut'],
 };
-/** The columns of an earlier update, with those of 0.3.10. */
-export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> =>
-  Object.fromEntries([...new Set([...Object.keys(columns), ...Object.keys(FROM_0310)])].map((ref) => [ref, [...(columns[ref] ?? []), ...(FROM_0310[ref] ?? [])].sort()]));
+/** What 0.3.11 alone adds to 0.3.10. */
+export const FROM_0311: Readonly<Record<string, readonly string[]>> = {
+  time_clock: ['corrected', 'ended', 'hours', 'in_typed_at', 'looked_at', 'out_typed_at', 'to_check', 'written_by'],
+  shifts: ['changed_at', 'changed_by', 'closed'],
+  tickets: ['books_cards', 'books_rate', 'card_gap', 'cards_paid', 'cards_taken', 'discount_allowed', 'discount_cap', 'discount_limit', 'discount_staff_id', 'discounted_at', 'discounted_by', 'free_lines', 'rewards_open', 'rewards_taken', 'tip_less', 'tip_now'],
+  ticket_items: ['free_line', 'known', 'menu_price', 'options_price', 'price', 'rung_at', 'set_price', 'set_price_by', 't_shut'],
+  ticket_item_modifiers: ['menu_delta'],
+  payments: ['own_card'],
+  refunds: ['refund_done_at'],
+  customers: ['addressed', 'addressed_at', 'reach_by'],
+  loyalty_ledger: ['took_one'],
+  gift_card_ledger: ['taken_off'],
+  settings: ['discount_max'],
+};
+/**
+ * What 0.3.12 adds: up to three tax rates, which one a category and an item
+ * are sold at, and net and tax by rate on a ticket, a line and a refund. All
+ * but the owner's choices is worked out from what is there.
+ */
+export const FROM_0312: Readonly<Record<string, readonly string[]>> = {
+  menu_categories: ['tax_class'],
+  menu_items: ['category_class', 'rate_pick', 'rate_pick_away', 'tax_class', 'tax_class_away'],
+  tickets: ['amount_back', 'books_net', 'books_tax', 'goods_1', 'goods_2', 'goods_3', 'goods_back_1', 'goods_back_2', 'goods_back_3', 'left_1', 'left_2', 'left_3', 'net_1', 'net_2', 'net_3', 'off_2', 'off_3', 'own_off_2', 'own_off_3', 'rate_only', 'tax_1', 'tax_2', 'tax_3', 'tax_mode', 'tax_rate_2_bp', 'tax_rate_3_bp'],
+  ticket_items: ['back_goods', 'back_qty', 'm_rate', 'm_rate_away', 'rate_asked', 'rate_no', 't_rate_1', 't_rate_2', 't_rate_3', 'takeaway', 'tax_rate'],
+  refunds: ['goods_before', 'gross_1', 'gross_2', 'gross_3', 'is_1', 'is_2', 'is_3', 'is_own_1', 'is_own_2', 'is_own_3', 'is_p1', 'is_p2', 'is_split', 'net_1', 'net_2', 'net_3', 'one_tax', 'own_total', 'split_at', 'sub_after', 'sub_before', 't_amount_back', 't_back_1', 't_back_2', 't_back_3', 't_goods_1', 't_goods_2', 't_goods_3', 't_mode', 't_net_1', 't_net_2', 't_net_3', 't_only', 't_tax_1', 't_tax_2', 't_tax_3', 'tax_1', 'tax_2', 'tax_3', 'was_1', 'was_2', 'was_3', 'was_own_1', 'was_own_2', 'was_own_3', 'was_p1', 'was_p2'],
+  refund_items: ['rate_no'],
+  settings: ['tax_mode', 'tax_rate_2_bp', 'tax_rate_3_bp'],
+};
+const joined = (...lists: Readonly<Record<string, readonly string[]>>[]): Record<string, string[]> =>
+  Object.fromEntries([...new Set(lists.flatMap((list) => Object.keys(list)))].map((ref) => [ref, lists.flatMap((list) => list[ref] ?? []).sort()]));
+/** Everything Adminium works out at an update to this build, from a version before 0.3.10. */
+export const WORKED_OUT: Readonly<Record<string, readonly string[]>> = joined(FROM_0310, FROM_0312);
+/** The columns of an earlier update, with those of 0.3.10 and later. */
+export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> => joined(columns, FROM_0310, FROM_0312);
+/** What an update from 0.3.10 adds. */
+export const SINCE_0310: Readonly<Record<string, readonly string[]>> = joined(FROM_0311, FROM_0312);
 
 export interface StandOptions extends BootOptions {
   /** The add-ons ticked at the install. */
@@ -208,7 +241,11 @@ async function standOn(server: Server, engine: Engine, options: Required<Pick<St
   if (![200, 201].includes(staged.status)) throw new Error(`upload: ${JSON.stringify(staged.body).slice(0, 1500)}`);
   const body = { key: app.key, version: app.version, connectionId };
   const planned = await staff.post<{ plan: { checksum: string; installable: boolean } }>('/api/v1/apps/plan', body);
-  if (planned.status !== 200 || !planned.body.plan.installable) throw new Error(`the plan: ${JSON.stringify(planned.body).slice(0, 3000)}`);
+  if (planned.status !== 200 || !planned.body.plan.installable) {
+    // What stands in the way first: the plan itself lists every column.
+    const { create: _create, ...rest } = (planned.body.plan ?? planned.body) as Row;
+    throw new Error(`the plan: ${JSON.stringify(rest).slice(0, 3000)}`);
+  }
   const installed = await staff.post<{ schema: { created: string[] }; rules: { skipped: unknown[] } }>('/api/v1/apps/install', { ...body, planChecksum: planned.body.plan.checksum, ...(listed.length === 0 ? {} : { addOns: listed }) });
   if (installed.status !== 200) throw new Error(`the install: ${JSON.stringify(installed.body).slice(0, 3000)}\n${server.log().slice(-3000)}`);
   if (installed.body.rules.skipped.length > 0) throw new Error(`the install skipped rules: ${JSON.stringify(installed.body.rules.skipped).slice(0, 3000)}`);
