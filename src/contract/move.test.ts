@@ -92,19 +92,23 @@ describe.skipIf(why !== null)(`the till's gift cards brought into Offers & gift 
             const row = (card: Row, kind: string, amount: number, daysAgo: number, ticket?: unknown) =>
               d.insert('gift_card_ledger', { id: randomUUID(), card_id: card['id'], kind, amount, ...(ticket === undefined ? {} : { ticket_id: ticket }), staff_id: person['id'], at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() });
             // A card starts unsold, as the till makes it, and is sold on a paid ticket: its load stands on one.
+            const paid = async (line: Row, price: number, due = price) => {
+              const sale = await d.insert('tickets', { guests: 1, status: 'open', staff_id: person['id'] });
+              await d.insert('ticket_items', { ticket_id: sale['id'], qty: 1, unit_price: price, ...line });
+              await d.insert('payments', { id: randomUUID(), ticket_id: sale['id'], method: 'cash', amount: due, staff_id: person['id'] });
+              await d.update('tickets', sale['id'], { status: 'paid', closed_at: new Date().toISOString(), tip: 0 });
+              return sale['id'];
+            };
             const sell = async (daysAgo: number, load: number) => {
               const card = await d.insert('gift_cards', { status: 'inactive' });
-              const sale = await d.insert('tickets', { guests: 1, status: 'open', staff_id: person['id'] });
-              await d.insert('ticket_items', { ticket_id: sale['id'], name: 'Gift card', qty: 1, unit_price: load, gift_card_id: card['id'] });
-              await d.insert('payments', { id: randomUUID(), ticket_id: sale['id'], method: 'cash', amount: load, staff_id: person['id'] });
-              await d.update('tickets', sale['id'], { status: 'paid', closed_at: new Date().toISOString(), tip: 0 });
+              const sale = await paid({ name: 'Gift card', gift_card_id: card['id'] }, load);
               const sold = await d.update('gift_cards', card['id'], { status: 'active', issued_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() });
-              await row(card, 'issue', load, daysAgo, sale['id']);
+              await row(card, 'issue', load, daysAgo, sale);
               return sold;
             };
             // Sold for $20.00, $5.00 spent.
             const spent = await sell(20, 20);
-            await row(spent, 'redeem', -5, 3);
+            await row(spent, 'redeem', -5, 3, await paid({ name: 'Croissant' }, 5, 5.41));
             // Sold for $10.00, then cancelled with the money still on it.
             const cancelled = await sell(12, 10);
             await d.update('gift_cards', cancelled['id'], { status: 'void' });
