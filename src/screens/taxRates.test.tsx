@@ -29,7 +29,7 @@ const html = (node: ReactElement, state: Partial<PosState>) => {
 
 const CAFE: TaxSettings = { rates: [1900, 700, null], mode: 'added' };
 const thing = (id: string, name: string, price: number, over: Partial<MenuItem> = {}): MenuItem => ({ id, name, price, cat: 'food', icon: 'utensils', image: '', available: true, ...over });
-const MENU = [thing('stew', 'Stew', 13.35, { rate: 2 }), thing('beer', 'Beer', 4.2), thing('latte', 'Latte', 4.9, { rateAway: 2 })];
+const MENU = [thing('stew', 'Stew', 13.35, { rate: 2 }), thing('lemonade', 'Lemonade', 4.2), thing('latte', 'Latte', 4.9, { rateAway: 2 })];
 const cafe = (tax: TaxSettings = CAFE, menu = MENU) => {
   vi.spyOn(demoSource, 'menu').mockReturnValue(menu);
   vi.spyOn(demoSource, 'tax').mockReturnValue(tax);
@@ -40,19 +40,19 @@ const ticket = (items: LineItem[], over = {}) => ({ ticket: { number: 6305, tabl
 describe('the ticket', () => {
   it('has a row for each rate on it', () => {
     cafe();
-    const shown = html(<TicketPane />, ticket([li('stew'), li('beer', 2)]));
+    const shown = html(<TicketPane />, ticket([li('stew'), li('lemonade', 2)]));
     expect(shown.match(/data-tax-row/g)).toHaveLength(2);
     expect(shown).toMatch(/Tax · 19%.*\$1\.60.*Tax · 7%.*\$0\.93/s);
   });
   it('one row where everything is at one rate, and says so where prices contain the tax', () => {
     cafe({ ...CAFE, mode: 'included' });
-    const shown = html(<TicketPane />, ticket([li('beer')]));
+    const shown = html(<TicketPane />, ticket([li('lemonade')]));
     expect(shown.match(/data-tax-row/g)).toHaveLength(1);
     expect(shown).toContain('Includes tax · 19%');
   });
   it('asks “eat in or take away” only where an item is taxed differently to take away', () => {
     cafe();
-    const shown = html(<TicketPane />, ticket([li('latte', 1, { away: true }), li('beer')]));
+    const shown = html(<TicketPane />, ticket([li('latte', 1, { away: true }), li('lemonade')]));
     expect(shown).toContain('data-away');
     // The switch on the one line it matters for.
     expect(shown.match(/aria-pressed="true"[^>]*>.*?Take away/gs)).toHaveLength(1);
@@ -65,15 +65,15 @@ describe('the ticket', () => {
 describe('the customer display', () => {
   it('keeps its one word for one rate, and names each of several', () => {
     cafe();
-    expect(html(<CustomerDisplay />, ticket([li('beer')]))).not.toContain('19%');
-    expect(html(<CustomerDisplay />, ticket([li('beer'), li('stew')]))).toMatch(/19%.*7%/s);
+    expect(html(<CustomerDisplay />, ticket([li('lemonade')]))).not.toContain('19%');
+    expect(html(<CustomerDisplay />, ticket([li('lemonade'), li('stew')]))).toMatch(/19%.*7%/s);
   });
 });
 
 const sale = (over: Partial<Sale>): Partial<PosState> => ({
   lastSale: {
     number: 6305, table: null, subtotal: 17.55, discount: 0, discountLabel: '', tax: 1.73, tip: 0, total: 19.28, splits: [{ method: 'cash', amount: 19.28 }], staff: 'Maya', at: Date.UTC(2026, 11, 28),
-    items: [{ name: 'Stew', qty: 1, unit: 13.35, line: 13.35, mod: '', note: '', rateBp: 700 }, { name: 'Beer', qty: 1, unit: 4.2, line: 4.2, mod: '', note: '', rateBp: 1900 }],
+    items: [{ name: 'Stew', qty: 1, unit: 13.35, line: 13.35, mod: '', note: '', rateBp: 700 }, { name: 'Lemonade', qty: 1, unit: 4.2, line: 4.2, mod: '', note: '', rateBp: 1900 }],
     ...over,
   } as Sale,
 });
@@ -100,7 +100,7 @@ describe('the receipt', () => {
 
 describe('a refund before Adminium has answered', () => {
   const past = (over: Partial<PastSale> = {}): PastSale =>
-    ({ number: 1, subtotal: 17.55, discount: 0, tax: 1.73, total: 19.28, refunded: 0, rates: [{ no: 1, bp: 1900, net: 4.2, tax: 0.8 }, { no: 2, bp: 700, net: 13.35, tax: 0.93 }], lines: [{ name: 'Stew', qty: 1, unit: 13.35, refunded: 0, rateNo: 2 }, { name: 'Beer', qty: 1, unit: 4.2, refunded: 0, rateNo: 1 }], ...over }) as unknown as PastSale;
+    ({ number: 1, subtotal: 17.55, discount: 0, tax: 1.73, total: 19.28, refunded: 0, rates: [{ no: 1, bp: 1900, net: 4.2, tax: 0.8 }, { no: 2, bp: 700, net: 13.35, tax: 0.93 }], lines: [{ name: 'Stew', qty: 1, unit: 13.35, refunded: 0, rateNo: 2 }, { name: 'Lemonade', qty: 1, unit: 4.2, refunded: 0, rateNo: 1 }], ...over }) as unknown as PastSale;
   it('gives an item back at the rate it was sold at', () => {
     expect(refundMoney(past(), [0])).toEqual({ sub: 13.35, tax: 0.93, total: 14.28, rates: [{ no: 2, bp: 700, net: 13.35, tax: 0.93 }] });
     expect(refundMoney(past(), [0, 1])).toMatchObject({ sub: 17.55, tax: 1.73, total: 19.28 });

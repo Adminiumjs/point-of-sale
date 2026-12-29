@@ -66,7 +66,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         person = (await manager.insert('staff', { name: 'Maya Ortiz', active: true }))['id'];
         food = (await manager.insert('menu_categories', { name: 'Food' }))['id'];
         const drinks = (await manager.insert('menu_categories', { name: 'Drinks' }))['id'];
-        for (const [name, price, category] of [['Stew', 13.35, food], ['Croissant', 3.8, food], ['Beer', 4.2, drinks], ['Latte', 4.9, drinks]] as const) menu[name] = await manager.insert('menu_items', { name, price, category_id: category, available: true });
+        for (const [name, price, category] of [['Stew', 13.35, food], ['Croissant', 3.8, food], ['Lemonade', 4.2, drinks], ['Latte', 4.9, drinks]] as const) menu[name] = await manager.insert('menu_items', { name, price, category_id: category, available: true });
       };
       beforeAll(() => shop(['invoices']), 600_000);
       afterAll(async () => {
@@ -95,7 +95,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
       };
 
       it('one rate: figures as they always were, and all of it at the first', async () => {
-        const row = await cashier.one('tickets', await open(cashier, [['Stew', 1], ['Beer', 2]]));
+        const row = await cashier.one('tickets', await open(cashier, [['Stew', 1], ['Lemonade', 2]]));
         expect([cents(row['net']), cents(row['tax']), cents(row['total'])]).toEqual([2175, 413, 2588]);
         expect([three(row, 'net'), three(row, 'tax')]).toEqual([[2175, 0, 0], [413, 0, 0]]);
         const paid = await pay(row['id']);
@@ -105,7 +105,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
       }, 120_000);
 
       it('the manager fills in 7 % and puts food on it: the next ticket is taxed by rate, an open one stays as it was opened', async () => {
-        const before = await open(cashier, [['Beer', 1]]);
+        const before = await open(cashier, [['Lemonade', 1]]);
         await manager.update('settings', settings, { tax_rate_2_bp: 700 });
         await manager.update('menu_categories', food, { tax_class: 'rate_2' });
         await manager.update('menu_items', menu['Latte']!['id'], { tax_class_away: 'rate_2' });
@@ -114,13 +114,13 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         const old = await cashier.one('tickets', before);
         expect([three(old, 'net'), three(old, 'tax')]).toEqual([[1755, 0, 0], [333, 0, 0]]);
 
-        // Stew 13.35 + Croissant 2 × 3.80 at 7 %, Beer 2 × 4.20 + Latte 4.90 at 19 %.
-        const id = await open(cashier, [['Stew', 1], ['Croissant', 2], ['Beer', 2], ['Latte', 1]]);
+        // Stew 13.35 + Croissant 2 × 3.80 at 7 %, Lemonade 2 × 4.20 + Latte 4.90 at 19 %.
+        const id = await open(cashier, [['Stew', 1], ['Croissant', 2], ['Lemonade', 2], ['Latte', 1]]);
         const row = await cashier.one('tickets', id);
         expect([three(row, 'net'), three(row, 'tax')]).toEqual([[1330, 2095, 0], [253, 147, 0]]);
         expect([cents(row['subtotal']), cents(row['tax']), cents(row['total'])]).toEqual([3425, 400, 3825]);
         const lines = await linesOf(id);
-        expect(lines.map((line) => [line['name'], Number(line['tax_rate'])])).toEqual([['Stew', 7], ['Croissant', 7], ['Beer', 19], ['Latte', 19]]);
+        expect(lines.map((line) => [line['name'], Number(line['tax_rate'])])).toEqual([['Stew', 7], ['Croissant', 7], ['Lemonade', 19], ['Latte', 19]]);
 
         // The coffee goes out of the door: 7 %. And stays after all.
         const latte = lines.find((line) => line['name'] === 'Latte')!['id'];
@@ -141,7 +141,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
 
       it('a gift card sold on such a ticket is at no rate', async () => {
         const card = (await cashier.insert('gift_cards', { status: 'inactive' }))['id'];
-        const id = await open(cashier, [['Stew', 1], ['Beer', 1]]);
+        const id = await open(cashier, [['Stew', 1], ['Lemonade', 1]]);
         await cashier.insert('ticket_items', { ticket_id: id, gift_card_id: card, name: 'Gift card', qty: 1, unit_price: 25 });
         const row = await cashier.one('tickets', id);
         expect([three(row, 'net'), three(row, 'tax'), cents(row['total'])]).toEqual([[420, 1335, 0], [80, 93, 0], 4428]);
@@ -152,7 +152,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         const before = await open(cashier, [['Stew', 1]]);
         await manager.update('settings', settings, { tax_mode: 'included' });
         expect(cents((await cashier.one('tickets', before))['total'])).toBe(1428);
-        const id = await open(cashier, [['Stew', 1], ['Croissant', 2], ['Beer', 2], ['Latte', 1]]);
+        const id = await open(cashier, [['Stew', 1], ['Croissant', 2], ['Lemonade', 2], ['Latte', 1]]);
         const row = await cashier.one('tickets', id);
         // 20.95 × 7 / 107 = 1.37, 13.30 × 19 / 119 = 2.12.
         expect([cents(row['total']), three(row, 'net'), three(row, 'tax')]).toEqual([3425, [1118, 1958, 0], [212, 137, 0]]);
@@ -171,7 +171,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
       it('the till itself: rung up, one to take away, paid, printed, found again and given back, all by rate', async () => {
         const till = await openTill(cashierCaller);
         expect(till.s().ticket.items).toEqual([]);
-        for (const name of ['Stew', 'Latte', 'Beer']) till.s().tapTile(String(menu[name]!['id']));
+        for (const name of ['Stew', 'Latte', 'Lemonade']) till.s().tapTile(String(menu[name]!['id']));
         await till.calm();
         const rates = () => (till.s().ticket.server?.rates ?? []).map((one) => [one.bp, cents(one.net), cents(one.tax)]);
         expect(rates()).toEqual([[1900, 910, 173], [700, 1335, 93]]);
@@ -180,13 +180,13 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         expect(rates()).toEqual([[1900, 420, 80], [700, 1825, 128]]);
         const { sale, id } = await till.pay();
         expect(sale.rates?.map((one) => [one.bp, cents(one.net), cents(one.tax)])).toEqual([[1900, 420, 80], [700, 1825, 128]]);
-        expect(sale.items.map((one) => [one.name, one.rateBp])).toEqual([['Stew', 700], ['Latte', 700], ['Beer', 1900]]);
+        expect(sale.items.map((one) => [one.name, one.rateBp])).toEqual([['Stew', 700], ['Latte', 700], ['Lemonade', 1900]]);
         // Found again, as Refund finds it: each line with the rate it was sold at.
         const number = String((await cashier.one('tickets', id))['number']);
         const [found] = await till.past.find(number);
-        expect(found!.lines.map((one) => [one.name, one.rateNo])).toEqual([['Stew', 2], ['Latte', 2], ['Beer', 1]]);
+        expect(found!.lines.map((one) => [one.name, one.rateNo])).toEqual([['Stew', 2], ['Latte', 2], ['Lemonade', 1]]);
         till.s().pickRefundSale(found!);
-        // All of it is picked to begin with: only the beer goes back.
+        // All of it is picked to begin with: only the lemonade goes back.
         till.s().toggleRefundLine(0);
         till.s().toggleRefundLine(1);
         const quote = await until(async () => till.s().refundQuote ?? undefined, 'the refund’s figures', 30_000);
@@ -200,11 +200,11 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         const water = await manager.insert('menu_items', { name: 'Water', price: 2.5, category_id: food, tax_class: 'rate_1', available: true });
         const till = await openTill(cashierCaller);
         await manager.update('menu_items', water['id'], { tax_class: 'rate_2' });
-        for (const id of [water['id'], menu['Beer']!['id']]) till.s().tapTile(String(id));
+        for (const id of [water['id'], menu['Lemonade']!['id']]) till.s().tapTile(String(id));
         await till.calm();
         const { sale } = await till.pay();
         expect(sale.rates?.map((one) => [one.bp, cents(one.net), cents(one.tax)])).toEqual([[1900, 420, 80], [700, 250, 18]]);
-        expect(sale.items.map((one) => [one.name, one.rateBp])).toEqual([['Water', 700], ['Beer', 1900]]);
+        expect(sale.items.map((one) => [one.name, one.rateBp])).toEqual([['Water', 700], ['Lemonade', 1900]]);
       }, 120_000);
 
       it('two hundred made-up tickets: the till’s estimate is Adminium’s figure, rate by rate; and what goes back never passes what a rate took', async () => {
@@ -300,14 +300,14 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
           const kept = (await s.one(ref, reply.body.data['id']))[column];
           expect([ref, column, kept === typed || (typeof typed === 'number' && Number(kept) === typed)], JSON.stringify(reply.body.data).slice(0, 200)).toEqual([ref, column, false]);
         };
-        const id = await open(cashier, [['Stew', 1], ['Beer', 1]]);
+        const id = await open(cashier, [['Stew', 1], ['Lemonade', 1]]);
         const [stew] = await linesOf(id);
         for (const [column, typed] of [['tax_rate_bp', 1], ['tax_rate_2_bp', 1], ['tax_rate_3_bp', 1], ['tax_mode', 'included'], ['net_1', 7.77], ['net_2', 7.77], ['tax_1', 7.77], ['tax_2', 7.77], ['goods_2', 7.77], ['rate_only', 3], ['books_net', 7.77], ['books_tax', 7.77], ['amount_back', 7.77], ['goods_back_1', 7.77]] as const) {
           await never(await cashier.post('tickets', { guests: 1, status: 'open', [column]: typed }), column, typed, 'tickets');
           await never(await cashier.patch('tickets', id, { [column]: typed }), column, typed, 'tickets');
         }
         for (const [column, typed] of [['rate_no', 3], ['tax_rate', 1], ['t_rate_2', 1], ['m_rate', 3], ['rate_asked', 3]] as const) {
-          await never(await cashier.post('ticket_items', { ticket_id: id, menu_item_id: menu['Beer']!['id'], name: 'Beer', qty: 1, unit_price: 4.2, voided_at: new Date(NOON).toISOString(), [column]: typed }), column, typed, 'ticket_items');
+          await never(await cashier.post('ticket_items', { ticket_id: id, menu_item_id: menu['Lemonade']!['id'], name: 'Lemonade', qty: 1, unit_price: 4.2, voided_at: new Date(NOON).toISOString(), [column]: typed }), column, typed, 'ticket_items');
           await never(await cashier.patch('ticket_items', stew!['id'], { [column]: typed }), column, typed, 'ticket_items');
         }
         for (const [column, typed] of [['tax_rate_2_bp', 1], ['tax_mode', 'included']] as const) expect((await cashier.patch('settings', settings, { [column]: typed })).status, column).toBeGreaterThanOrEqual(400);
@@ -324,13 +324,13 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
       }, 240_000);
 
       it('an item moved to another category is taxed as sold there from the next line on; what is on a ticket stays', async () => {
-        const id = await open(cashier, [['Beer', 1]]);
-        await manager.update('menu_items', menu['Beer']!['id'], { category_id: food });
-        await cashier.insert('ticket_items', { ticket_id: id, menu_item_id: menu['Beer']!['id'], name: 'Beer', qty: 1, unit_price: 4.2 });
+        const id = await open(cashier, [['Lemonade', 1]]);
+        await manager.update('menu_items', menu['Lemonade']!['id'], { category_id: food });
+        await cashier.insert('ticket_items', { ticket_id: id, menu_item_id: menu['Lemonade']!['id'], name: 'Lemonade', qty: 1, unit_price: 4.2 });
         expect(three(await cashier.one('tickets', id), 'net')).toEqual([420, 420, 0]);
         // Its own rate wins over its category's.
-        await manager.update('menu_items', menu['Beer']!['id'], { tax_class: 'rate_1' });
-        await cashier.insert('ticket_items', { ticket_id: id, menu_item_id: menu['Beer']!['id'], name: 'Beer', qty: 1, unit_price: 4.2 });
+        await manager.update('menu_items', menu['Lemonade']!['id'], { tax_class: 'rate_1' });
+        await cashier.insert('ticket_items', { ticket_id: id, menu_item_id: menu['Lemonade']!['id'], name: 'Lemonade', qty: 1, unit_price: 4.2 });
         expect(three(await cashier.one('tickets', id), 'net')).toEqual([840, 420, 0]);
       }, 60_000);
 
@@ -387,10 +387,10 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         await manager.update('settings', settings, { tax_rate_2_bp: 700 });
         await manager.update('menu_categories', food, { tax_class: 'rate_2' });
         const offer = await s.insert('offers_offers', { name: 'Pair', public_name: { 'en-US': 'Two, the cheaper on us' }, gives: 'bonus_item', buy_qty: 2, bonus_qty: 1, trigger: 'automatic', applies_to: 'lines', starts_on: '2026-01-01' });
-        for (const name of ['Croissant', 'Beer']) await s.insert('offers_offer_targets', { offer_id: offer['id'], kind: 'item', source_table: 'pos:menu_items', source_row: String(menu[name]!['id']), label: name });
+        for (const name of ['Croissant', 'Lemonade']) await s.insert('offers_offer_targets', { offer_id: offer['id'], kind: 'item', source_table: 'pos:menu_items', source_row: String(menu[name]!['id']), label: name });
         await s.update('offers_offers', offer['id'], { status: 'active' });
         // Both ways round, and with something else beside the pair.
-        for (const [lines, order] of [[[['Beer', 1], ['Croissant', 1]], [0, 1]], [[['Beer', 1], ['Croissant', 1]], [1, 0]], [[['Beer', 2], ['Croissant', 2], ['Stew', 1]], [2, 0, 1]], [[['Beer', 2], ['Croissant', 2], ['Latte', 1]], [0, 2, 1]]] as [[string, number][], number[]][]) {
+        for (const [lines, order] of [[[['Lemonade', 1], ['Croissant', 1]], [0, 1]], [[['Lemonade', 1], ['Croissant', 1]], [1, 0]], [[['Lemonade', 2], ['Croissant', 2], ['Stew', 1]], [2, 0, 1]], [[['Lemonade', 2], ['Croissant', 2], ['Latte', 1]], [0, 2, 1]]] as [[string, number][], number[]][]) {
           const id = await open(cashier, lines);
           const row = await cashier.one('tickets', id);
           adds(row);

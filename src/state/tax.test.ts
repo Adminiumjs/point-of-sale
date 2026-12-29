@@ -5,17 +5,17 @@ import { addRates, leftOf, rateNoOf, ratesOfRow, refundRates, taxOfRow, taxOn, t
 
 const CAFE: TaxSettings = { rates: [1900, 700, null], mode: 'added' };
 const STEW = { unit: 13.35, qty: 1, rate: 2 as const };
-const BEER = { unit: 4.2, qty: 2, rate: 1 as const };
+const LEMONADE = { unit: 4.2, qty: 2, rate: 1 as const };
 
 describe('a ticket at several rates', () => {
   it('taxes each line at its rate and rounds once for each rate', () => {
-    const e = estimate([STEW, BEER], null, CAFE);
+    const e = estimate([STEW, LEMONADE], null, CAFE);
     expect(e.rates).toEqual([{ no: 1, bp: 1900, net: 8.4, tax: 1.6 }, { no: 2, bp: 700, net: 13.35, tax: 0.93 }]);
     expect([e.subtotal, e.tax, e.total]).toEqual([21.75, 2.53, 24.28]);
   });
 
   it('takes the tax out of prices that contain it: the guest pays the menu’s numbers', () => {
-    const e = estimate([STEW, BEER], null, { ...CAFE, mode: 'included' });
+    const e = estimate([STEW, LEMONADE], null, { ...CAFE, mode: 'included' });
     expect(e.rates).toEqual([{ no: 1, bp: 1900, net: 7.06, tax: 1.34 }, { no: 2, bp: 700, net: 12.48, tax: 0.87 }]);
     expect([e.net, e.tax, e.total]).toEqual([21.75, 2.21, 21.75]);
   });
