@@ -21,8 +21,8 @@ export interface EntryReply {
   sides: Sides | null;
   changed: { entry: { id: string; reason: string | null }; before: Sides; after: Sides } | null;
 }
-/** Net and tax of each line. */
-export const salesOf = (sides: Pick<Sides, 'lines'>): Record<string, [number, number]> => Object.fromEntries(sides.lines.filter((one) => one.line.startsWith('sales')).map((one) => [one.line, [one.net, one.tax]]));
+/** Net and tax of each line of the till’s, which the books call `<app>:sales.<rate>`. */
+export const salesOf = (sides: Pick<Sides, 'lines'>): Record<string, [number, number]> => Object.fromEntries(sides.lines.map((one) => [one.line.slice(one.line.indexOf(':') + 1), [one.net, one.tax]] as const).filter(([line]) => line.startsWith('sales')).map(([line, sums]) => [line, [...sums]]));
 
 export async function openBooks(s: Stand, name: string, from: number) {
   const admin = s.staff;
