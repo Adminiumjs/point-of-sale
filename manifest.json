@@ -5813,6 +5813,29 @@
             }
           },
           {
+            "ref": "loads_back",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "rollup": {
+                "from": "ticket_items",
+                "via": "ticket_id",
+                "sum": "load_back"
+              }
+            }
+          },
+          {
             "ref": "paper_subtotal",
             "type": "money",
             "nullable": true,
@@ -7272,6 +7295,38 @@
                           0
                         ]
                       }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "load_back",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "load_ref"
+                  },
+                  0,
+                  {
+                    "coalesce": [
+                      "returned",
+                      0
                     ]
                   }
                 ]
@@ -9393,12 +9448,9 @@
                   {
                     "if": [
                       {
-                        "isNull": "exact_at"
-                      },
-                      {
-                        "sub": [
-                          "sub_after",
-                          "sub_before"
+                        "eq": [
+                          "exact",
+                          1
                         ]
                       },
                       {
@@ -9410,6 +9462,12 @@
                               "back_sub"
                             ]
                           }
+                        ]
+                      },
+                      {
+                        "sub": [
+                          "sub_after",
+                          "sub_before"
                         ]
                       }
                     ]
@@ -9494,8 +9552,12 @@
                   {
                     "if": [
                       {
-                        "isNull": "exact_at"
+                        "eq": [
+                          "exact",
+                          1
+                        ]
                       },
+                      "tax_rest",
                       {
                         "coalesce": [
                           {
@@ -9546,8 +9608,7 @@
                           },
                           0
                         ]
-                      },
-                      "tax_rest"
+                      }
                     ]
                   }
                 ]
@@ -10579,32 +10640,9 @@
                   {
                     "if": [
                       {
-                        "isNull": "exact_at"
-                      },
-                      {
-                        "sub": [
-                          {
-                            "add": [
-                              {
-                                "add": [
-                                  "is_own_1",
-                                  "is_own_2"
-                                ]
-                              },
-                              "is_own_3"
-                            ]
-                          },
-                          {
-                            "add": [
-                              {
-                                "add": [
-                                  "was_own_1",
-                                  "was_own_2"
-                                ]
-                              },
-                              "was_own_3"
-                            ]
-                          }
+                        "eq": [
+                          "exact",
+                          1
                         ]
                       },
                       {
@@ -10629,6 +10667,32 @@
                                   0
                                 ]
                               }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "sub": [
+                          {
+                            "add": [
+                              {
+                                "add": [
+                                  "is_own_1",
+                                  "is_own_2"
+                                ]
+                              },
+                              "is_own_3"
+                            ]
+                          },
+                          {
+                            "add": [
+                              {
+                                "add": [
+                                  "was_own_1",
+                                  "was_own_2"
+                                ]
+                              },
+                              "was_own_3"
                             ]
                           }
                         ]
@@ -12040,6 +12104,72 @@
                 "set": "now",
                 "on": "create",
                 "strict": true
+              }
+            }
+          },
+          {
+            "ref": "t_loads_back",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "copy": {
+                "via": "ticket_id",
+                "from": "loads_back",
+                "mode": "default"
+              }
+            }
+          },
+          {
+            "ref": "exact",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Worked out for refunds",
+              "de-DE": "Berechnet für Erstattungen",
+              "fr-FR": "Calculé pour les remboursements",
+              "da-DK": "Beregnet til refusioner",
+              "cs-CZ": "Vypočteno pro vrácení",
+              "ar-EG": "محسوب للمستردات",
+              "zh-CN": "为退款计算",
+              "zh-TW": "為退款計算"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "exact_at"
+                  },
+                  0,
+                  {
+                    "if": [
+                      {
+                        "gt": [
+                          {
+                            "coalesce": [
+                              "t_loads_back",
+                              0
+                            ]
+                          },
+                          0
+                        ]
+                      },
+                      0,
+                      1
+                    ]
+                  }
+                ]
               }
             }
           },
@@ -21798,11 +21928,9 @@
         "table:@refunds:read",
         "table:@refunds:create",
         "table:@refunds:update",
-        "table:@refunds:delete",
         "table:@refund_items:read",
         "table:@refund_items:create",
         "table:@refund_items:update",
-        "table:@refund_items:delete",
         "table:@reservations:read",
         "table:@reservations:create",
         "table:@reservations:update",

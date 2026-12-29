@@ -309,6 +309,7 @@ CREATE TABLE pos_tickets (
   unsent_qty INTEGER,
   again_qty INTEGER,
   again_left INTEGER,
+  loads_back INTEGER,
   paper_subtotal NUMERIC(12, 2)
 );
 
@@ -376,7 +377,8 @@ CREATE TABLE pos_ticket_items (
   at_3 INTEGER,
   tax_rate NUMERIC(12, 2),
   returned INTEGER,
-  again INTEGER
+  again INTEGER,
+  load_back INTEGER
 );
 
 CREATE TABLE pos_ticket_item_modifiers (
@@ -508,6 +510,8 @@ CREATE TABLE pos_refunds (
   is_2 NUMERIC(12, 2),
   is_3 NUMERIC(12, 2),
   exact_at TIMESTAMPTZ,
+  t_loads_back INTEGER,
+  exact INTEGER,
   t_money NUMERIC(12, 2),
   must_name INTEGER,
   t_tax_back NUMERIC(12, 2),
