@@ -275,7 +275,7 @@ every total and every open ticket; a shift may stay open. Nothing in the till's 
 - Money goes back to a payment of the same ticket, and that payment has to be named.
 - No more pieces of an item go back than were sold, less those that came back before.
 - Only an item of that ticket goes back. Money put on a gift card is not refunded.
-- All refunds of a ticket together come to its total, to the cent, also when one of them could not be sent.
+- The refunds of a ticket paid with one payment come to its total, to the cent, also when one of them could not be sent.
 
 **What was possible before.**
 
@@ -294,11 +294,15 @@ POS managers and owners can no longer delete a refund, or an item of one, in Adm
 that names no payment, one with no items, and refunds that come to more than their ticket's total. For a gift card's
 line, see whether the card still holds the money. The update changes no old row.
 
-Three cases are left. A ticket paid by gift card alone can still be refunded without naming a payment, so that it
+Four cases are left. A ticket paid by gift card alone can still be refunded without naming a payment, so that it
 can be refunded in cash when Offers & gift cards is switched off. And with Offers & gift cards on, items of a card refund
 that could not be sent can't be refunded in cash yet; that comes with a later version of Adminium. Without that
 add-on, the pieces of a card refund that could not be sent are counted for the whole ticket, not for each item; the money
 stays within what was paid.
+
+The fourth is a ticket paid in parts, with Offers & gift cards on. A refund larger than what the chosen payment still
+holds is cut down to that, and the item counts as given back. The Refund page shows the lower amount before you confirm:
+check it, and choose the payment that still holds enough. Without that add-on, such a refund is refused.
 
 **Refunds made at the payment service itself.** A refund made directly at the payment service for a closed ticket does
 not show at the till yet. This is not new in 0.3.13; a coming version of Adminium mends it. Until then, compare the
