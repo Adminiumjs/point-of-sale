@@ -122,19 +122,22 @@ describe.skipIf(why !== null)(`what Adminium writes of money given back${why ===
         it('a refund on its way is done, and comes back later: each is stamped, also when the rest went back in cash and the service gave more', async () => {
           const sale = await sold();
           const row = made(await sale.back(manager, 'online', ['Croissant']));
+          // 4.11, or 4.12 where Offers & gift cards shares out the cents: with the rest it is 13.86 either way.
+          const croissant = cents(row['amount']);
+          const rest = 1386 - croissant;
           expect(await stamped(row['id'])).toBe('done');
           await stampAs(s, row['id'], 'pending');
           expect(await state(row['id'])).toBe('pending');
           made(await sale.back(cashier, 'cash', ['Flat White']));
           await stampAs(s, row['id'], 'succeeded');
           expect([await state(row['id']), cents((await s.one('tickets', sale.id))['amount_back'])]).toEqual(['done', 1386]);
-          await atService(sale, 975);
+          await atService(sale, rest);
           await stampAs(s, row['id'], 'failed');
-          expect([await state(row['id']), cents((await s.one('tickets', sale.id))['amount_back'])]).toEqual(['not-sent', 975]);
+          expect([await state(row['id']), cents((await s.one('tickets', sale.id))['amount_back'])]).toEqual(['not-sent', rest]);
           const again = await sale.back(cashier, 'cash', ['Croissant']);
           // With Offers & gift cards, Adminium still counts the pieces of the refund that was not sent.
           if (offers) expect(again.status).toBe(409);
-          else expect(cents(made(again)['amount'])).toBe(411);
+          else expect(cents(made(again)['amount'])).toBe(croissant);
         }, 300_000);
       });
     });
