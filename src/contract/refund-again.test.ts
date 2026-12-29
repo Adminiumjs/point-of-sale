@@ -61,8 +61,9 @@ describe.skipIf(why !== null)(`cash for a refund that could not be sent${why ===
           // Sold and paid on the reader: the guest earns 32 points.
           const as = s.as(manager);
           const guest = (await as.insert('customers', { name: 'Dana Whitfield', mobile: '(415) 555-0132' }))['id'];
-          const id = (await as.insert('tickets', { guests: 1, status: 'open', customer_id: guest }))['id'];
-          for (const name of ['Mug', 'Tote bag']) await as.insert('ticket_items', { ticket_id: id, menu_item_id: item[name]!['id'], name, qty: 1, unit_price: item[name]!['price'] });
+          // Rung up by the payment manager who is rehearsing: a sample row, where a test payment may land.
+          const id = (await s.insert('tickets', { guests: 1, status: 'open', customer_id: guest }))['id'];
+          for (const name of ['Mug', 'Tote bag']) await s.insert('ticket_items', { ticket_id: id, menu_item_id: item[name]!['id'], name, qty: 1, unit_price: item[name]!['price'] });
           const { attemptId } = await doors.pay.charge(id as never, reader.id, null);
           await tap(s.server.reader, 'succeeds');
           await until(async () => (await s.rows('payments')).find((one) => one['payment_ref'] === attemptId), 'the payment in the till’s table', 60_000);
