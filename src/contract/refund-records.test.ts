@@ -87,15 +87,16 @@ describe.skipIf(why !== null)(`what Adminium writes of money given back${why ===
         };
         const state = async (id: unknown) => (await s.one('refunds', id))['refund_state'];
         const stamped = (id: unknown) => until(async () => { const now = await state(id); return now === null || now === 'asked' ? undefined : now; }, 'the refund to be stamped', 120_000);
-        /** The service gives money back past the till, and Adminium writes it to the payment. */
+        /** The service gives money back past the till, and Adminium writes it to the payment: how much is written there now. */
         const atService = async (sale: { attemptId: unknown; payment: unknown }, amount: number) => {
           const { kept, refused } = await givenBackAtService(s, sale.attemptId, (amount / 100).toFixed(2));
           if (!LANDS && refused !== null) {
             expect(refused).toMatch(CLOSED);
-            return;
+            return 0;
           }
           expect([refused, kept['state'], kept['problem_code'], kept['applied_at'] === null], JSON.stringify(keptRefunds(s, sale.attemptId))).toEqual([null, 'succeeded', null, false]);
           expect(await elsewhere(sale.payment), JSON.stringify(keptRefunds(s, sale.attemptId))).toBe(amount);
+          return amount;
         };
         const elsewhere = async (payment: unknown) => cents((await s.one('payments', payment))['refunded_elsewhere']);
 
@@ -113,10 +114,10 @@ describe.skipIf(why !== null)(`what Adminium writes of money given back${why ===
 
         it('given back at the service, then online at the till: the row says it was not sent, and the payment says what went back', async () => {
           const sale = await sold();
-          await atService(sale, 1386);
+          const written = await atService(sale, 1386);
           const row = made(await sale.back(manager, 'online', ALL));
           expect(await stamped(row['id'])).toBe('not-sent');
-          expect([cents((await s.one('payments', sale.payment))['refunded']), cents((await s.one('tickets', sale.id))['amount_back']), await elsewhere(sale.payment)]).toEqual([0, 0, 1386]);
+          expect([cents((await s.one('payments', sale.payment))['refunded']), cents((await s.one('tickets', sale.id))['amount_back']), await elsewhere(sale.payment)]).toEqual([0, 0, written]);
         }, 240_000);
 
         it('a refund on its way is done, and comes back later: each is stamped, also when the rest went back in cash and the service gave more', async () => {
