@@ -101,6 +101,8 @@ const refundsSchema = z
     /** The refund's link to the row that says what came back, and that row's sum for each part. */
     via: refSchema.optional(),
     parts: z.partialRecord(z.enum(BOOKS_PARTS), refSchema).optional(),
+    /** One made before `sold.at` is only money: the order's total stands, and what went back is owed again. Left out: every refund takes its part of the sale with it. */
+    beforeSale: z.literal('money').optional(),
   })
   .strict();
 
@@ -153,6 +155,8 @@ export const booksCardsSchema = z
         other: ways.optional(),
         /** An app books it, or has booked it. */
         elsewhere: ways.optional(),
+        /** Value taken over from another system, whichever table the row names and however old it is: the books hold it already. */
+        brought: ways.optional(),
       })
       .strict(),
     /** What is left on each card: the start, and the proof of every month. */
@@ -400,16 +404,16 @@ function cardsIssues(cards: BooksCards, tables: ReadonlyMap<string, BooksTable>,
   const column = check(table, way.column, at('way', 'column'), (c) => c.type === 'enum', 'a choice');
   if (column?.type !== 'enum') return;
   const seen = new Map<string, string>();
-  for (const name of ['money', 'other', 'elsewhere'] as const) {
+  for (const name of ['money', 'other', 'elsewhere', 'brought'] as const) {
     for (const value of way[name] ?? []) {
       if (!(column.enum ?? []).includes(value)) issue(at('way', name), `"${value}" is not one of "${column.ref}"'s values`);
       const before = seen.get(value);
-      if (before !== undefined) issue(at('way', name), `"${value}" is in "${before}"${before === name ? ' twice' : ` and in "${name}"`}: a row is money, or none, or booked elsewhere`);
+      if (before !== undefined) issue(at('way', name), `"${value}" is in "${before}"${before === name ? ' twice' : ` and in "${name}"`}: a row is money, or none, or booked elsewhere, or brought over`);
       seen.set(value, name);
     }
   }
   const missing = (column.enum ?? []).filter((value) => !seen.has(value));
-  if (missing.length > 0) issue(at('way'), `"${column.ref}" may also be ${missing.map((value) => `"${value}"`).join(', ')}: say it in "money", "other" or "elsewhere"`);
+  if (missing.length > 0) issue(at('way'), `"${column.ref}" may also be ${missing.map((value) => `"${value}"`).join(', ')}: say it in "money", "other", "elsewhere" or "brought"`);
 }
 
 /** Everything wrong with what an app or an add-on says it has for the books. */
