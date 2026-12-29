@@ -286,9 +286,11 @@ add-on, Adminium has refused refunds larger than the sale since 0.3.0.
 **To look back:** compare Refunds with Tickets in Adminium. A refund that names no payment, or refunds that come to more
 than their ticket's total, are worth a look. The update changes no old row.
 
-Two cases stay as they were. A ticket paid by gift card alone can still be refunded without naming a payment, so that it
+Three cases are left. A ticket paid by gift card alone can still be refunded without naming a payment, so that it
 can be refunded in cash when Offers & gift cards is switched off. And with Offers & gift cards on, items of a card refund
-that could not be sent can't be refunded in cash yet; that comes with a later version of Adminium.
+that could not be sent can't be refunded in cash yet; that comes with a later version of Adminium. Without that
+add-on, the pieces of a card refund that could not be sent are counted for the whole ticket, not for each item; the money
+stays within what was paid.
 
 ### Updating to 0.3.12
 
