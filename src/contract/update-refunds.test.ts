@@ -126,16 +126,10 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           }
           const ticket = async (name: string) => s.one('tickets', sold[name]!.id);
           expect([cents((await ticket('part'))['tax_back']), Number((await ticket('lost'))['unsent_qty'])]).toEqual([cents(old['part']!['tax']), 1]);
-          expect(Number((await s.one('ticket_items', sold['part']!.line('Croissant')))['returnable'])).toBe(1);
+          const line = async (name: string, of: string) => { const row = await s.one('ticket_items', sold[name]!.line(of)); return [Number(row['returned']), Number(row['again'])]; };
+          expect([await line('part', 'Croissant'), await line('part', 'Stew'), await line('lost', 'Stew')]).toEqual([[2, 0], [0, 0], [1, 0]]);
+          if (!offers) expect([await line('over', 'Latte'), Number((await ticket('over'))['again_left'])]).toEqual([[3, 2], -2]);
         }, 300_000);
-
-        it('an old refund can be edited where it could be, and its figures stand', async () => {
-          for (const [name, row] of Object.entries(old)) {
-            await cashier.update('refunds', row['id'], { reason: 'quality' });
-            const now = await s.one('refunds', row['id']);
-            expect([name, cents(now['amount']), cents(now['tax']), cents(now['net_1']), cents(now['tax_1'])]).toEqual([name, cents(row['amount']), cents(row['tax']), cents(row['net_1']), cents(row['tax_1'])]);
-          }
-        }, 120_000);
 
         it('what is left goes back to the cent, and nothing twice', async () => {
           const part = sold['part']!;
@@ -168,6 +162,15 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           expect(both([latte, made(again)])).toEqual([lost.total, lost.tax]);
           refused(await back(manager, lost, lost.payment, [['Stew', 1]]));
           refused(await back(manager, lost, lost.payment, [['Latte', 1]]));
+        }, 120_000);
+
+        // Last, so that nothing above is right only because an old row was written again.
+        it('an old refund can be edited where it could be, and its figures stand', async () => {
+          for (const [name, row] of Object.entries(old)) {
+            await cashier.update('refunds', row['id'], { reason: 'quality' });
+            const now = await s.one('refunds', row['id']);
+            expect([name, cents(now['amount']), cents(now['tax']), cents(now['net_1']), cents(now['tax_1'])]).toEqual([name, cents(row['amount']), cents(row['tax']), cents(row['net_1']), cents(row['tax_1'])]);
+          }
         }, 120_000);
       });
     });

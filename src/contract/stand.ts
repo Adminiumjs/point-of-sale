@@ -134,9 +134,8 @@ export const FROM_0312: Readonly<Record<string, readonly string[]>> = {
 export const FROM_0313: Readonly<Record<string, readonly string[]>> = {
   payments: ['money_part'],
   tickets: ['again_left', 'again_qty', 'money_paid', 'tax_back', 'unsent_qty'],
-  ticket_items: ['returnable', 'returned'],
-  refunds: ['again', 'back_sub', 'exact_at', 'must_name', 'pieces', 't_money', 't_tax_back', 'tax_now', 'tax_rest', 'unsent'],
-  refund_items: ['again', 'counted', 'counted_at', 'line_left'],
+  ticket_items: ['again', 'returned'],
+  refunds: ['back_sub', 'exact_at', 'must_name', 'pieces', 't_money', 't_tax_back', 'tax_now', 'tax_rest', 'unsent'],
 };
 const joined = (...lists: Readonly<Record<string, readonly string[]>>[]): Record<string, string[]> =>
   Object.fromEntries([...new Set(lists.flatMap((list) => Object.keys(list)))].map((ref) => [ref, lists.flatMap((list) => list[ref] ?? []).sort()]));

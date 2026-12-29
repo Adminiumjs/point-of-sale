@@ -113,7 +113,9 @@ describe.skipIf(why !== null)(`what a refund may give back${why === null ? '' : 
           const [head, lines] = body(sale, null, [[sale.line('Stew'), 2]]);
           for (const role of ROLES) {
             refused('no payment, said not to be needed', await who[role].post('refunds', { ...head, must_name: 0, t_money: 0 }, lines));
-            refused('two of one, said to be there', await who[role].post('refunds', { ...head, payment_id: sale.payment }, { refund_items: lines['refund_items']!.map((row) => ({ ...row, line_left: 9, again: 2, counted: 0 })) }));
+            refused('two of one, said not to have been sent before', await who[role].post('refunds', { ...head, payment_id: sale.payment, pieces: 2, unsent: 2 }, lines));
+            refused('nothing said to be back yet', await who[role].patch('ticket_items', sale.line('Stew'), { returned: -9, again: 0 }));
+            refused('more said not to have been sent', await who[role].patch('tickets', sale.id, { unsent_qty: 9, again_left: 9 }));
           }
           given(await back(who.cashier, sale, sale.payment, [[sale.line('Stew'), 1]]));
           // An item added to a refund that is made already gives nothing more back.

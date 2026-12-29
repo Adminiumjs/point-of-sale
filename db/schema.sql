@@ -376,7 +376,7 @@ CREATE TABLE pos_ticket_items (
   at_3 INTEGER,
   tax_rate NUMERIC(12, 2),
   returned INTEGER,
-  returnable INTEGER
+  again INTEGER
 );
 
 CREATE TABLE pos_ticket_item_modifiers (
@@ -515,7 +515,6 @@ CREATE TABLE pos_refunds (
   tax_now NUMERIC(12, 2),
   tax_rest NUMERIC(12, 2),
   pieces INTEGER,
-  again INTEGER,
   unsent INTEGER
 );
 
@@ -532,11 +531,7 @@ CREATE TABLE pos_refund_items (
   qty_1 INTEGER,
   qty_2 INTEGER,
   qty_3 INTEGER,
-  qty_load INTEGER,
-  counted_at TIMESTAMPTZ,
-  line_left INTEGER,
-  again INTEGER,
-  counted INTEGER
+  qty_load INTEGER
 );
 
 CREATE TABLE pos_tip_changes (
