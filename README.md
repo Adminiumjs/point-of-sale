@@ -308,8 +308,8 @@ that names no payment, one with no items, and refunds that come to more than the
 line, see whether the card still holds the money. The update changes no old row.
 
 Three cases are left. A ticket paid by gift card alone can still be refunded without naming a payment, so that it
-can be refunded in cash when Offers & gift cards is switched off. The pieces of a card refund that could not be sent are
-counted for the whole ticket, not for each item; the money stays within what was paid.
+can be refunded in cash when Offers & gift cards is switched off. Without that add-on, the pieces of a card refund that could not be
+sent are counted for the whole ticket, not for each item; the money stays within what was paid.
 
 The third is a ticket paid in parts, with Offers & gift cards on. A refund larger than what the chosen payment still
 holds is cut down to that, and the item counts as given back. The Refund page shows the lower amount before you confirm:
