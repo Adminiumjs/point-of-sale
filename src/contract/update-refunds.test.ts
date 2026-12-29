@@ -8,13 +8,16 @@
  *   - every row that was there is the same, byte for byte;
  *   - an old refund can still be edited where it could be;
  *   - what is left of a ticket goes back to the cent, and nothing twice;
- *   - the items of the refund that was not sent go back as they did before.
+ *   - the items of the refund that was not sent go back as they did before;
+ *   - a refund that was on its way at the update is stamped by Adminium when
+ *     the payment service answers, whatever the new rules would say to it.
  */
 import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { appBundle, ENGINES, missing, ok, rawTables, taggedBundle, until, versionAfter, type Engine } from './harness';
+import { stampAs } from './service';
 import { cents, FROM_0313, standUp, type Row, type Stand } from './stand';
 
 const FROM = '0.3.12';
@@ -94,7 +97,24 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           const lost = made(await back(manager, sold['lost'], sold['lost'].payment, [['Stew', 1]], 'online'));
           await until(async () => ((await s.one('refunds', lost['id']))['refund_state'] === 'not-sent' ? true : undefined), 'the refund to be stamped', 120_000);
           old['lost'] = await s.one('refunds', lost['id']);
-        }, 300_000);
+
+          // Refunds to the card, on their way at the update, that the new rules would refuse: each is the manager's, and the service has not answered.
+          const paidIn = await sell([['Stew', 3]]);
+          const loaded = [{ name: 'Gift card', unit_price: 25, ...(offers ? { card_id: card } : { gift_card_id: card }) }];
+          const wrong: [string, Sale, unknown, [string, number][]][] = [
+            ['way-unnamed', await sell([['Stew', 1]]), null, [['Stew', 1]]],
+            ['way-card', await sell([['Latte', 1]], loaded), undefined, [['Gift card', 1]]],
+            ...(offers ? [] : ([['way-other', await sell([['Stew', 1]]), paidIn.payment, [['Stew', 1]]], ['way-over', await sell([['Latte', 1]]), null, [['Latte', 3]]]] as [string, Sale, unknown, [string, number][]][])),
+          ];
+          for (const [name, sale, payment, lines] of wrong) {
+            const row = made(await back(manager, sale, payment === undefined ? sale.payment : payment, lines, 'online'));
+            await until(async () => ((await s.one('refunds', row['id']))['refund_state'] === 'not-sent' ? true : undefined), 'the refund to be stamped', 120_000);
+            await stampAs(s, row['id'], 'pending');
+            sold[name] = sale;
+            old[name] = await s.one('refunds', row['id']);
+            expect(old[name]['refund_state']).toBe('pending');
+          }
+        }, 600_000);
 
         it('updates in place: columns only, and every row as it was', async () => {
           const raw = () => rawTables(engine as Engine, port, database, 'pos_');
@@ -130,6 +150,19 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           expect([await line('part', 'Croissant'), await line('part', 'Stew'), await line('lost', 'Stew')]).toEqual([[2, 0], [0, 0], [1, 0]]);
           if (!offers) expect([await line('over', 'Latte'), Number((await ticket('over'))['again_left'])]).toEqual([[3, 2], -2]);
         }, 300_000);
+
+        it('a refund on its way at the update is stamped when the service answers, though the new rules would refuse it', async () => {
+          const way = Object.entries(old).filter(([name]) => name.startsWith('way-'));
+          expect(way.length).toBe(offers ? 2 : 4);
+          for (const [name, row] of way) {
+            for (const [state, stamp] of [['succeeded', 'done'], ['failed', 'not-sent']] as const) {
+              await stampAs(s, row['id'], state);
+              const now = await s.one('refunds', row['id']);
+              expect([name, now['refund_state'], cents(now['amount']), cents(now['tax'])]).toEqual([name, stamp, cents(row['amount']), cents(row['tax'])]);
+            }
+            expect([name, cents((await s.one('tickets', sold[name]!.id))['amount_back'])]).toEqual([name, 0]);
+          }
+        }, 240_000);
 
         it('what is left goes back to the cent, and nothing twice', async () => {
           const part = sold['part']!;

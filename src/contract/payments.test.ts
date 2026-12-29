@@ -34,14 +34,11 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { sessionDesk, type Desk } from '../data/desk';
-import { sessionPayDesk, type PayDesk } from '../data/payDesk';
+import type { PayDesk } from '../data/payDesk';
 import type { ChargeView, TillReader } from '../data/payments';
-import { createSessionTransport } from '../data/sessionSource';
 import { SinkError, type RowId } from '../data/sink';
-import { realTables } from '../data/tableOfRef';
-import { WRITE_TABLES } from '../state/writes';
 import { appBundle, boot, Caller, ENGINES, missing, ok, taggedBundle, until, type Engine } from './harness';
+import { tap, till } from './service';
 import { ADMIN, cents, doors, onMenu, readIds, standUp, with0310, WORKED_OUT, type Row, type Stand } from './stand';
 
 const why = missing();
@@ -58,26 +55,6 @@ async function refusal(run: Promise<unknown>): Promise<SinkError> {
     throw error;
   }
   throw new Error('expected a refusal, and it went through');
-}
-
-/** The till's doors as one person's till builds them from the staff config. */
-async function till(caller: Caller): Promise<{ desk: Desk; pay: PayDesk; config: Row & { payments?: Row } }> {
-  const config = ok(await caller.get<Row & { tables?: Record<string, string>; connectionId?: string; installId?: string; csrfToken?: string; timezone?: string; currency?: string | null; payments?: Row }>('/apps/pos/staff/surface-config.json'));
-  const tables = { ...WRITE_TABLES, ...(config.tables ?? {}) };
-  const transport = createSessionTransport({
-    tableOfRef: realTables(config.tables ?? {}),
-    connectionId: config.connectionId,
-    installId: config.installId,
-    staff: { csrfToken: config.csrfToken!, timezone: config.timezone, currency: config.currency },
-    fetchImpl: caller.fetchAs(),
-  } as never);
-  return { desk: sessionDesk(transport, tables), pay: sessionPayDesk(transport, tables['tickets'] ?? 'pos_tickets'), config };
-}
-
-/** The customer at the counter: a card on the demo reader. */
-async function tap(counter: string, card: 'succeeds' | 'declined', tip = '0'): Promise<void> {
-  const res = await fetch(`${counter}/tap`, { method: 'POST', body: JSON.stringify({ card, tip }) });
-  if (!res.ok) throw new Error(`the reader's counter: ${String(res.status)} ${await res.text()}`);
 }
 
 describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? '' : ` — skipped: ${why}`}`, () => {

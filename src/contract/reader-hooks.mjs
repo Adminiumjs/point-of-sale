@@ -12,5 +12,5 @@ export async function load(url, context, nextLoad) {
   const source = typeof loaded.source === 'string' ? loaded.source : new TextDecoder().decode(loaded.source);
   const anchor = 'const refunds = new Map();';
   if (!source.includes(anchor)) throw new Error('the demo card reader changed shape: the contract counter cannot reach it');
-  return { ...loaded, source: source.replace(anchor, `${anchor}\n    globalThis.__contractDemoReader = { readers, pairings, charges };`) };
+  return { ...loaded, source: source.replace(anchor, `${anchor}\n    globalThis.__contractDemoReader = { readers, pairings, charges, refunds };`) };
 }

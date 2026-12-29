@@ -7,6 +7,7 @@
  *   GET  /code?pairing=…            the code the reader shows while pairing
  *   POST /tap {card, tip}            the card on the reader: `succeeds` (with a
  *                                    tip) or `declined`
+ *   POST /refund {paymentRef, amount}  money given back at the service itself: its ref
  *   POST /online {online}            the reader drops off the network, or comes back
  *
  * Only the demo reader (test mode, no money) is reached; the server itself is
@@ -55,6 +56,12 @@ if (Number.isFinite(port) && port > 0) {
         charge.paymentRef = `tmp_contract_${Date.now().toString(36)}`;
       }
       return reply(response, 200, { ref: charge.ref, state: charge.state });
+    }
+    if (request.method === 'POST' && url.pathname === '/refund') {
+      const { paymentRef, amount, currency } = await body(request);
+      const ref = `tmrf_contract_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      held.refunds.set(ref, { ok: true, ref, paymentRef, status: 'succeeded', amount, currency, failureMessage: null });
+      return reply(response, 200, { ref });
     }
     if (request.method === 'POST' && url.pathname === '/online') {
       const { online = true } = await body(request);
