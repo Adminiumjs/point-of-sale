@@ -20,7 +20,7 @@ import { cents, standUp, type Row, type Stand } from './stand';
 
 const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
-const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 130;
+const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 190;
 const ROLES = ['cashier', 'manager', 'owner'] as const;
 type Doors = ReturnType<Stand['as']>;
 interface Reply {

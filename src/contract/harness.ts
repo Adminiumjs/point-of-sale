@@ -273,7 +273,12 @@ export interface BootOptions {
 const DB_SUFFIX = process.env['CONTRACT_DB_SUFFIX'] ?? '';
 const ownDatabase = (database: string): string => (DB_SUFFIX === '' || database.endsWith(DB_SUFFIX) ? database : `${database}${DB_SUFFIX}`);
 
+/** Ports fetch never calls (the Fetch standard's list, where a contract could land): a server there runs, and looks dead. */
+const NEVER_FETCHED = [4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080];
+
 export async function boot(engine: Engine, port: number, asked: string, options: BootOptions = {}): Promise<Server> {
+  const blocked = NEVER_FETCHED.find((one) => one === port || one === port + 2 || (options.reader === true && one === port + 4));
+  if (blocked !== undefined) throw new Error(`fetch refuses port ${String(blocked)}: give this contract another one`);
   const database = ownDatabase(asked);
   const checkout = options.adminium ?? ADMINIUM_REPO;
   const clockFile = join(tmpdir(), `pos-contract-clock-${String(port)}`);
