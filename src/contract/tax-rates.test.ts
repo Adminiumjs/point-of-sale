@@ -440,7 +440,7 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         }
       }, 900_000);
 
-      it('a gift card of Offers on the ticket: its money is at no rate when it goes back either, and Refund does not offer it', async () => {
+      it('a gift card of Offers on the ticket: its money does not go back, Refund does not offer it, and the goods go back at their rates', async () => {
         const sums = (row: Row) => [cents(row['amount']), cents(row['tax']), three(row, 'net'), three(row, 'tax')];
         const sell = async (goods: string[]) => {
           const card = (await s.insert('offers_gift_cards', { kind: 'card' }))['id'];
@@ -452,18 +452,18 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         };
         const stew = [0, 1335, 0];
         const latte = [490, 0, 0];
-        // The card alone, then the goods one by one; the card with one of them; everything at once; and with goods at one rate.
+        const refusedCard = (run: Promise<Row>) => expect(run).rejects.toThrow(/"ticket_item_id":\{"code":"not-allowed"\}/);
+        // The card alone, with one of the goods, with everything, and with goods at one rate: never. The goods go back at their own rates, as if it were not there.
         const first = await sell(['Stew', 'Latte']);
-        expect(sums(await giveBack(first.id, [first.line('Gift card')]))).toEqual([2500, 0, [0, 0, 0], [0, 0, 0]]);
+        await refusedCard(giveBack(first.id, [first.line('Gift card')]));
+        await refusedCard(giveBack(first.id, [first.line('Gift card'), first.line('Stew')]));
+        await refusedCard(giveBack(first.id, ['Stew', 'Latte', 'Gift card'].map(first.line)));
         expect(sums(await giveBack(first.id, [first.line('Stew')]))).toEqual([1428, 93, stew, [0, 93, 0]]);
         expect(sums(await giveBack(first.id, [first.line('Latte')]))).toEqual([583, 93, latte, [93, 0, 0]]);
         const second = await sell(['Stew', 'Latte']);
-        expect(sums(await giveBack(second.id, [second.line('Gift card'), second.line('Stew')]))).toEqual([3928, 93, stew, [0, 93, 0]]);
-        expect(sums(await giveBack(second.id, [second.line('Latte')]))).toEqual([583, 93, latte, [93, 0, 0]]);
-        const third = await sell(['Stew', 'Latte']);
-        expect(sums(await giveBack(third.id, ['Stew', 'Latte', 'Gift card'].map(third.line)))).toEqual([4511, 186, [490, 1335, 0], [93, 93, 0]]);
+        expect(sums(await giveBack(second.id, ['Stew', 'Latte'].map(second.line)))).toEqual([2011, 186, [490, 1335, 0], [93, 93, 0]]);
         const one = await sell(['Stew']);
-        expect(sums(await giveBack(one.id, [one.line('Gift card')]))).toEqual([2500, 0, [0, 0, 0], [0, 0, 0]]);
+        await refusedCard(giveBack(one.id, [one.line('Gift card')]));
         expect(sums(await giveBack(one.id, [one.line('Stew')]))).toEqual([1428, 93, stew, [0, 93, 0]]);
 
         const till = await openTill(cashierCaller);
