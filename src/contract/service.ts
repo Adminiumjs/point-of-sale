@@ -82,8 +82,12 @@ async function job(s: Stand, kind: string, payload: Row): Promise<void> {
 /** What Adminium keeps of the money given back on a payment, oldest first. */
 export const keptRefunds = (s: Stand, attemptId: unknown): Row[] => store(s, (db) => db.prepare('SELECT * FROM adminium_refunds WHERE attempt_id = ? ORDER BY created_at, id').all(attemptId));
 
-/** Money given back at the payment service itself, past Adminium: its message comes, and Adminium writes it to the payment it took. */
-export async function givenBackAtService(s: Stand, attemptId: unknown, amount: string): Promise<Row> {
+/**
+ * Money given back at the payment service itself, past Adminium: its message
+ * comes, and Adminium writes it to the payment it took. What it keeps of the
+ * refund, and why the shop's table would not take it (`refused`, null when it did).
+ */
+export async function givenBackAtService(s: Stand, attemptId: unknown, amount: string): Promise<{ kept: Row; refused: string | null }> {
   const [attempt] = store(s, (db) => db.prepare('SELECT payment_ref, mode FROM adminium_payment_attempts WHERE id = ?').all(attemptId));
   const res = await fetch(`${s.server.reader}/refund`, { method: 'POST', body: JSON.stringify({ paymentRef: attempt!['payment_ref'], amount, currency: 'USD' }) });
   if (!res.ok) throw new Error(`the reader's counter: ${String(res.status)} ${await res.text()}`);
@@ -96,12 +100,15 @@ export async function givenBackAtService(s: Stand, attemptId: unknown, amount: s
     db.prepare("UPDATE adminium_payment_attempts SET mode = 'live' WHERE id = ?").run(attemptId);
     db.prepare('UPDATE adminium_refunds SET applied_at = NULL WHERE id = ?').run(made['id']);
   });
+  let refused: string | null = null;
   try {
     await job(s, 'payments.refund', { refundId: made['id'] });
+  } catch (error) {
+    refused = (error as Error).message;
   } finally {
     store(s, (db) => db.prepare('UPDATE adminium_payment_attempts SET mode = ? WHERE id = ?').run(attempt!['mode'], attemptId));
   }
-  return keptRefunds(s, attemptId).find((one) => one['id'] === made['id'])!;
+  return { kept: keptRefunds(s, attemptId).find((one) => one['id'] === made['id'])!, refused };
 }
 
 /** The service says anew where a refund the till asked for stands, and Adminium stamps the till's own row. */

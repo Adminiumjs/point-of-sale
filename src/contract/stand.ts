@@ -133,9 +133,9 @@ export const FROM_0312: Readonly<Record<string, readonly string[]>> = {
 /** What 0.3.13 adds: what a refund may still give back, piece by piece and payment by payment. All of it is worked out. */
 export const FROM_0313: Readonly<Record<string, readonly string[]>> = {
   payments: ['money_part'],
-  tickets: ['again_left', 'again_qty', 'money_paid', 'tax_back', 'unsent_qty'],
-  ticket_items: ['again', 'returned'],
-  refunds: ['back_sub', 'exact_at', 'must_name', 'pieces', 't_money', 't_tax_back', 'tax_now', 'tax_rest', 'unsent'],
+  tickets: ['again_left', 'again_qty', 'loads_back', 'money_paid', 'tax_back', 'unsent_qty'],
+  ticket_items: ['again', 'load_back', 'returned'],
+  refunds: ['back_sub', 'exact', 'exact_at', 'must_name', 'pieces', 't_loads_back', 't_money', 't_tax_back', 'tax_now', 'tax_rest', 'unsent'],
 };
 const joined = (...lists: Readonly<Record<string, readonly string[]>>[]): Record<string, string[]> =>
   Object.fromEntries([...new Set(lists.flatMap((list) => Object.keys(list)))].map((ref) => [ref, lists.flatMap((list) => list[ref] ?? []).sort()]));

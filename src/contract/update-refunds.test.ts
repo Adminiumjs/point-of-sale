@@ -9,6 +9,8 @@
  *   - an old refund can still be edited where it could be;
  *   - what is left of a ticket goes back to the cent, and nothing twice;
  *   - the items of the refund that was not sent go back as they did before;
+ *   - where a gift card's line had gone back, the rest still goes back for its price;
+ *   - nobody of the shop's roles takes a refund away any more;
  *   - a refund that was on its way at the update is stamped by Adminium when
  *     the payment service answers, whatever the new rules would say to it.
  */
@@ -16,7 +18,7 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { appBundle, ENGINES, missing, ok, rawTables, taggedBundle, until, versionAfter, type Engine } from './harness';
+import { appBundle, ENGINES, missing, ok, rawTables, taggedBundle, until, versionAfter, type Caller, type Engine } from './harness';
 import { stampAs } from './service';
 import { cents, FROM_0313, standUp, type Row, type Stand } from './stand';
 
@@ -36,6 +38,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
         let s: Stand;
         let cashier: Doors;
         let manager: Doors;
+        let atDesk: Caller;
         const item: Record<string, Row> = {};
         interface Sale {
           id: unknown;
@@ -50,7 +53,8 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
         beforeAll(async () => {
           s = await standUp(engine as Engine, port, database, { app: taggedBundle(FROM)!, addOns: [offers ? 'offers' : 'invoices'], reader: true });
           cashier = s.as(await s.member('cashier', 'Maya Ortiz'));
-          manager = s.as(await s.member('manager', 'Tom Reyes'));
+          atDesk = await s.member('manager', 'Tom Reyes');
+          manager = s.as(atDesk);
         }, 600_000);
         afterAll(async () => {
           await s?.server.stop();
@@ -87,7 +91,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           sold['unnamed'] = await sell([['Stew', 1], ['Latte', 1]]);
           old['unnamed'] = made(await back(cashier, sold['unnamed'], null, [['Latte', 1]]));
           const card = (await (offers ? s : cashier).insert(offers ? 'offers_gift_cards' : 'gift_cards', offers ? { kind: 'card' } : { status: 'inactive' }))['id'];
-          sold['card'] = await sell([['Latte', 1]], [{ name: 'Gift card', unit_price: 25, ...(offers ? { card_id: card } : { gift_card_id: card }) }]);
+          sold['card'] = await sell([['Latte', 2]], [{ name: 'Gift card', unit_price: 25, ...(offers ? { card_id: card } : { gift_card_id: card }) }]);
           old['card'] = made(await back(cashier, sold['card'], sold['card'].payment, [['Gift card', 1]]));
           if (!offers) {
             sold['over'] = await sell([['Stew', 1], ['Latte', 1]]);
@@ -178,6 +182,12 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
 
           const card = sold['card']!;
           refused(await back(cashier, card, card.payment, [['Gift card', 1]]));
+          // The card's money went back before the update: each latte still goes back for its own price, never for nothing.
+          expect(cents(made(await back(cashier, card, card.payment, [['Latte', 1]]))['amount'])).toBe(536);
+          const second = await back(cashier, card, card.payment, [['Latte', 1]]);
+          // Without Offers the card's money went back with a tax on top, so that much is missing on the payment now.
+          if (offers) expect(cents(made(second)['amount'])).toBe(536);
+          else refused(second);
           if (!offers) {
             const over = sold['over']!;
             refused(await back(cashier, over, over.payment, [['Latte', 1]]));
@@ -196,6 +206,13 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           refused(await back(manager, lost, lost.payment, [['Stew', 1]]));
           refused(await back(manager, lost, lost.payment, [['Latte', 1]]));
         }, 120_000);
+
+        it('the manager takes no refund away any more, nor an item of one', async () => {
+          const row = old['part']!;
+          const line = (await s.rows('refund_items')).find((one) => String(one['refund_id']) === String(row['id']))!;
+          for (const [ref, id] of [['refund_items', line['id']], ['refunds', row['id']]] as const) expect((await atDesk.send('DELETE', `${s.data(ref)}/${String(id)}?confirm=true`)).status).toBe(403);
+          expect(cents((await s.one('refunds', row['id']))['amount'])).toBe(cents(row['amount']));
+        }, 60_000);
 
         // Last, so that nothing above is right only because an old row was written again.
         it('an old refund can be edited where it could be, and its figures stand', async () => {

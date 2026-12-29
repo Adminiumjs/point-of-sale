@@ -277,20 +277,32 @@ every total and every open ticket; a shift may stay open. Nothing in the till's 
 - Only an item of that ticket goes back. Money put on a gift card is not refunded.
 - All refunds of a ticket together come to its total, to the cent, also when one of them could not be sent.
 
-**What was possible before.** Up to 0.3.12, a person signed in as cashier, manager or owner could have a refund recorded
-that was larger than the sale, or give back in cash what had been put on a gift card while the card kept it. This took a
-request made past the till's own screens; the Refund page never offered it, and guests could never do it. The gift card
-part has been there since refunds came with 0.2.0. So has the other, in a shop without Offers & gift cards; with that
-add-on, Adminium has refused refunds larger than the sale since 0.3.0.
+**What was possible before.**
 
-**To look back:** compare Refunds with Tickets in Adminium. A refund that names no payment, or refunds that come to more
-than their ticket's total, are worth a look. The update changes no old row.
+- From 0.3.0 to 0.3.11, in a shop whose gift cards are kept by Offers & gift cards, the Refund page offered the gift card
+  on a ticket like any other item, already ticked. Anybody refunding such a ticket could give the card's money back while
+  the card kept it, without meaning to. 0.3.12 took it off the page.
+- Up to 0.3.12, a person signed in as cashier, manager or owner could have a refund recorded that was larger than the
+  sale, or refund the money on a gift card, by a request made past the till's own screens. A manager or owner could also
+  take an item off a refund in Adminium and refund it again. Guests could never do any of this. The gift card part has
+  been there since refunds came with 0.2.0. So have the others in a shop without Offers & gift cards; with that add-on,
+  Adminium has refused refunds larger than the sale since 0.3.0.
+
+POS managers and owners can no longer delete a refund, or an item of one, in Adminium. The till never did.
+
+**To look back:** compare Refunds with Tickets in Adminium. Worth a look are a refund that holds a gift card's line, one
+that names no payment, one with no items, and refunds that come to more than their ticket's total. For a gift card's
+line, see whether the card still holds the money. The update changes no old row.
 
 Three cases are left. A ticket paid by gift card alone can still be refunded without naming a payment, so that it
 can be refunded in cash when Offers & gift cards is switched off. And with Offers & gift cards on, items of a card refund
 that could not be sent can't be refunded in cash yet; that comes with a later version of Adminium. Without that
 add-on, the pieces of a card refund that could not be sent are counted for the whole ticket, not for each item; the money
 stays within what was paid.
+
+**Refunds made at the payment service itself.** A refund made directly at the payment service for a closed ticket does
+not show at the till yet. This is not new in 0.3.13; a coming version of Adminium mends it. Until then, compare the
+till's refunds with your payment service.
 
 ### Updating to 0.3.12
 

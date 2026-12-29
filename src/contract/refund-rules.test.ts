@@ -15,7 +15,7 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { ENGINES, missing, until, type Engine } from './harness';
+import { ENGINES, missing, until, type Caller, type Engine } from './harness';
 import { cents, standUp, type Row, type Stand } from './stand';
 
 const why = missing();
@@ -35,11 +35,12 @@ describe.skipIf(why !== null)(`what a refund may give back${why === null ? '' : 
       describe.skipIf(!available)(`on ${engine}${offers ? ', with Offers & gift cards' : ''}`, () => {
         let s: Stand;
         const who = {} as Record<(typeof ROLES)[number], Doors>;
+        const calls = {} as Record<(typeof ROLES)[number], Caller>;
         const item: Record<string, Row> = {};
 
         beforeAll(async () => {
           s = await standUp(engine as Engine, PORT + r * 4, `pos_back_${String(r)}_${engine}`, { addOns: [offers ? 'offers' : 'invoices'], reader: true });
-          for (const role of ROLES) who[role] = s.as(await s.member(role, `The ${role}`));
+          for (const role of ROLES) who[role] = s.as((calls[role] = await s.member(role, `The ${role}`)));
           await who.manager.insert('settings', { venue_name: 'Daybreak Coffee', tax_rate_bp: 825 });
           const food = (await who.manager.insert('menu_categories', { name: 'Food' }))['id'];
           for (const [name, price] of [['Stew', 13.35], ['Croissant', 3.8], ['Latte', 4.95]] as const) item[name] = await who.manager.insert('menu_items', { name, price, category_id: food, available: true });
@@ -122,6 +123,21 @@ describe.skipIf(why !== null)(`what a refund may give back${why === null ? '' : 
           const made = (await refundsOf(sale))[0]!;
           for (const role of ROLES) refused('one more on the refund made', await who[role].post('refund_items', { id: randomUUID(), refund_id: made['id'], ticket_item_id: sale.line('Stew'), qty: 1 }));
           expect(cents((await s.one('refunds', made['id']))['amount'])).toBe(sale.total);
+        }, 120_000);
+
+        it('a refund stays: nobody of the shop takes it away, or an item of it, to give the item back again', async () => {
+          const sale = await sell([['Stew', 1]]);
+          given(await back(who.cashier, sale, sale.payment, [[sale.line('Stew'), 1]]));
+          const [refund] = await refundsOf(sale);
+          const line = (await s.rows('refund_items')).find((one) => String(one['refund_id']) === String(refund!['id']))!;
+          for (const role of ROLES) {
+            for (const [ref, id] of [['refund_items', line['id']], ['refunds', refund!['id']]] as const) {
+              refused(`${ref} deleted`, await calls[role].send('DELETE', `${s.data(ref)}/${String(id)}?confirm=true`));
+              await calls[role].post(`${s.data(ref)}/bulk`, { action: 'delete', ids: [id] });
+            }
+            refused('the same again', await back(who[role], sale, sale.payment, [[sale.line('Stew'), 1]]));
+          }
+          expect((await refundsOf(sale)).map((one) => cents(one['amount']))).toEqual([sale.total]);
         }, 120_000);
 
         it('one refund of several sent at the same moment goes through', async () => {
