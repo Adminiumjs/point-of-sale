@@ -245,6 +245,7 @@
   "refund.noneFound": "Žádný zaplacený účet nemá toto číslo.",
   "refund.alreadyRefunded": "{amount} vráceno",
   "refund.wasNotSent": "Vrácení {amount} nebylo odesláno. Důvod najdete v Adminiu v části Platby.",
+  "refund.cashInstead": "Místo odeslání: vezměte z pokladny.",
   "refund.choose": "Vrátit",
   "refund.fullyRefunded": "Vráceno",
   "refund.select": "Vyberte položky k vrácení",

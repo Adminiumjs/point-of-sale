@@ -606,6 +606,8 @@ export interface PosState {
   setRefundMethod: (m: PayMethod) => void;
   /** Send the money back to this payment. */
   setRefundPayment: (id: string) => void;
+  /** Cash instead, for a payment whose refund could not be sent. */
+  setRefundCash: () => void;
   setRefundGoes: (i: number, to: BackTo) => void;
   /** Ask Adminium what the chosen lines come to. */
   quoteRefund: () => Promise<void>;
@@ -998,6 +1000,11 @@ export const payOrder = (sale: PastSale): NonNullable<PastSale['payments']> => {
   const rank: Record<PayMethod, number> = { card: 0, online: 0, gift_card: 1, qr: 2, cash: 3 };
   return [...(sale.payments ?? [])].sort((a, b) => rank[a.method] - rank[b.method]);
 };
+
+/** The chosen payment's money goes back through the payment service, by itself: unless it is given in cash instead. */
+export const refundSendsBack = (s: Pick<PosState, 'refundSale' | 'refundPayment' | 'refundMethod'>): boolean =>
+  s.refundMethod !== 'cash' && sendsBack(s.refundSale?.payments?.find((x) => x.id === s.refundPayment)?.via);
+
 
 /** A booking code for the demo, which has no server to make one: never one already taken. */
 function demoCode(taken: Reservation[]): string {
@@ -1968,7 +1975,7 @@ export const usePos = create<PosState>()((set, get) => {
    * the reason the cashier chose.
    */
   const refundHead = (s: PosState, ticketId: RowId): SinkRow => {
-    const back = sendsBack(refundPaymentOf(s)?.via) && s.payments.refund;
+    const back = refundSendsBack(s) && s.payments.refund;
     return {
       id: deviceKey(),
       ticket_id: ticketId,
@@ -1983,13 +1990,14 @@ export const usePos = create<PosState>()((set, get) => {
    * The lines given back. With Inventory, each says where the thing itself
    * goes: in retail the cashier chooses (the shelf unless told otherwise); a
    * restaurant's food goes nowhere, said both ways — where to, and when that
-   * was said.
+   * was said. Neither does a thing that came back with a refund whose money
+   * could not be sent.
    */
   const refundRows = (s: PosState, sale: PastSale): (SinkRow & { ticket_item_id: string })[] =>
     s.refundSel.flatMap((i) => {
       const l = sale.lines[i];
       if (l === undefined || l.rid === undefined) return [];
-      const to: BackTo | null = !s.features.stock ? null : s.mode === 'retail' ? (s.refundGoes[i] ?? 'shelf') : 'none';
+      const to: BackTo | null = !s.features.stock ? null : s.mode === 'retail' && l.tookBack !== true ? (s.refundGoes[i] ?? 'shelf') : 'none';
       return [
         {
           id: deviceKey(),
@@ -3629,6 +3637,14 @@ export const usePos = create<PosState>()((set, get) => {
       set({ refundPayment: id, refundMethod: payment.method, refundConfirm: false });
       void get().quoteRefund();
     },
+    setRefundCash: () => {
+      const s = get();
+      const sale = s.refundSale;
+      const sent = [s.refundSale?.payments?.find((x) => x.id === s.refundPayment), ...(sale === null ? [] : payOrder(sale))].find((x) => sendsBack(x?.via));
+      if (sale?.notSent === undefined || sent === undefined) return;
+      set({ refundPayment: sent.id, refundMethod: 'cash', refundReason: null, refundWords: null, refundConfirm: false });
+      void get().quoteRefund();
+    },
     setRefundGoes: (i, to) => {
       set((s) => ({ refundGoes: { ...s.refundGoes, [i]: to } }));
       void get().quoteRefund();
@@ -3684,7 +3700,7 @@ export const usePos = create<PosState>()((set, get) => {
        * steps, with a reason: chosen first, then one sentence to confirm. Cash
        * and a standalone terminal's card keep their one step.
        */
-      if (sendsBack(refundPaymentOf(s)?.via)) {
+      if (refundSendsBack(s)) {
         if (!s.payments.refund) return;
         if (s.refundReason === null) {
           set({ refundWords: t('refund.reasonErr') });
@@ -3730,7 +3746,9 @@ export const usePos = create<PosState>()((set, get) => {
       // Money given back takes back the points it earned (never the visit).
       const memberId = sale.customerId;
       // Points are earned on what the goods came to: with the tax, where the prices contain it.
-      const back = pointsFor(sale.taxMode === 'included' ? money$.total : money$.sub);
+      // What a refund that could not be sent took already is not taken again.
+      const owed = pointsFor(sale.taxMode === 'included' ? money$.total : money$.sub);
+      const back = Math.max(0, owed - (sale.pointsAhead ?? 0));
       if (memberId !== undefined && saleRid !== undefined && back > 0 && earnedTheOldWay(s, sale)) {
         const id = deviceKey();
         void outbox().insert(
@@ -3768,6 +3786,7 @@ export const usePos = create<PosState>()((set, get) => {
         ...sale,
         lines: sale.lines.map((l, i) => (given.has(i) ? { ...l, refunded: l.qty } : l)),
         refunded: round2(sale.refunded + money$.total),
+        ...(sale.pointsAhead === undefined ? {} : { pointsAhead: Math.max(0, sale.pointsAhead - owed) }),
       };
       set((st) => ({
         refundDone: { total: money$.total, count },

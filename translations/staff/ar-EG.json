@@ -245,6 +245,7 @@
   "refund.noneFound": "لا توجد فاتورة مدفوعة بهذا الرقم.",
   "refund.alreadyRefunded": "تم استرداد {amount}",
   "refund.wasNotSent": "لم يُرسل مبلغ مُسترد قدره {amount}. السبب مذكور ضمن المدفوعات في Adminium.",
+  "refund.cashInstead": "بدلًا من الإرسال: خذه من درج النقود.",
   "refund.choose": "استرداد",
   "refund.fullyRefunded": "تم الاسترداد",
   "refund.select": "اختر الأصناف المراد استردادها",

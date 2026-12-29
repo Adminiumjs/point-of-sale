@@ -245,6 +245,7 @@
   "refund.noneFound": "Aucun ticket payé ne porte ce numéro.",
   "refund.alreadyRefunded": "{amount} remboursé",
   "refund.wasNotSent": "Un remboursement de {amount} n’a pas été envoyé. La raison est dans Adminium, sous Paiements.",
+  "refund.cashInstead": "Au lieu de l’envoyer : à prendre dans la caisse.",
   "refund.choose": "Rembourser",
   "refund.fullyRefunded": "Remboursé",
   "refund.select": "Sélectionnez les articles à rembourser",

@@ -245,6 +245,7 @@
   "refund.noneFound": "Kein bezahlter Bon hat diese Nummer.",
   "refund.alreadyRefunded": "{amount} erstattet",
   "refund.wasNotSent": "Eine Rückzahlung über {amount} wurde nicht gesendet. Den Grund nennt Adminium unter „Zahlungen“.",
+  "refund.cashInstead": "Statt zu senden: aus der Kasse nehmen.",
   "refund.choose": "Erstatten",
   "refund.fullyRefunded": "Erstattet",
   "refund.select": "Positionen für die Rückerstattung wählen",

@@ -245,6 +245,7 @@
   "refund.noneFound": "没有该编号的已付账单。",
   "refund.alreadyRefunded": "已退 {amount}",
   "refund.wasNotSent": "一笔 {amount} 的退款未能发送。原因见 Adminium 的“付款”页面。",
+  "refund.cashInstead": "不再发送退款：从钱箱中取现金。",
   "refund.choose": "退款",
   "refund.fullyRefunded": "已退款",
   "refund.select": "选择要退款的菜品",

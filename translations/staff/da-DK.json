@@ -245,6 +245,7 @@
   "refund.noneFound": "Ingen betalt bon har det nummer.",
   "refund.alreadyRefunded": "{amount} refunderet",
   "refund.wasNotSent": "En tilbagebetaling på {amount} blev ikke sendt. Årsagen står under Betalinger i Adminium.",
+  "refund.cashInstead": "I stedet for at sende: tag dem fra kassen.",
   "refund.choose": "Refundér",
   "refund.fullyRefunded": "Refunderet",
   "refund.select": "Vælg varer, der skal refunderes",

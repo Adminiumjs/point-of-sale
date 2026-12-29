@@ -15,6 +15,7 @@
  * rung up a minute ago is on the list before any read.
  */
 import { DEMO } from '../surface';
+import { pointsFor } from '../state/points';
 import { addRates, ratesOfRow, taxOfRow, type RateNo, type RateSum } from '../state/tax';
 import { seedSales } from './demo';
 import { listAll, listIn } from './listing';
@@ -117,12 +118,20 @@ interface WireRefund {
   id: Key;
   ticket_id: Key;
   amount: Num;
+  tax?: Num | null;
   refund_state?: string | null;
 }
 interface WireRefundItem {
   refund_id: Key;
   ticket_item_id: Key;
   qty: Num;
+  back_to?: string | null;
+}
+/** A line of the points history the till keeps itself. */
+interface WirePoints {
+  ticket_id: Key | null;
+  kind: string;
+  points: Num;
 }
 
 /** The gift card that paid, when one did: a refund can go back onto it. */
@@ -158,6 +167,15 @@ export function portHistory(
     const lost = new Set(refunds.filter((row) => row.refund_state === 'not-sent').map((row) => key(row.id)));
     const given = new Map<string, number>();
     for (const row of refundItems) if (!lost.has(key(row.refund_id))) given.set(key(row.ticket_item_id), (given.get(key(row.ticket_item_id)) ?? 0) + n(row.qty));
+    // What the unsent one did besides the money stays done: the goods are back, and the points were taken.
+    const tookBack = new Set(refundItems.filter((row) => lost.has(key(row.refund_id)) && (row.back_to === 'shelf' || row.back_to === 'damaged')).map((row) => key(row.ticket_item_id)));
+    const members = tickets.filter((row) => row.customer_id !== null && row.customer_id !== undefined && refunds.some((one) => lost.has(key(one.id)) && key(one.ticket_id) === key(row.id)));
+    const taken = members.length === 0 ? [] : (await listIn<WirePoints>(port, 'loyaltyLedger', 'ticket_id', members.map((row) => row.id), 200)).filter((row) => row.kind === 'refund');
+    const pointsAhead = (ticket: WireTicket, included: boolean): number => {
+      const of = (id: Key | null): boolean => id !== null && key(id) === key(ticket.id);
+      const due = refunds.filter((row) => of(row.ticket_id) && !lost.has(key(row.id))).reduce((sum, row) => sum + pointsFor(n(row.amount) - (included ? 0 : n(row.tax))), 0);
+      return Math.max(0, -taken.filter((row) => of(row.ticket_id)).reduce((sum, row) => sum + n(row.points), 0) - due);
+    };
     const backOn = (ticket: WireTicket, sent: boolean): number =>
       round2(refunds.filter((r) => key(r.ticket_id) === key(ticket.id) && lost.has(key(r.id)) !== sent).reduce((sum, r) => sum + n(r.amount), 0));
     return tickets.map((ticket) => {
@@ -175,6 +193,7 @@ export function portHistory(
           .filter((name): name is string => name !== null)
           .join(' · '),
         refunded: given.get(key(row.id)) ?? 0,
+        ...(tookBack.has(key(row.id)) ? { tookBack: true as const } : {}),
         // The till's own card or one of Offers: neither goes back here.
         ...((row.gift_card_id ?? row.card_id ?? null) === null ? {} : { giftCard: true as const }),
         ...(n(row.rate_no) >= 1 && n(row.rate_no) <= 3 ? { rateNo: n(row.rate_no) as RateNo } : {}),
@@ -205,6 +224,7 @@ export function portHistory(
       const wire = ticket as unknown as Record<string, unknown>;
       const taxed = taxOfRow(wire);
       const rates = ratesOfRow(wire, taxed);
+      const ahead = notSent > 0 ? pointsAhead(ticket, taxed.mode === 'included') : 0;
       return {
         rid: key(ticket.id),
         number: Number(/(\d+)/.exec(ticket.number ?? '')?.[1] ?? ticket.id),
@@ -223,6 +243,7 @@ export function portHistory(
         ...(ticket.staff_id === null || ticket.staff_id === undefined ? {} : { staffId: key(ticket.staff_id) }),
         refunded: backOn(ticket, true),
         ...(notSent > 0 ? { notSent } : {}),
+        ...(ahead > 0 ? { pointsAhead: ahead } : {}),
         ...(ticket.customer_id === null || ticket.customer_id === undefined ? {} : { customerId: key(ticket.customer_id) }),
         ...(ticket.points_member === null || ticket.points_member === undefined ? {} : { pointsMember: key(ticket.points_member) }),
         ...(giftCodeOf(paid) === undefined ? {} : { giftCardCode: giftCodeOf(paid)! }),

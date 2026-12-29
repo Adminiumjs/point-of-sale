@@ -245,6 +245,7 @@
   "refund.noneFound": "No paid ticket has that number.",
   "refund.alreadyRefunded": "{amount} refunded",
   "refund.wasNotSent": "A refund of {amount} wasn’t sent. The reason is under Payments in Adminium.",
+  "refund.cashInstead": "Instead of sending it: take it from the drawer.",
   "refund.choose": "Refund",
   "refund.fullyRefunded": "Refunded",
   "refund.select": "Select items to refund",

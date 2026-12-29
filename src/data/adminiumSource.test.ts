@@ -405,7 +405,7 @@ describe('closed sales, read when Refund asks', () => {
 describe('a refund that could not be sent', () => {
   it('gave nothing back: its lines are offered again, and the sale says what was not sent', async () => {
     const rows: Record<string, unknown[]> = {
-      tickets: [{ id: 1, number: '77', table_id: null, subtotal: '10.00', tax: '0.00', total: '10.00', closed_at: at('09:00') }],
+      tickets: [{ id: 1, number: '77', table_id: null, customer_id: 7, subtotal: '10.00', tax: '0.00', total: '10.00', closed_at: at('09:00') }],
       ticketItems: [
         { id: 11, ticket_id: 1, name: 'Stew', qty: 2, unit_price: '4.00', voided_at: null },
         { id: 12, ticket_id: 1, name: 'Latte', qty: 1, unit_price: '2.00', voided_at: null },
@@ -417,13 +417,15 @@ describe('a refund that could not be sent', () => {
         { id: 'on-its-way', ticket_id: 1, amount: '2.00', refund_state: 'pending' },
       ],
       refundItems: [
-        { refund_id: 'lost', ticket_item_id: 11, qty: 2 },
+        { refund_id: 'lost', ticket_item_id: 11, qty: 2, back_to: 'shelf' },
         { refund_id: 'on-its-way', ticket_item_id: 12, qty: 1 },
       ],
+      loyaltyLedger: [{ ticket_id: 1, kind: 'earn', points: 10 }, { ticket_id: 1, kind: 'refund', points: -5 }, { ticket_id: 1, kind: 'refund', points: -2 }],
     };
     const port = { list: async (ref: string) => ({ data: rows[ref] }) } as never;
     const [sale] = await portHistory(port, { optionName: () => null, tableLabel: () => null }).find('77');
     expect([sale!.refunded, sale!.notSent, sale!.lines.map((one) => one.refunded)]).toEqual([2, 8, [0, 1]]);
+    expect([sale!.pointsAhead, sale!.lines.map((one) => one.tookBack)]).toEqual([5, [true, undefined]]);
   });
 });
 

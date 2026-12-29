@@ -255,8 +255,8 @@ A shop has one tax rate, or up to three: food at one, drinks at another.
   for the shift, refunds taken off.
 - A gift card has no tax when it is sold.
 
-**Bookkeeping** gets each rate of a ticket as a line of its own, and money given back at the rate it was sold at (from
-0.3.14).
+**Bookkeeping** gets each rate of a ticket as a line of its own, and an item refunded at the till at the rate it was
+sold at (from 0.3.14). Money given back at the payment service itself names no item: it is shared over the ticket's rates.
 
 A rate is written in hundredths of a percent: 7% is 700. From 0.3.14 Settings refuses 1 to 99, so a rate typed as "7"
 no longer counts as 0.07%. A rate of 0 stays possible.
@@ -268,12 +268,16 @@ install on 0.3.13 in place and keeps every row, every total and every open ticke
 till after the update.**
 
 - **Bookkeeping takes tickets with several tax rates.** Days that were held back for such a ticket, or for a refund on
-  one, go to your books by themselves after the update. Days that went before stay as they are. **If you entered a day by
+  one, go to your books by themselves after the update. Days that went before stay as they are, with
+  one exception: a voided ticket with several rates whose money you kept went at the first rate, and is now put right by a
+  correction. **If you entered a day by
   hand and left it out,** Adminium doesn't send it: the difference stands on the bookkeeping page and waits for your
   answer. If your books are right already, leave it out too.
 - **A card refund that could not be sent** no longer shows as given back. The Refund page offers its items again, for
   example in cash, and says how much was not sent; the reason is under Payments in Adminium. With Offers & gift cards on,
-  this was refused before.
+  this was refused before. What came back to the shelf with the first refund, and the points it took, are not counted a
+  second time. **To look back:** if somebody typed in a second refund for such an item in Adminium itself, check its stock
+  in Inventory, because it may have been added twice.
 - **A refund made at the payment service itself,** for a ticket that is closed, is written to the ticket's payment.
 - **Tax rates** from 1 to 99 are refused in Settings, because 7% is written as 700. A rate you already have stays as it
   is until you change it: if yours is that low, look at it.

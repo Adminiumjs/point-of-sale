@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { REFUND_REASONS, sendsBack, type RefundReason } from '../data/payments';
 import type { PastPayment } from '../data/types';
-import { cardState, payOrder, usePos, refundMoney } from '../state/store';
+import { cardState, payOrder, refundSendsBack, usePos, refundMoney } from '../state/store';
 import { money, pctOf, tableName } from '../state/calc';
 import type { RateSum } from '../state/tax';
 import { history } from '../data/history';
@@ -232,7 +232,10 @@ function Pick({ sale }: { sale: PastSale }) {
   const stockChoice = s.features.stock && s.mode === 'retail';
   // A reader's or a pay link's payment: its money goes back through the payment service, in two steps, with a reason.
   const payment = pays.find((one) => one.id === s.refundPayment);
-  const back = asked && sendsBack(payment?.via);
+  const back = asked && refundSendsBack(s);
+  // A refund that could not be sent can be given in cash instead.
+  const inCash = s.refundMethod === 'cash' && sendsBack(payment?.via);
+  const cashInstead = sale.notSent !== undefined && pays.some((one) => sendsBack(one.via));
   const issue = useRef<HTMLButtonElement>(null);
   return (
     <div className="refund-body" style={css('flex:1;min-height:0;display:flex;')}>
@@ -264,8 +267,8 @@ function Pick({ sale }: { sale: PastSale }) {
                   </span>
                   <span style={css('font-weight:800;' + MONO)}>{money(l.line)}</span>
                 </button>
-                {/* With Inventory, a retail line says where the thing itself goes; the shelf unless told otherwise. */}
-                {on && stockChoice && (
+                {/* With Inventory, a retail line says where the thing itself goes; the shelf unless told otherwise. One that came back already is not asked for. */}
+                {on && stockChoice && l.tookBack !== true && (
                   <div role="radiogroup" aria-label={t('refund.backQuestion', { name: l.name })} style={css('display:flex;gap:6px;padding-inline-start:38px;')}>
                     {BACK.map((b) => (
                       <button key={b.to} role="radio" data-back-to={b.to} aria-checked={goes === b.to} className="pos-press" onClick={() => s.setRefundGoes(i, b.to)} style={css('flex:1;min-height:44px;border-radius:10px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;border:1.5px solid ' + (goes === b.to ? 'var(--accent)' : 'var(--border)') + ';background:' + (goes === b.to ? 'var(--accent-soft)' : 'var(--surface)') + ';color:' + (goes === b.to ? 'var(--accent)' : 'var(--fg-muted)') + ';')}>
@@ -291,7 +294,7 @@ function Pick({ sale }: { sale: PastSale }) {
             <div role="radiogroup" aria-label={t('refund.to')} style={css('display:flex;flex-direction:column;gap:8px;margin-bottom:22px;')}>
               {/* The ticket's own payments, a card's first: the money goes back where it came from, and never more than that payment took. */}
               {pays.map((x) => {
-                const on = s.refundPayment === x.id;
+                const on = s.refundPayment === x.id && !inCash;
                 const max = quote?.payments.find((one) => one.key === x.id)?.max;
                 const m = x.via === 'reader' ? METHOD_OF.card : METHOD_OF[x.method];
                 const way = wayWords(t, x);
@@ -307,6 +310,15 @@ function Pick({ sale }: { sale: PastSale }) {
                   </button>
                 );
               })}
+              {cashInstead && (
+                <button role="radio" aria-checked={inCash} data-refund-cash-instead="" className="pos-press" onClick={() => s.setRefundCash()} style={css('display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:56px;padding:10px 14px;border-radius:14px;font-family:inherit;cursor:pointer;text-align:start;border:1.5px solid ' + (inCash ? 'var(--accent)' : 'var(--border-strong)') + ';background:' + (inCash ? 'var(--accent-soft)' : 'var(--surface)') + ';color:' + (inCash ? 'var(--accent)' : 'var(--fg)') + ';')}>
+                  <span style={css('display:flex;align-items:center;gap:10px;font-size:15px;font-weight:800;')}>
+                    <Icon name={METHOD_OF.cash.icon} size={18} />
+                    {t(METHOD_OF.cash.label)}
+                  </span>
+                  <span style={css('font-size:12.5px;font-weight:600;color:var(--fg-muted);padding-inline-start:28px;')}>{t('refund.cashInstead')}</span>
+                </button>
+              )}
             </div>
           ) : (
             <div role="radiogroup" aria-label={t('refund.to')} style={css('display:flex;gap:10px;margin-bottom:22px;')}>

@@ -245,6 +245,7 @@
   "refund.noneFound": "沒有該編號的已付訂單。",
   "refund.alreadyRefunded": "已退 {amount}",
   "refund.wasNotSent": "一筆 {amount} 的退款未能傳送。原因請見 Adminium 的「付款」頁面。",
+  "refund.cashInstead": "不再傳送退款：從錢箱中取現金。",
   "refund.choose": "退款",
   "refund.fullyRefunded": "已退款",
   "refund.select": "選擇要退款的品項",
