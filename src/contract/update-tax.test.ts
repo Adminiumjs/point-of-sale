@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { appBundle, ENGINES, missing, ok, rawTables, taggedBundle, versionAfter, type Engine, type RawTable } from './harness';
-import { cents, FROM_0312, FROM_0313, standUp, type Row, type Stand } from './stand';
+import { cents, FROM_0312, FROM_0313, FROM_0314, standUp, type Row, type Stand } from './stand';
 
 const FROM = '0.3.11';
 const why = missing() ?? (taggedBundle(FROM) === null ? `the tag v${FROM} is not in this clone` : null);
@@ -133,14 +133,14 @@ describe.skipIf(why !== null)(`a ${FROM} shop updated to ${TO} during a shift${w
           expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
           for (const [name, was] of Object.entries(before)) {
             const now = after[name]!;
-            const fresh = [...(FROM_0312[plain(name)] ?? []), ...(FROM_0313[plain(name)] ?? [])];
+            const fresh = [...(FROM_0312[plain(name)] ?? []), ...(FROM_0313[plain(name)] ?? []), ...(FROM_0314[plain(name)] ?? [])];
             const old = (row: Record<string, string | null>) => Object.fromEntries(Object.entries(row).filter(([column]) => !fresh.includes(column)));
             expect([name, old(now.columns), Object.keys(now.columns).filter((column) => !(column in was.columns)).sort()]).toEqual([name, was.columns, [...fresh].sort()]);
             expect(now.rows.map(old), `the rows of ${name}`).toEqual(was.rows);
           }
           for (const row of await s.rows('tickets')) {
             expect([row['number'], rates(row, 'net'), rates(row, 'tax')]).toEqual([row['number'], [cents(row['net']), 0, 0], [cents(row['tax']), 0, 0]]);
-            expect([row['number'], cents(row['books_net']), cents(row['books_tax'])]).toEqual([row['number'], cents(row['net']), cents(row['tax'])]);
+            expect([row['number'], ...[1, 2, 3].map((no) => Number(row[`books_rate_${String(no)}`]))]).toEqual([row['number'], 8.25, 0, 0]);
           }
           for (const row of await s.rows('refunds')) {
             const was = refunds.find((one) => one['id'] === row['id'])!;

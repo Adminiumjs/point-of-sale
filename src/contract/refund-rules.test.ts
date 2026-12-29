@@ -187,11 +187,6 @@ describe.skipIf(why !== null)(`what a refund may give back${why === null ? '' : 
           const id = (first.body as { data: Row }).data['id'];
           await until(async () => ((await s.one('refunds', id))['refund_state'] === 'not-sent' ? true : undefined), 'the refund to be stamped', 120_000);
           const second = await back(who.cashier, sale, sale.payment, [[stew, 1]]);
-          if (offers) {
-            // With Offers & gift cards, Adminium still counts the pieces of the refund that was not sent.
-            refused('again, with Offers', second);
-            return;
-          }
           const steps = [given(await back(who.cashier, sale, sale.payment, [[latte, 1]])), given(second)];
           refused('the stew a third time', await back(who.cashier, sale, sale.payment, [[stew, 1]]));
           steps.push(given(await back(who.cashier, sale, sale.payment, [[croissant, 1]])), given(await back(who.manager, sale, sale.payment, [[croissant, 2]])));

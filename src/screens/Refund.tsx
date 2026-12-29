@@ -71,6 +71,16 @@ export function Refund() {
   );
 }
 
+/**
+ * This till's own sales, but for one with a refund that could not be sent: the
+ * till wrote it down as given back when it was asked for, and only a read says
+ * that it was not.
+ */
+function ownSales(own: PastSale[], read: PastSale[]): PastSale[] {
+  const lost = new Set(read.filter((x) => x.notSent !== undefined).map((x) => x.number));
+  return own.filter((x) => !lost.has(x.number));
+}
+
 function TodaysTickets() {
   const s = usePos();
   const t = useT();
@@ -94,7 +104,7 @@ function TodaysTickets() {
 
   // This till's own sales first (they may not have reached a read yet), then the rest by number.
   const today = useMemo(() => {
-    const own = s.sales;
+    const own = ownSales(s.sales, loaded ?? []);
     const seen = new Set(own.map((x) => x.number));
     return [...own, ...(loaded ?? []).filter((x) => !seen.has(x.number))].sort((a, b) => b.closedAt - a.closedAt);
   }, [s.sales, loaded]);
@@ -107,8 +117,8 @@ function TodaysTickets() {
     }
     setSearching(true);
     try {
-      const own = s.sales.filter((x) => String(x.number) === q.replace(/\D+/g, ''));
       const rows = await history().find(q);
+      const own = ownSales(s.sales, rows).filter((x) => String(x.number) === q.replace(/\D+/g, ''));
       const seen = new Set(own.map((x) => x.number));
       setFound([...own, ...rows.filter((x) => !seen.has(x.number))]);
     } catch {
@@ -172,6 +182,11 @@ function TodaysTickets() {
                   </span>
                 </div>
                 <div style={css('font-size:13px;color:var(--fg-muted);margin-top:8px;')}>{names.join(', ')}</div>
+                {x.notSent !== undefined && left > 0.005 && (
+                  <div role="note" data-refund-not-sent="" style={css('margin-top:12px;padding:10px 12px;border-radius:11px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:600;line-height:1.45;')}>
+                    {t('refund.wasNotSent', { amount: money(x.notSent) })}
+                  </div>
+                )}
                 <div style={css('display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;')}>
                   <span style={css('display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;')}>
                     <span style={css('font-size:22px;font-weight:800;' + MONO)}>{money(x.total)}</span>

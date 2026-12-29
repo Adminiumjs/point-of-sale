@@ -244,6 +244,7 @@
   "refund.noneToday": "Ingen betalte boner i dag endnu.",
   "refund.noneFound": "Ingen betalt bon har det nummer.",
   "refund.alreadyRefunded": "{amount} refunderet",
+  "refund.wasNotSent": "En tilbagebetaling på {amount} blev ikke sendt. Årsagen står under Betalinger i Adminium.",
   "refund.choose": "Refundér",
   "refund.fullyRefunded": "Refunderet",
   "refund.select": "Vælg varer, der skal refunderes",
@@ -852,7 +853,5 @@
   "complete.net": "Netto",
   "complete.gross": "Brutto",
   "eod.taxTitle": "Moms pr. sats, efter refusioner",
-  "eod.taxFailed": "Summerne pr. sats kunne ikke læses. Tjek forbindelsen, og åbn rapporten igen.",
-  "eod.mixed": "{count} bon har flere momssatser|{count} boner har flere momssatser",
-  "eod.mixedWhy": "Hvis dine dage sendes til bogholderiet: En dag med sådan en bon sendes ikke endnu. Adminium gemmer den og sender den selv, når det kan. Bogfør den ikke også i hånden, ellers står den der to gange."
+  "eod.taxFailed": "Summerne pr. sats kunne ikke læses. Tjek forbindelsen, og åbn rapporten igen."
 }

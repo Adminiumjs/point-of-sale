@@ -244,6 +244,7 @@
   "refund.noneToday": "Dnes zatím nebyl zaplacen žádný účet.",
   "refund.noneFound": "Žádný zaplacený účet nemá toto číslo.",
   "refund.alreadyRefunded": "{amount} vráceno",
+  "refund.wasNotSent": "Vrácení {amount} nebylo odesláno. Důvod najdete v Adminiu v části Platby.",
   "refund.choose": "Vrátit",
   "refund.fullyRefunded": "Vráceno",
   "refund.select": "Vyberte položky k vrácení",
@@ -852,7 +853,5 @@
   "complete.net": "Základ",
   "complete.gross": "Celkem",
   "eod.taxTitle": "Daň podle sazby, po vrácení",
-  "eod.taxFailed": "Součty podle sazeb se nepodařilo načíst. Zkontrolujte připojení a otevřete přehled znovu.",
-  "eod.mixed": "{count} účet má více sazeb daně|{count} účty mají více sazeb daně|{count} účtů má více sazeb daně|{count} účtů má více sazeb daně",
-  "eod.mixedWhy": "Pokud se vaše dny posílají do účetnictví: den s takovým účtem se zatím neposílá. Adminium ho podrží a pošle sám, jakmile to půjde. Nezadávejte ho navíc ručně, byl by zaúčtován dvakrát."
+  "eod.taxFailed": "Součty podle sazeb se nepodařilo načíst. Zkontrolujte připojení a otevřete přehled znovu."
 }

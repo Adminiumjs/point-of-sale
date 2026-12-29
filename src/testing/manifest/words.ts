@@ -305,6 +305,26 @@ export const BOOKS_FLOOR = '0.4.22';
 export const BOOKS_CARDS_FLOOR = '0.4.23';
 /** The first Adminium that knows money given back before the sale (`refunds.beforeSale`), and value brought over to gift cards (`books.cards.way.brought`). The release round sets the real version here, in this one edit. */
 export const BOOKS_EARLY_FLOOR = '0.4.24';
+/** The first Adminium that books an order with more than one tax rate: a kind of part once for each (`books.takings[].parts`), and what a refund gave back of each (`parts[].back`). The release round sets the real version here, in this one edit. */
+export const BOOKS_RATES_FLOOR = '0.4.25';
+/** The first Adminium that refuses a range of numbers in the app's own words (`rules.validation.not`). The release round sets the real version here, in this one edit. */
+export const REFUSED_RANGE_FLOOR = '0.4.25';
+/** The first Adminium that takes up to ten reads an action of an add-on's ledger, and a chain of four. The release round sets the real version here, in this one edit. */
+export const LEDGER_READS_FLOOR = '0.4.25';
+
+/** How many reads deep an action's longest chain is: a read is one deeper than the deepest read it takes a key from (raw). */
+function readsDeep(reads: readonly unknown[]): number {
+  const depth = new Map<unknown, number>();
+  let deepest = 0;
+  for (const read of reads) {
+    if (!isDoc(read)) continue;
+    const from = list(read['by']).flatMap((by) => (isDoc(by) ? (Array.isArray(by['from']) ? by['from'] : [by['from']]) : []));
+    const mine = 1 + Math.max(0, ...from.map((source) => (typeof source === 'string' ? (depth.get(source.split('.')[0]) ?? 0) : 0)));
+    depth.set(read['as'], mine);
+    deepest = Math.max(deepest, mine);
+  }
+  return deepest;
+}
 
 /** Whether an entry's chain of `visibleWith` parents ends on an entry that asks nothing of its reader (`openChild`, raw). */
 function openParent(entries: readonly unknown[], index: number, seen: ReadonlySet<number> = new Set()): boolean {
@@ -1211,6 +1231,16 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'books.takings.refunds.beforeSale',
   // Value brought over to gift cards from another system (BOOKS_EARLY_FLOOR).
   'books.cards.way.brought',
+  // More than one tax rate on an order, and what a refund gave back of each (BOOKS_RATES_FLOOR).
+  'books.takings.parts.again',
+  'books.takings.parts.back',
+  // A range of numbers a column refuses, in the app's own words (REFUSED_RANGE_FLOOR).
+  'column.validation.not',
+  // More than six reads an action of a ledger, and a chain of four (LEDGER_READS_FLOOR).
+  'ledger.manyReads',
+  'ledger.deepReads',
+  // An input that takes a row of any table and may be left empty (LEDGER_READS_FLOOR).
+  'ledger.optionalRowInput',
   'roles.answersNote',
   'outbox.statusLinks',
   'outbox.statusLinks.orWithout',
@@ -1820,6 +1850,12 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'books.takings.refunds.done': BOOKS_CARDS_FLOOR,
   'books.takings.refunds.beforeSale': BOOKS_EARLY_FLOOR,
   'books.cards.way.brought': BOOKS_EARLY_FLOOR,
+  'books.takings.parts.again': BOOKS_RATES_FLOOR,
+  'books.takings.parts.back': BOOKS_RATES_FLOOR,
+  'column.validation.not': REFUSED_RANGE_FLOOR,
+  'ledger.manyReads': LEDGER_READS_FLOOR,
+  'ledger.deepReads': LEDGER_READS_FLOOR,
+  'ledger.optionalRowInput': LEDGER_READS_FLOOR,
   'roles.answersNote': STATUS_PAGES_FLOOR,
   'outbox.statusLinks': STATUS_PAGES_FLOOR,
   'outbox.statusLinks.orWithout': STATUS_PAGES_FLOOR,
@@ -1957,6 +1993,9 @@ export function installFloorWords(document: unknown): ManifestWord[] {
         if (isDoc(action) && action['proof'] !== undefined) out.push({ word: 'ledger.proof', path: `addOn.ledgers.${String(l)}.actions.${name}.proof` });
         if (isDoc(action) && isDoc(action['unavailable']) && action['unavailable']['public'] !== undefined) out.push({ word: 'ledger.unavailable.public', path: `addOn.ledgers.${String(l)}.actions.${name}.unavailable.public` });
         if (isDoc(action) && isDoc(action['unavailable']) && isDoc(action['unavailable']['allow']) && action['unavailable']['allow']['unless'] !== undefined) out.push({ word: 'ledger.unavailable.unless', path: `addOn.ledgers.${String(l)}.actions.${name}.unavailable.allow.unless` });
+        if (isDoc(action) && list(action['reads']).length > 6) out.push({ word: 'ledger.manyReads', path: `addOn.ledgers.${String(l)}.actions.${name}.reads` });
+        if (isDoc(action) && readsDeep(list(action['reads'])) > 3) out.push({ word: 'ledger.deepReads', path: `addOn.ledgers.${String(l)}.actions.${name}.reads` });
+        if (isDoc(action) && isDoc(action['inputs']) && Object.values(action['inputs']).includes('rowRef?')) out.push({ word: 'ledger.optionalRowInput', path: `addOn.ledgers.${String(l)}.actions.${name}.inputs` });
         if (isDoc(action) && action['settledFirst'] !== undefined) out.push({ word: 'ledger.settledFirst', path: `addOn.ledgers.${String(l)}.actions.${name}.settledFirst` });
         if (isDoc(action) && action['tells'] !== undefined) out.push({ word: 'ledger.tells', path: `addOn.ledgers.${String(l)}.actions.${name}.tells` });
       }
@@ -2251,6 +2290,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
         if (rules[key] !== undefined) out.push({ word: `column.${key}`, path: `${here}.${key}` });
       }
       // Whether a staff member has a second factor, kept by Adminium (LEARNING_044_FLOOR).
+      if (isDoc(rules['validation']) && rules['validation']['not'] !== undefined) out.push({ word: 'column.validation.not', path: `${here}.validation.not` });
       if (rules['secondFactor'] !== undefined) out.push({ word: 'column.secondFactor', path: `${here}.secondFactor` });
       if (isDoc(rules['code']) && rules['code']['givenByLedger'] !== undefined) out.push({ word: 'code.givenByLedger', path: `${here}.code.givenByLedger` });
       if (isDoc(rules['lookup']) && rules['lookup']['held'] !== undefined) out.push({ word: 'lookup.held', path: `${here}.lookup.held` });
@@ -2649,6 +2689,13 @@ export function installFloorWords(document: unknown): ManifestWord[] {
       if (entry['unentered'] !== undefined) out.push({ word: 'books.takings.unentered', path: `books.takings.${String(e)}.unentered` });
       if (isDoc(entry['refunds']) && entry['refunds']['done'] !== undefined) out.push({ word: 'books.takings.refunds.done', path: `books.takings.${String(e)}.refunds.done` });
       if (isDoc(entry['refunds']) && entry['refunds']['beforeSale'] !== undefined) out.push({ word: 'books.takings.refunds.beforeSale', path: `books.takings.${String(e)}.refunds.beforeSale` });
+      const kinds = new Set<unknown>();
+      list(entry['parts']).forEach((part, p) => {
+        if (!isDoc(part)) return;
+        if (kinds.has(part['as'])) out.push({ word: 'books.takings.parts.again', path: `books.takings.${String(e)}.parts.${String(p)}` });
+        kinds.add(part['as']);
+        if (part['back'] !== undefined) out.push({ word: 'books.takings.parts.back', path: `books.takings.${String(e)}.parts.${String(p)}.back` });
+      });
     });
   }
   if (isDoc(document['addOn'])) {

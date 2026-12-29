@@ -56,7 +56,9 @@ export const LEDGER_ACTIONS_MAX = 24;
 /** The most tables one ledger may write. */
 export const LEDGER_WRITES_MAX = 12;
 /** The most reads one action declares. */
-export const LEDGER_READS_MAX = 6;
+export const LEDGER_READS_MAX = 10;
+/** The most reads in a chain, each looking for what the one before it found. */
+export const LEDGER_READS_DEEP = 4;
 /** The most rows one read returns. */
 export const LEDGER_READ_ROWS = 1000;
 /** The most postings one table carries. */
@@ -65,8 +67,11 @@ export const POSTINGS_PER_TABLE = 6;
 // ── the ledger ───────────────────────────────────────────────────────────────
 
 /** What an action's input is: a link, a number, text, a day, a moment, a yes/no, a table's stored name, or a row of any table. */
-export const LEDGER_INPUT_TYPES = ['link', 'link?', 'number', 'number?', 'decimal', 'decimal?', 'text', 'text?', 'date?', 'timestamp?', 'bool?', 'tableRef', 'rowRef'] as const;
+export const LEDGER_INPUT_TYPES = ['link', 'link?', 'number', 'number?', 'decimal', 'decimal?', 'text', 'text?', 'date?', 'timestamp?', 'bool?', 'tableRef', 'rowRef', 'rowRef?'] as const;
 export type LedgerInputType = (typeof LEDGER_INPUT_TYPES)[number];
+
+/** Whether the input takes a row of any table, by its table's stored name and its key. */
+export const rowInput = (type: LedgerInputType | undefined): boolean => type === 'rowRef' || type === 'rowRef?';
 
 /** Whether a posting may leave the input unmapped. */
 export const optionalInput = (type: LedgerInputType): boolean => type.endsWith('?');
@@ -842,8 +847,8 @@ export function ledgerIssues(m: { tables: readonly LedgerScopeTable[]; ledgers: 
             if (head === 'input') {
               const type = action.inputs[name2];
               if (type === undefined) out.push({ code: 'LEDGER_READ_CHAIN', path: [...at2, 'from'], message: `"${from}": the action "${name}" takes no input "${name2}"` });
-              else if ((part !== undefined) !== (type === 'rowRef')) {
-                out.push({ code: 'LEDGER_READ_CHAIN', path: [...at2, 'from'], message: type === 'rowRef' ? `"${name2}" is a row of any table: read it as "input.${name2}.table" or "input.${name2}.row"` : `"${name2}" is ${type}: read it as "input.${name2}"` });
+              else if ((part !== undefined) !== rowInput(type)) {
+                out.push({ code: 'LEDGER_READ_CHAIN', path: [...at2, 'from'], message: rowInput(type) ? `"${name2}" is a row of any table: read it as "input.${name2}.table" or "input.${name2}.row"` : `"${name2}" is ${type}: read it as "input.${name2}"` });
               }
             } else if (head === 'source' || head === 'uses') {
               // The fixed words: the source row, and what a price question recorded.
@@ -864,7 +869,7 @@ export function ledgerIssues(m: { tables: readonly LedgerScopeTable[]; ledgers: 
         for (const [w, condition] of (read.where ?? []).entries()) {
           if (table !== undefined && column(table, condition.column) === undefined) out.push({ code: 'LEDGER_READ_CHAIN', path: [...path, 'where', w, 'column'], message: `"${read.table}" has no column "${condition.column}"` });
         }
-        if (deepest + 1 > 3) out.push({ code: 'LEDGER_READ_CHAIN', path, message: `the read "${read.as}" is four reads deep: a chain of reads is at most three` });
+        if (deepest + 1 > LEDGER_READS_DEEP) out.push({ code: 'LEDGER_READ_CHAIN', path, message: `the read "${read.as}" is ${String(deepest + 1)} reads deep: a chain of reads is at most ${String(LEDGER_READS_DEEP)}` });
         readTables.set(read.as, table);
         depth.set(read.as, deepest + 1);
       });

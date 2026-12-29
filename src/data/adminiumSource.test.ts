@@ -402,8 +402,33 @@ describe('closed sales, read when Refund asks', () => {
   });
 });
 
+describe('a refund that could not be sent', () => {
+  it('gave nothing back: its lines are offered again, and the sale says what was not sent', async () => {
+    const rows: Record<string, unknown[]> = {
+      tickets: [{ id: 1, number: '77', table_id: null, subtotal: '10.00', tax: '0.00', total: '10.00', closed_at: at('09:00') }],
+      ticketItems: [
+        { id: 11, ticket_id: 1, name: 'Stew', qty: 2, unit_price: '4.00', voided_at: null },
+        { id: 12, ticket_id: 1, name: 'Latte', qty: 1, unit_price: '2.00', voided_at: null },
+      ],
+      payments: [],
+      ticketItemModifiers: [],
+      refunds: [
+        { id: 'lost', ticket_id: 1, amount: '8.00', refund_state: 'not-sent' },
+        { id: 'on-its-way', ticket_id: 1, amount: '2.00', refund_state: 'pending' },
+      ],
+      refundItems: [
+        { refund_id: 'lost', ticket_item_id: 11, qty: 2 },
+        { refund_id: 'on-its-way', ticket_item_id: 12, qty: 1 },
+      ],
+    };
+    const port = { list: async (ref: string) => ({ data: rows[ref] }) } as never;
+    const [sale] = await portHistory(port, { optionName: () => null, tableLabel: () => null }).find('77');
+    expect([sale!.refunded, sale!.notSent, sale!.lines.map((one) => one.refunded)]).toEqual([2, 8, [0, 1]]);
+  });
+});
+
 describe('tax by rate for a shift', () => {
-  it('adds up Adminium’s own figures, takes refunds off at the rates of their ticket, and names the tickets with several', async () => {
+  it('adds up Adminium’s own figures, takes refunds off at the rates of their ticket', async () => {
     const sold = [
       { id: 1, number: '6301', tax_rate_bp: 1900, tax_rate_2_bp: 700, net_1: '4.20', tax_1: '0.80', net_2: '13.35', tax_2: '0.93' },
       { id: 2, number: '6302', tax_rate_bp: 1900, tax_rate_2_bp: 700, net_1: '9.80', tax_1: '1.86', net_2: '0.00', tax_2: '0.00' },
@@ -426,7 +451,6 @@ describe('tax by rate for a shift', () => {
       { no: 2, bp: 500, net: -1, tax: -0.05 },
       { no: 2, bp: 700, net: 0, tax: 0 },
     ]);
-    expect(day.mixed).toEqual(['6301']);
     expect(asked[1]).toEqual({ ref: 'refunds', where: { column: 'refunded_at', op: 'gte', value: new Date(since).toISOString() } });
   });
 });

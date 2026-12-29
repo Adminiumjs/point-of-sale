@@ -244,6 +244,7 @@
   "refund.noneToday": "Aucun ticket payé aujourd’hui.",
   "refund.noneFound": "Aucun ticket payé ne porte ce numéro.",
   "refund.alreadyRefunded": "{amount} remboursé",
+  "refund.wasNotSent": "Un remboursement de {amount} n’a pas été envoyé. La raison est dans Adminium, sous Paiements.",
   "refund.choose": "Rembourser",
   "refund.fullyRefunded": "Remboursé",
   "refund.select": "Sélectionnez les articles à rembourser",
@@ -852,7 +853,5 @@
   "complete.net": "HT",
   "complete.gross": "TTC",
   "eod.taxTitle": "Taxe par taux, après remboursements",
-  "eod.taxFailed": "Les totaux par taux n’ont pas pu être lus. Vérifiez la connexion et rouvrez le rapport.",
-  "eod.mixed": "{count} ticket a plusieurs taux de taxe|{count} tickets ont plusieurs taux de taxe|{count} tickets ont plusieurs taux de taxe",
-  "eod.mixedWhy": "Si vos journées partent en comptabilité : un jour avec un tel ticket n’est pas encore envoyé. Adminium le garde et l’enverra de lui-même dès que possible. Ne le saisissez pas aussi à la main, il serait compté deux fois."
+  "eod.taxFailed": "Les totaux par taux n’ont pas pu être lus. Vérifiez la connexion et rouvrez le rapport."
 }

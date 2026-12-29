@@ -400,8 +400,10 @@ export interface PastSale {
   rates?: RateSum[];
   taxMode?: TaxMode;
   total: number;
-  /** What earlier refunds on it came to. */
+  /** What earlier refunds on it came to; one that could not be sent gave nothing back. */
   refunded: number;
+  /** What refunds that could not be sent would have given back. */
+  notSent?: number;
   /** The tip as it stands, one entered after payment included. */
   tip?: number;
   /** Who took the ticket. */

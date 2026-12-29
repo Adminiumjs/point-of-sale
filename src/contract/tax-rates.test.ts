@@ -7,7 +7,7 @@
  * state/tax.ts) are held against it, cent for cent: by hand on a few tickets,
  * and on two hundred made-up ones. Then what a cashier may not type, what a
  * change in Settings leaves alone, a "2 for 1" given back in two steps, and
- * what the books do with a ticket at two rates.
+ * what the books get of a ticket at two rates.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -15,7 +15,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { estimate, type EstimateLine } from '../state/calc';
 import { RATE_NOS, ratesOfRow, refundRates, taxOfRow, type RateNo, type TaxSettings } from '../state/tax';
-import { appBundle, ENGINES, missing, ok, until, writeSource, type Caller, type Engine } from './harness';
+import { openBooks } from './booksDesk';
+import { ENGINES, missing, until, type Caller, type Engine } from './harness';
 import { cents, standUp, type Row, type Stand } from './stand';
 import { openTill } from './till';
 
@@ -24,7 +25,6 @@ if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new 
 const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 84;
 const DAY = 86_400_000;
 const NOON = Math.floor(Date.now() / DAY) * DAY - 5 * DAY + 12 * 3_600_000;
-const isoDay = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 type Doors = ReturnType<Stand['as']>;
 type Three = [number, number, number];
@@ -191,9 +191,9 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         till.s().toggleRefundLine(1);
         const quote = await until(async () => till.s().refundQuote ?? undefined, 'the refund’s figures', 30_000);
         expect([cents(quote.amount), quote.rates?.map((one) => [one.bp, cents(one.net), cents(one.tax)])]).toEqual([500, [[1900, 420, 80]]]);
-        // A shift's sums by rate come from Adminium's own figures, and name the ticket with two.
+        // A shift's sums by rate come from Adminium's own figures.
         const day = await till.past.taxes(NOON - DAY);
-        expect(day.mixed).toContain(number);
+        expect(day.rates.map((one) => one.bp)).toEqual(expect.arrayContaining([1900, 700]));
       }, 120_000);
 
       it('a till open since before the owner changed a rate: totals, table and the letters on the paper are Adminium’s', async () => {
@@ -334,76 +334,52 @@ describe.skipIf(why !== null)(`tax by rate on a built Adminium${why === null ? '
         expect(three(await cashier.one('tickets', id), 'net')).toEqual([840, 420, 0]);
       }, 60_000);
 
-      it('the books take a day of tickets with one rate, each at its own; a day with a ticket at two waits as a whole, is named, and goes once and by itself when its figures agree', async () => {
-        // A day of its own, with three tickets; the day after it has two, at one rate each; the third day has one at two rates again.
+      it('the books take each rate of a ticket at its own, also with a gift card on it, when only the food comes back, and where prices contain the tax', async () => {
+        // A day of its own, with three tickets; the day after it the food of one of them comes back; the third day's prices contain the tax.
         const day = NOON + DAY;
         await s.server.setClock(day);
-        const onlyFood = await open(cashier, [['Stew', 1]]);
-        const onlyDrink = await open(cashier, [['Latte', 2]]);
         const mixed = await open(cashier, [['Stew', 1], ['Latte', 1]]);
-        for (const id of [onlyFood, onlyDrink, mixed]) await pay(id, day);
-        const hidden = async (id: unknown) => {
-          const row = await s.one('tickets', id);
-          return [cents(row['books_net']), cents(row['books_tax']), Number(row['books_rate'])];
-        };
-        expect([await hidden(onlyFood), await hidden(onlyDrink), (await hidden(mixed)).slice(0, 2)]).toEqual([[1335, 93, 7], [980, 186, 19], [0, 0]]);
+        const card = (await cashier.insert('gift_cards', { status: 'inactive' }))['id'];
+        await cashier.insert('ticket_items', { ticket_id: mixed, gift_card_id: card, name: 'Gift card', qty: 1, unit_price: 25 });
+        for (const id of [await open(cashier, [['Stew', 1]]), await open(cashier, [['Latte', 2]]), mixed]) await pay(id, day);
+        const row = await s.one('tickets', mixed);
+        expect(RATE_NOS.map((no) => Number(row[`books_rate_${String(no)}`]))).toEqual([19, 7, 0]);
 
         const after = day + DAY;
         await s.server.setClock(after);
-        for (const lines of [[['Stew', 1]], [['Latte', 2]]] as [string, number][][]) await pay(await open(cashier, lines), after);
+        await pay(await open(cashier, [['Latte', 2]]), after);
+        const back = await giveBack(mixed, [{ line: (await linesOf(mixed)).find((one) => one['name'] === 'Stew')!['id'], qty: 1 }]);
+        expect([three(back, 'net'), three(back, 'tax')]).toEqual([[0, 1335, 0], [0, 93, 0]]);
+
         const third = after + DAY;
         await s.server.setClock(third);
-        const mixedToo = await open(cashier, [['Stew', 1], ['Beer', 1]]);
-        await pay(mixedToo, third);
+        await owner.update('settings', settings, { tax_mode: 'included' });
+        await pay(await open(cashier, [['Stew', 1], ['Latte', 1]]), third);
 
         await s.server.setClock(NOON + 4 * DAY);
-        const admin = s.staff;
-        const app = appBundle();
-        const install = ok(await admin.get<{ apps: { key: string; installId: string }[] }>('/api/v1/apps')).apps.find((one) => one.key === app.key)!;
-        const { accountId } = ok(await admin.post<{ accountId: string }>('/api/v1/books/demo', { install: install.installId, company: 'acme', name: 'Acme GmbH' }));
-        const { id } = ok(await admin.post<{ id: string }>('/api/v1/books/company', { accountId, company: 'acme', name: 'Acme GmbH', startDay: isoDay(day) }));
-        const at = `/api/v1/books/company/${id}`;
-        const lists = ok(await admin.get<{ accounts: { id: string; use: string }[]; taxCodes: { id: string; rateBp: number | null }[] }>(`${at}/lists`));
-        for (let round = 0; round < 3; round += 1) {
-          const { lines } = ok(await admin.get<{ lines: { line: string; group: string; taxed: boolean; rateBp: number | null; account: string | null }[] }>(`${at}/lines`));
-          // A rate of an earlier day (10.5%) has no code in the demo books, and is not asked for on this one.
-          const unset = lines.filter((one) => one.account === null && (!one.taxed || lists.taxCodes.some((x) => x.rateBp === one.rateBp)));
-          if (unset.length === 0) break;
-          ok(await admin.put(`${at}/lines`, { lines: unset.map((one) => ({ line: one.line, account: (lists.accounts.find((x) => x.use === (one.group === 'money' ? 'money' : 'income')) ?? lists.accounts[0]!).id, taxCode: one.taxed ? lists.taxCodes.find((x) => x.rateBp === one.rateBp)!.id : null })) }));
-        }
-        const state = ok(await admin.get<{ company: Record<string, unknown> }>('/api/v1/books')).company;
-        for (const question of (state['questions'] ?? []) as { question: string; options?: string[]; about: string | null }[]) ok(await admin.put(`${at}/answers/${question.question}`, { answer: question.options?.includes('yes') === false ? question.options[0]! : 'yes', about: question.about }));
-        for (const rule of (state['rules'] ?? state['switches'] ?? []) as { rule: string }[]) ok(await admin.put(`${at}/switches/${rule.rule}`, { gear: 'self', sinceDay: isoDay(day) }));
-        type Entry = { id: string; day: string };
-        const listed = async (list: string) => ok(await admin.get<{ entries: Entry[] }>(`${at}/entries?list=${list}&limit=100`)).entries;
-        const on = (entries: Entry[], when: number) => entries.filter((one) => one.day === isoDay(when));
-        const numberOf = String((await s.one('tickets', mixed))['number']);
-        const named = await until(async () => {
-          const needs = JSON.stringify(ok(await admin.get(`${at}/entries?list=needs-you&limit=50`)));
-          const proofOf = async (at_: number) => ok(await admin.get<{ equal: boolean; apps: { orders: number }[] }>(`${at}/proof?from=${isoDay(at_)}&to=${isoDay(at_)}`));
-          const [first, second] = [await proofOf(day), await proofOf(after)];
-          return needs.includes(numberOf) && on(await listed('needs-you'), third).length === 1 && second.equal && second.apps.length > 0 ? { needs, first, second } : undefined;
-        }, 'the one day to be sent and the other to be held', 700_000).catch(async (error: unknown) => {
-          throw new Error(`${String(error)}\n${JSON.stringify(ok(await admin.get(`${at}/entries?list=needs-you&limit=50`))).slice(0, 2500)}\n${JSON.stringify(ok(await admin.get(`${at}/proof?from=${isoDay(day)}&to=${isoDay(after)}`))).slice(0, 5000)}`);
+        const books = await openBooks(s, 'Acme GmbH', day);
+        const sent = await until(async () => {
+          const now = await Promise.all([day, after, third].map((when) => books.on('sent', when)));
+          return now.every((one) => one.length === 1) ? now.map(([one]) => one!) : undefined;
+        }, 'the three days to be sent', 700_000).catch(async (error: unknown) => {
+          throw new Error(`${String(error)}\n${await books.said(day, third)}`);
         });
-        console.info(`[books, ${engine}] ${JSON.stringify(named).slice(0, 4000)}`);
-        expect([named.first.equal, named.second.equal, named.second.apps[0]!.orders]).toEqual([false, true, 2]);
-        expect([on(await listed('sent'), day).length, on(await listed('sent'), after).length]).toEqual([0, 1]);
-
-        // Somebody enters the third day by hand, and leaves it out here.
-        ok(await admin.post(`/api/v1/books/entries/${on(await listed('needs-you'), third)[0]!.id}/leave-out`, { reason: 'Entered by hand' }));
-        // Later the figures of the first day's ticket agree (as a version that can say two rates makes them): nobody touches the books.
-        await writeSource(engine as Engine, PORT, `pos_tax_invoices_${engine}`, `UPDATE pos_tickets SET books_net = net, books_tax = tax, books_rate = 19 WHERE id = ${String(mixed)}`);
-        await s.server.setClock(NOON + 4 * DAY + 3 * 3_600_000);
-        await until(async () => (on(await listed('sent'), day).length > 0 ? true : undefined), 'the held day to go by itself', 400_000).catch(async (error: unknown) => {
-          throw new Error(`${String(error)}\n${JSON.stringify(await listed('needs-you')).slice(0, 2500)}\n${JSON.stringify(await listed('waiting')).slice(0, 2500)}`);
-        });
-        // And once: a look a day later sends neither that day again nor the one left out, whose ticket stands as it stood.
-        await s.server.setClock(NOON + 5 * DAY + 3 * 3_600_000);
-        await new Promise((resolve) => setTimeout(resolve, 45_000));
-        const [sent, left, waiting, needs] = [await listed('sent'), await listed('left-out'), await listed('waiting'), await listed('needs-you')];
-        expect([on(sent, day).length, on(sent, after).length, on(sent, third).length, on(left, third).length, [...waiting, ...needs].filter((one) => [day, after, third].map(isoDay).includes(one.day)).length], JSON.stringify([sent, left, waiting, needs]).slice(0, 3000)).toEqual([1, 1, 0, 1, 0]);
+        const figures = await Promise.all(sent.map(async (one) => (await books.sides(one.id)).sales));
+        expect(figures).toEqual([
+          { 'sales.1900': [490 + 980, 93 + 186], 'sales.700': [1335 + 1335, 93 + 93] },
+          { 'sales.1900': [980, 186], 'sales.700': [-1335, -93] },
+          { 'sales.1900': [412, 78], 'sales.700': [1248, 87] },
+        ]);
+        expect((await books.proof(day, third)).equal).toBe(true);
       }, 1_500_000);
+
+      it('a rate typed as 7 is refused in the reader\u2019s language, and 0, 700 and an empty one are taken', async () => {
+        for (const column of ['tax_rate_bp', 'tax_rate_2_bp', 'tax_rate_3_bp']) {
+          for (const typed of [1, 7, 19, 99]) await expect(owner.update('settings', settings, { [column]: typed }), `${column} ${String(typed)}`).rejects.toThrow('Write the rate in hundredths of a percent: 7% is 700.');
+          for (const typed of [0, 100, 700]) expect(Number((await owner.update('settings', settings, { [column]: typed }))[column])).toBe(typed);
+        }
+        expect((await owner.update('settings', settings, { tax_rate_3_bp: null }))['tax_rate_3_bp']).toBeNull();
+      }, 120_000);
 
       it('two for the price of one across both rates, given back in two steps: no rate gives back more than it took', async () => {
         await s.server.stop();

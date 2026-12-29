@@ -244,6 +244,7 @@
   "refund.noneToday": "今天还没有已付账单。",
   "refund.noneFound": "没有该编号的已付账单。",
   "refund.alreadyRefunded": "已退 {amount}",
+  "refund.wasNotSent": "一笔 {amount} 的退款未能发送。原因见 Adminium 的“付款”页面。",
   "refund.choose": "退款",
   "refund.fullyRefunded": "已退款",
   "refund.select": "选择要退款的菜品",
@@ -852,7 +853,5 @@
   "complete.net": "净额",
   "complete.gross": "含税额",
   "eod.taxTitle": "按税率汇总的税额（已扣退款）",
-  "eod.taxFailed": "无法读取按税率的汇总。请检查网络连接，然后重新打开报表。",
-  "eod.mixed": "{count} 张账单含多种税率",
-  "eod.mixedWhy": "如果您的每日数据会发送到会计系统：含有这类账单的日子目前不会发送。Adminium 会先保留，等可以发送时自动发送。请不要再手工录入，否则会重复入账。"
+  "eod.taxFailed": "无法读取按税率的汇总。请检查网络连接，然后重新打开报表。"
 }

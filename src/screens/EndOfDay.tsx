@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { usePos, curStaffOf } from '../state/store';
-import { isManager } from '../state/may';
 import { money, pctOf } from '../state/calc';
 import { history, type DayTaxes } from '../data/history';
 import { source } from '../data/source';
@@ -77,7 +76,7 @@ export function EndOfDay() {
         {taxes === 'failed' && several && (
           <p role="alert" style={css('margin:16px 0 0;font-size:14px;font-weight:700;color:var(--danger);')}>{t('eod.taxFailed')}</p>
         )}
-        {taxes !== null && taxes !== 'failed' && (several || taxes.rates.length > 1) && taxes.rates.length > 0 && <TaxByRate taxes={taxes} manager={isManager(s.access)} />}
+        {taxes !== null && taxes !== 'failed' && (several || taxes.rates.length > 1) && taxes.rates.length > 0 && <TaxByRate taxes={taxes} />}
         <div className="no-print" style={css('display:flex;gap:10px;margin-top:16px;')}>
           <button className="pos-press" onClick={() => printOnly('report')} style={css(btn + 'border:none;background:var(--accent);color:var(--accent-fg);')}>
             <Icon name="printer" size={18} />
@@ -95,8 +94,8 @@ export function EndOfDay() {
   );
 }
 
-/** Net, tax and gross of each rate, and the tickets automatic bookkeeping can't take yet. */
-function TaxByRate({ taxes, manager }: { taxes: DayTaxes; manager: boolean }) {
+/** Net, tax and gross of each rate. */
+function TaxByRate({ taxes }: { taxes: DayTaxes }) {
   const t = useT();
   const head = 'padding:12px 0;font-size:13px;font-weight:700;color:var(--fg-muted);border-bottom:1px solid var(--border);';
   const cell = 'padding:12px 0;font-size:15px;font-weight:700;text-align:end;' + MONO;
@@ -123,12 +122,6 @@ function TaxByRate({ taxes, manager }: { taxes: DayTaxes; manager: boolean }) {
           ))}
         </tbody>
       </table>
-      {manager && taxes.mixed.length > 0 && (
-        <div role="note" data-tax-mixed="" style={css('margin-top:12px;padding:12px 14px;border-radius:13px;background:var(--warn-soft);color:var(--warn);font-size:13.5px;line-height:1.5;')}>
-          <strong style={css('display:block;')}>{t('eod.mixed', undefined, taxes.mixed.length)}</strong>
-          {t('eod.mixedWhy')} <span style={css(MONO)}>{taxes.mixed.join(', ')}</span>
-        </div>
-      )}
     </section>
   );
 }

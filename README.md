@@ -255,15 +255,28 @@ A shop has one tax rate, or up to three: food at one, drinks at another.
   for the shift, refunds taken off.
 - A gift card has no tax when it is sold.
 
-**Bookkeeping can't take a ticket with several rates yet, and holds back the whole day it is in.** A day goes to your
-books by itself when each of its tickets has one rate; the tickets may have different ones. One ticket with two or three
-rates keeps its day back: Adminium's bookkeeping page and, for a manager, End of day name the ticket. **Money given back
-later on such a ticket keeps the day of the refund back too.** Adminium keeps each such day and sends it by itself
-once a later version of Adminium and of this app can, so don't enter it by hand as well. If you can't wait, enter it
-by hand and leave that day out on the bookkeeping page. The day itself is then not sent. But if you let Adminium send
-corrections by itself, switch that off before you install the version that can send such days: it may otherwise send
-the difference for a day you left out.
-**If you sell at several rates every day, automatic bookkeeping has to wait for that version.**
+**Bookkeeping** gets each rate of a ticket as a line of its own, and money given back at the rate it was sold at (from
+0.3.14).
+
+A rate is written in hundredths of a percent: 7% is 700. From 0.3.14 Settings refuses 1 to 99, so a rate typed as "7"
+no longer counts as 0.07%. A rate of 0 stays possible.
+
+### Updating to 0.3.14
+
+0.3.14 needs Adminium **0.4.25** or later (0.3.13 needed 0.4.22). **Update Adminium first, then the app.** It updates an
+install on 0.3.13 in place and keeps every row, every total and every open ticket; a shift may stay open. **Reload each
+till after the update.**
+
+- **Bookkeeping takes tickets with several tax rates.** Days that were held back for such a ticket, or for a refund on
+  one, go to your books by themselves after the update. Days that went before stay as they are. **If you entered a day by
+  hand and left it out,** Adminium doesn't send it: the difference stands on the bookkeeping page and waits for your
+  answer. If your books are right already, leave it out too.
+- **A card refund that could not be sent** no longer shows as given back. The Refund page offers its items again, for
+  example in cash, and says how much was not sent; the reason is under Payments in Adminium. With Offers & gift cards on,
+  this was refused before.
+- **A refund made at the payment service itself,** for a ticket that is closed, is written to the ticket's payment.
+- **Tax rates** from 1 to 99 are refused in Settings, because 7% is written as 700. A rate you already have stays as it
+  is until you change it: if yours is that low, look at it.
 
 ### Updating to 0.3.13
 
@@ -294,19 +307,13 @@ POS managers and owners can no longer delete a refund, or an item of one, in Adm
 that names no payment, one with no items, and refunds that come to more than their ticket's total. For a gift card's
 line, see whether the card still holds the money. The update changes no old row.
 
-Four cases are left. A ticket paid by gift card alone can still be refunded without naming a payment, so that it
-can be refunded in cash when Offers & gift cards is switched off. And with Offers & gift cards on, items of a card refund
-that could not be sent can't be refunded in cash yet; that comes with a later version of Adminium. Without that
-add-on, the pieces of a card refund that could not be sent are counted for the whole ticket, not for each item; the money
-stays within what was paid.
+Three cases are left. A ticket paid by gift card alone can still be refunded without naming a payment, so that it
+can be refunded in cash when Offers & gift cards is switched off. The pieces of a card refund that could not be sent are
+counted for the whole ticket, not for each item; the money stays within what was paid.
 
-The fourth is a ticket paid in parts, with Offers & gift cards on. A refund larger than what the chosen payment still
+The third is a ticket paid in parts, with Offers & gift cards on. A refund larger than what the chosen payment still
 holds is cut down to that, and the item counts as given back. The Refund page shows the lower amount before you confirm:
 check it, and choose the payment that still holds enough. Without that add-on, such a refund is refused.
-
-**Refunds made at the payment service itself.** A refund made directly at the payment service for a closed ticket does
-not show at the till yet. This is not new in 0.3.13; a coming version of Adminium mends it. Until then, compare the
-till's refunds with your payment service.
 
 ### Updating to 0.3.12
 

@@ -30,15 +30,6 @@ const why = missing();
 if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
 const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 170;
 type Doors = ReturnType<Stand['as']>;
-/**
- * Adminium up to 0.4.24 does not write a refund made at the service to the
- * payment of a CLOSED ticket: the ticket's own lock on its payments holds
- * Adminium too. `CONTRACT_SERVICE_REFUNDS=1` asks for it to be written, for an
- * Adminium that does. Without it, that lock is the one refusal allowed: a rule
- * for refunds is never the reason.
- */
-const LANDS = process.env['CONTRACT_SERVICE_REFUNDS'] === '1';
-const CLOSED = /pos_payments rows can change only while their pos_tickets is open or sent\./;
 
 describe.skipIf(why !== null)(`what Adminium writes of money given back${why === null ? '' : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available]) => {
@@ -90,10 +81,6 @@ describe.skipIf(why !== null)(`what Adminium writes of money given back${why ===
         /** The service gives money back past the till, and Adminium writes it to the payment: how much is written there now. */
         const atService = async (sale: { attemptId: unknown; payment: unknown }, amount: number) => {
           const { kept, refused } = await givenBackAtService(s, sale.attemptId, (amount / 100).toFixed(2));
-          if (!LANDS && refused !== null) {
-            expect(refused).toMatch(CLOSED);
-            return 0;
-          }
           expect([refused, kept['state'], kept['problem_code'], kept['applied_at'] === null], JSON.stringify(keptRefunds(s, sale.attemptId))).toEqual([null, 'succeeded', null, false]);
           expect(await elsewhere(sale.payment), JSON.stringify(keptRefunds(s, sale.attemptId))).toBe(amount);
           return amount;
@@ -129,16 +116,19 @@ describe.skipIf(why !== null)(`what Adminium writes of money given back${why ===
           expect(await stamped(row['id'])).toBe('done');
           await stampAs(s, row['id'], 'pending');
           expect(await state(row['id'])).toBe('pending');
+          // On its way counts as given back.
+          const early = await sale.back(cashier, 'cash', ['Croissant']);
+          expect([400, 409, 422], JSON.stringify(early.body).slice(0, 600)).toContain(early.status);
           made(await sale.back(cashier, 'cash', ['Flat White']));
           await stampAs(s, row['id'], 'succeeded');
           expect([await state(row['id']), cents((await s.one('tickets', sale.id))['amount_back'])]).toEqual(['done', 1386]);
           await atService(sale, rest);
           await stampAs(s, row['id'], 'failed');
           expect([await state(row['id']), cents((await s.one('tickets', sale.id))['amount_back'])]).toEqual(['not-sent', rest]);
-          const again = await sale.back(cashier, 'cash', ['Croissant']);
-          // With Offers & gift cards, Adminium still counts the pieces of the refund that was not sent.
-          if (offers) expect(again.status).toBe(409);
-          else expect(cents(made(again)['amount'])).toBe(croissant);
+          // It gave nothing back, so the same item goes back in cash, for the same money, and not a second time.
+          expect(cents(made(await sale.back(cashier, 'cash', ['Croissant']))['amount'])).toBe(croissant);
+          const third = await sale.back(cashier, 'cash', ['Croissant']);
+          expect([400, 409, 422], JSON.stringify(third.body).slice(0, 600)).toContain(third.status);
         }, 300_000);
       });
     });

@@ -244,6 +244,7 @@
   "refund.noneToday": "No tickets paid today yet.",
   "refund.noneFound": "No paid ticket has that number.",
   "refund.alreadyRefunded": "{amount} refunded",
+  "refund.wasNotSent": "A refund of {amount} wasn’t sent. The reason is under Payments in Adminium.",
   "refund.choose": "Refund",
   "refund.fullyRefunded": "Refunded",
   "refund.select": "Select items to refund",
@@ -852,7 +853,5 @@
   "complete.net": "Net",
   "complete.gross": "Gross",
   "eod.taxTitle": "Tax by rate, after refunds",
-  "eod.taxFailed": "The sums by rate couldn’t be read. Check the connection and open the report again.",
-  "eod.mixed": "{count} ticket has several tax rates|{count} tickets have several tax rates",
-  "eod.mixedWhy": "If your days go to your accounting: a day with such a ticket isn’t sent yet. Adminium keeps it and sends it by itself once it can. Don’t enter it by hand as well, or it is booked twice."
+  "eod.taxFailed": "The sums by rate couldn’t be read. Check the connection and open the report again."
 }

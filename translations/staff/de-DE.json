@@ -244,6 +244,7 @@
   "refund.noneToday": "Heute wurde noch kein Bon bezahlt.",
   "refund.noneFound": "Kein bezahlter Bon hat diese Nummer.",
   "refund.alreadyRefunded": "{amount} erstattet",
+  "refund.wasNotSent": "Eine Rückzahlung über {amount} wurde nicht gesendet. Den Grund nennt Adminium unter „Zahlungen“.",
   "refund.choose": "Erstatten",
   "refund.fullyRefunded": "Erstattet",
   "refund.select": "Positionen für die Rückerstattung wählen",
@@ -852,7 +853,5 @@
   "complete.net": "Netto",
   "complete.gross": "Brutto",
   "eod.taxTitle": "Steuer nach Satz, nach Erstattungen",
-  "eod.taxFailed": "Die Summen nach Satz ließen sich nicht lesen. Verbindung prüfen und den Bericht noch einmal öffnen.",
-  "eod.mixed": "{count} Bon hat mehrere Steuersätze|{count} Bons haben mehrere Steuersätze",
-  "eod.mixedWhy": "Falls Ihre Tage an die Buchhaltung gehen: Ein Tag mit so einem Bon wird noch nicht gesendet. Adminium behält ihn und sendet ihn von selbst, sobald es geht. Bitte nicht zusätzlich von Hand buchen, sonst steht er doppelt da."
+  "eod.taxFailed": "Die Summen nach Satz ließen sich nicht lesen. Verbindung prüfen und den Bericht noch einmal öffnen."
 }

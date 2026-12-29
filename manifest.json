@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "key": "pos",
   "name": "Point of Sale",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -17,7 +17,7 @@
     "hospitality"
   ],
   "compatibility": {
-    "minAdminiumVersion": "0.4.22",
+    "minAdminiumVersion": "0.4.25",
     "engines": [
       "sqlite",
       "postgres",
@@ -5596,6 +5596,96 @@
                   }
                 ]
               }
+            }
+          },
+          {
+            "ref": "books_rate_1",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "div": [
+                  {
+                    "coalesce": [
+                      "tax_rate_bp",
+                      0
+                    ]
+                  },
+                  100
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            }
+          },
+          {
+            "ref": "books_rate_2",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "div": [
+                  {
+                    "coalesce": [
+                      "tax_rate_2_bp",
+                      0
+                    ]
+                  },
+                  100
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
+            }
+          },
+          {
+            "ref": "books_rate_3",
+            "type": "decimal",
+            "scale": 2,
+            "nullable": true,
+            "hidden": true,
+            "rules": {
+              "formula": {
+                "div": [
+                  {
+                    "coalesce": [
+                      "tax_rate_3_bp",
+                      0
+                    ]
+                  },
+                  100
+                ]
+              }
+            },
+            "label": {
+              "en-US": "Worked out for the tax rates",
+              "de-DE": "Berechnet für die Steuersätze",
+              "fr-FR": "Calculé pour les taux de taxe",
+              "da-DK": "Beregnet til momssatserne",
+              "cs-CZ": "Vypočteno pro sazby daně",
+              "ar-EG": "محسوب لنِسب الضريبة",
+              "zh-CN": "为各税率计算",
+              "zh-TW": "為各稅率計算"
             }
           },
           {
@@ -17771,6 +17861,24 @@
               "ar-EG": "نسبة الضريبة (نقاط أساس)",
               "zh-CN": "税率（基点）",
               "zh-TW": "稅率（基點）"
+            },
+            "rules": {
+              "validation": {
+                "not": {
+                  "from": 1,
+                  "to": 99,
+                  "say": {
+                    "en-US": "Write the rate in hundredths of a percent: 7% is 700.",
+                    "de-DE": "Den Satz in Hundertsteln eines Prozents angeben: 7 % sind 700.",
+                    "fr-FR": "Indiquez le taux en centièmes de pour cent : 5,5 % s’écrit 550.",
+                    "da-DK": "Skriv satsen i hundrededele procent: 25 % er 2500.",
+                    "cs-CZ": "Zapište sazbu v setinách procenta: 12 % je 1200.",
+                    "ar-EG": "اكتب النسبة بأجزاء المئة من الواحد بالمئة: 5٪ تُكتب 500.",
+                    "zh-CN": "请以百分之一个百分点填写税率：6% 写作 600。",
+                    "zh-TW": "請以百分之一個百分點填寫稅率：5% 寫作 500。"
+                  }
+                }
+              }
             }
           },
           {
@@ -17790,7 +17898,21 @@
             "rules": {
               "validation": {
                 "min": 0,
-                "max": 10000
+                "max": 10000,
+                "not": {
+                  "from": 1,
+                  "to": 99,
+                  "say": {
+                    "en-US": "Write the rate in hundredths of a percent: 7% is 700.",
+                    "de-DE": "Den Satz in Hundertsteln eines Prozents angeben: 7 % sind 700.",
+                    "fr-FR": "Indiquez le taux en centièmes de pour cent : 5,5 % s’écrit 550.",
+                    "da-DK": "Skriv satsen i hundrededele procent: 25 % er 2500.",
+                    "cs-CZ": "Zapište sazbu v setinách procenta: 12 % je 1200.",
+                    "ar-EG": "اكتب النسبة بأجزاء المئة من الواحد بالمئة: 5٪ تُكتب 500.",
+                    "zh-CN": "请以百分之一个百分点填写税率：6% 写作 600。",
+                    "zh-TW": "請以百分之一個百分點填寫稅率：5% 寫作 500。"
+                  }
+                }
               }
             }
           },
@@ -17811,7 +17933,21 @@
             "rules": {
               "validation": {
                 "min": 0,
-                "max": 10000
+                "max": 10000,
+                "not": {
+                  "from": 1,
+                  "to": 99,
+                  "say": {
+                    "en-US": "Write the rate in hundredths of a percent: 7% is 700.",
+                    "de-DE": "Den Satz in Hundertsteln eines Prozents angeben: 7 % sind 700.",
+                    "fr-FR": "Indiquez le taux en centièmes de pour cent : 5,5 % s’écrit 550.",
+                    "da-DK": "Skriv satsen i hundrededele procent: 25 % er 2500.",
+                    "cs-CZ": "Zapište sazbu v setinách procenta: 12 % je 1200.",
+                    "ar-EG": "اكتب النسبة بأجزاء المئة من الواحد بالمئة: 5٪ تُكتب 500.",
+                    "zh-CN": "请以百分之一个百分点填写税率：6% 写作 600。",
+                    "zh-TW": "請以百分之一個百分點填寫稅率：5% 寫作 500。"
+                  }
+                }
               }
             }
           },
@@ -19721,14 +19857,14 @@
                   "column": "tax_rate_2_bp",
                   "control": "number",
                   "help": {
-                    "en-US": "7% is 700. Empty: not used. Choose it on a category or an item. Days with a ticket that has several rates aren’t sent to your accounting yet: Adminium keeps them and sends them once it can.",
-                    "de-DE": "7 % sind 700. Leer: unbenutzt. Bei Kategorie oder Artikel auswählen. Tage mit einem Bon mit mehreren Sätzen gehen noch nicht an Ihre Buchhaltung: Adminium behält sie und sendet sie, sobald es geht.",
-                    "fr-FR": "5,5 % s’écrit 550. Vide : pas utilisé. À choisir sur une catégorie ou un article. Les jours avec un ticket à plusieurs taux ne partent pas encore en comptabilité : Adminium les garde et les enverra.",
-                    "da-DK": "25 % er 2500. Tom: bruges ikke. Vælg den på en kategori eller vare. Dage med en bon med flere satser sendes endnu ikke til bogholderiet: Adminium gemmer dem og sender dem, når det kan.",
-                    "cs-CZ": "12 % je 1200. Prázdné: nepoužívá se. Vyberte ji u kategorie nebo položky. Dny s účtem s více sazbami se zatím do účetnictví neposílají: Adminium je podrží a pošle, jakmile to půjde.",
-                    "ar-EG": "5٪ تُكتب 500. فارغ: غير مستخدمة. اخترها لفئة أو لصنف. الأيام التي فيها فاتورة بنسب متعددة لا تُرسل إلى محاسبتك بعد: يحتفظ بها Adminium ويرسلها حين يصبح ذلك ممكنًا.",
-                    "zh-CN": "6% 写作 600。留空：不使用。填写后，可在分类或菜品上选用。只要当天有含多种税率的账单，这一天目前就不会发送到您的会计系统：Adminium 会先保留，等可以发送时自动发送。",
-                    "zh-TW": "5% 寫作 500。留空：不使用。填寫後，可在分類或菜品上選用。只要當天有含多種稅率的帳單，這一天目前就不會傳送到您的會計系統：Adminium 會先保留，等可以傳送時自動傳送。"
+                    "en-US": "7% is 700. Empty: not used. Choose it on a category or an item.",
+                    "de-DE": "7 % sind 700. Leer: unbenutzt. Bei Kategorie oder Artikel auswählen.",
+                    "fr-FR": "5,5 % s’écrit 550. Vide : pas utilisé. À choisir sur une catégorie ou un article.",
+                    "da-DK": "25 % er 2500. Tom: bruges ikke. Vælg den på en kategori eller vare.",
+                    "cs-CZ": "12 % je 1200. Prázdné: nepoužívá se. Vyberte ji u kategorie nebo položky.",
+                    "ar-EG": "5٪ تُكتب 500. فارغ: غير مستخدمة. اخترها لفئة أو لصنف.",
+                    "zh-CN": "6% 写作 600。留空：不使用。填写后，可在分类或菜品上选用。",
+                    "zh-TW": "5% 寫作 500。留空：不使用。填寫後，可在分類或菜品上選用。"
                   }
                 },
                 {
@@ -23924,9 +24060,33 @@
         "parts": [
           {
             "as": "sales",
-            "net": "books_net",
-            "tax": "books_tax",
-            "rate": "books_rate"
+            "net": "net_1",
+            "tax": "tax_1",
+            "rate": "books_rate_1",
+            "back": {
+              "net": "net_1",
+              "tax": "tax_1"
+            }
+          },
+          {
+            "as": "sales",
+            "net": "net_2",
+            "tax": "tax_2",
+            "rate": "books_rate_2",
+            "back": {
+              "net": "net_2",
+              "tax": "tax_2"
+            }
+          },
+          {
+            "as": "sales",
+            "net": "net_3",
+            "tax": "tax_3",
+            "rate": "books_rate_3",
+            "back": {
+              "net": "net_3",
+              "tax": "tax_3"
+            }
           },
           {
             "as": "cards",
@@ -23959,7 +24119,6 @@
         "refunds": {
           "at": "refunded_at",
           "way": "method",
-          "tax": "tax",
           "only": [
             "sales"
           ]

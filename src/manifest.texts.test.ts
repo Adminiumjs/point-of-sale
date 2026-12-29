@@ -51,7 +51,7 @@ const filled = (body: string) => body.replace(/\{\{([^}]+)\}\}/g, (_whole, name:
 
 describe("the shop's texts", () => {
   it('need Adminium 0.3.78 at least (texts from 0.3.76; the till’s own roles on /texts and a widened outbox kind from 0.3.77; Offers’ entries on the till’s key from 0.3.78): the floor is 0.4.22, which can put the takings into the books', () => {
-    expect(m.compatibility.minAdminiumVersion).toBe('0.4.22');
+    expect(m.compatibility.minAdminiumVersion).toBe('0.4.25');
     expect(validateManifest(m as never)).toMatchObject({ ok: true });
   });
 
