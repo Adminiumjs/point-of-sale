@@ -897,6 +897,7 @@ describe('the ticket is read again before anything is offered', () => {
     await until(() => s().view === 'complete', 'the sale to close');
     await settled();
     expect(closes).toBe(1);
+    expect(s().toast?.kind).not.toBe('error');
   });
 
   it('a busy reader says nothing of a card that was charged already', async () => {

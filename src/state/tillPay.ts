@@ -661,8 +661,9 @@ export async function closePaid(ctx: TillPayCtx): Promise<void> {
     return;
   }
   const now = await readBack(ctx, saved, false);
-  if (now === null) ctx.get().showToast(t('toast.notSaved'), 'error');
-  else if (now !== 'closed') ctx.get().showToast(t('toast.stillOwing', { amount: money(now) }), 'error');
+  // Closed meanwhile, or closing: that is said by itself.
+  if (now === null && ctx.get().view === 'payment' && savedTicket(ctx.get()) !== null) ctx.get().showToast(t('toast.notSaved'), 'error');
+  else if (now !== null && now !== 'closed') ctx.get().showToast(t('toast.stillOwing', { amount: money(now) }), 'error');
 }
 
 /** Whether the cashier has to be asked before the money is taken this way; the question is then open. */

@@ -1593,8 +1593,6 @@ export const usePos = create<PosState>()((set, get) => {
     savePayment,
     took,
     settle: (splits, tip, already) => {
-      // It is being closed already.
-      if (closing > 0) return;
       settleTip = tip;
       set({ charge: null, link: null, slip: EMPTY_SLIP, unsure: null, unsureWay: null, tipBefore: null });
       void finalize(splits, 0, already);
@@ -3398,7 +3396,8 @@ export const usePos = create<PosState>()((set, get) => {
        * payment of nothing is written for it.
        */
       if (cur.connected && cur.ticket.server !== undefined && cur.ticket.server.due <= 0.005 && remaining(cur) <= 0.005 && !cur.paying && !chargeRunning(cur.charge)) {
-        void closePaid(payCtx);
+        // Pressed again while it closes: nothing more to do, and nothing to say.
+        if (closing === 0) void closePaid(payCtx);
         return;
       }
       // The same for the demo's ticket that is on the house: there is nobody to ask.
