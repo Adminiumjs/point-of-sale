@@ -15,6 +15,7 @@ import { VoidModal } from '../components/VoidModal';
 import { MoveModal } from '../components/MoveModal';
 import { DiscountModal } from '../components/DiscountModal';
 import { CardSaleModal } from '../components/CardSaleModal';
+import { ReaderHolds } from '../components/ReaderHolds';
 import { ReloadTill } from '../components/ReloadTill';
 import { SignedOut } from '../components/SignedOut';
 import { Login } from '../screens/Login';
@@ -152,6 +153,7 @@ export function App() {
     <div className="pos-app">
       <div className="pos-terminal">
         {showTopbar && <TopBar />}
+        {view !== 'login' && view !== 'display' && view !== 'guestlook' && <ReaderHolds />}
         <Catch key={view}>
           <Screen />
         </Catch>

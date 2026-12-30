@@ -26,7 +26,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setDesk, type Desk, type DeskReply } from '../data/desk';
 import { setPayDesk, type PayDesk } from '../data/payDesk';
-import { forgetCharge, keepCharge, keptCharge, type ChargeView, type PayLink, type TillReader } from '../data/payments';
+import { forgetCharge, keepCharge, keptCharge, toTakeOff, type ChargeView, type PayLink, type TillReader } from '../data/payments';
 import { SinkError, memorySink, type DataSink, type MemorySink, type SinkRow } from '../data/sink';
 import { remaining, tipAmt } from './calc';
 import { usePos } from './store';
@@ -143,6 +143,9 @@ beforeEach(() => {
   TIMING.linkPoll = 5;
   TIMING.latePoll = 5;
   TIMING.cancelWait = 30_000;
+  TIMING.cancelAnswer = 40;
+  TIMING.offPoll = 5;
+  TIMING.offLate = 5;
   const kept = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) });
   TIMING.shown = 5;
@@ -858,6 +861,213 @@ describe('a charge that is still open', () => {
     expect(s().charge).toMatchObject({ attemptId: 'pat_1' });
     s().setMethod('cash');
     expect([s().payMethod, s().unsureWay]).toEqual(['card', 'cash']);
+  });
+});
+
+describe('an amount given up while it is on the reader', () => {
+  const net = () => new SinkError('no answer', 'offline', 0, 'NO_ANSWER');
+  const reload = async () => {
+    const { ticket, splits } = s();
+    usePos.setState(INITIAL, true);
+    usePos.setState({ ticket, splits, held: [], kds: [], discount: null, view: 'register', cardPrints: [], connected: true, payments: { on: true, online: false, test: false, refund: true }, readers: [READER], readerId: READER.id });
+    s().openPay();
+  };
+  /** A reader that holds the amount until a cancel really arrives, as Adminium's does; and a line that can be down. */
+  const holding = (over: Partial<PayDesk> = {}) => {
+    const reader = { on: false, up: true, cancels: 0, paid: null as Partial<ChargeView> | null };
+    const answer = () => (reader.paid !== null ? view('paid', reader.paid) : view(reader.on ? 'on_reader' : 'cancelled'));
+    const pay = standInPay({
+      charge: async () => {
+        if (Number(ledger.due) <= 0) throw new SinkError('At most 0.00 USD can be taken.', 'refused', 422, 'VALIDATION_FAILED', null, { reason: 'amount' });
+        reader.on = true;
+        return view('on_reader');
+      },
+      charged: async () => (reader.up ? answer() : Promise.reject(net())),
+      cancel: async () => {
+        if (!reader.up) throw net();
+        reader.cancels += 1;
+        if (reader.paid === null) reader.on = false;
+        return answer();
+      },
+      ...over,
+    });
+    connect(pay);
+    return { reader, pay };
+  };
+  const onReader = async () => {
+    await toPayment();
+    s().onCharge();
+    await until(() => s().charge?.phase === 'on_reader', 'the charge');
+  };
+  /** Cash, asked about and confirmed, and the ticket closed on it. */
+  const payCash = async () => {
+    s().setMethod('cash');
+    if (s().unsureWay !== null) s().payAnyway(true);
+    await until(() => s().payMethod === 'cash', 'cash');
+    ledger.due = '0.00';
+    s().cashPreset(30);
+    s().onCharge();
+    await until(() => s().view === 'complete', 'the sale to close');
+  };
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  it('comes off once the line is back, after the ticket was paid in cash and closed; until then the till says so', async () => {
+    const { reader } = holding();
+    await onReader();
+    await reload();
+    reader.up = false;
+    await payCash();
+    expect(keptCharge(1)).toBeNull();
+    expect(s().takeOff).toMatchObject([{ ticket: '1', attemptId: 'pat_1', reader: 'Front counter', state: 'on' }]);
+    await pause(30);
+    expect([reader.on, s().takeOff.length]).toEqual([true, 1]);
+    reader.up = true;
+    await until(() => !reader.on, 'the amount to come off');
+    await until(() => s().takeOff.length === 0, 'the till to stop saying it');
+    expect([reader.cancels, toTakeOff()]).toEqual([1, []]);
+  });
+
+  it('is still asked for after a reload', async () => {
+    const { reader } = holding();
+    await onReader();
+    await reload();
+    reader.up = false;
+    await payCash();
+    usePos.setState(INITIAL, true);
+    expect(s().takeOff).toEqual([]);
+    usePos.setState({ connected: true });
+    expect(s().takeOff).toMatchObject([{ attemptId: 'pat_1', state: 'on' }]);
+    reader.up = true;
+    await until(() => !reader.on && s().takeOff.length === 0, 'the amount to come off');
+  });
+
+  it('is asked for at once when the till is back online', async () => {
+    const { reader } = holding();
+    TIMING.offPoll = 60_000;
+    await onReader();
+    await reload();
+    reader.up = false;
+    await payCash();
+    await pause(30);
+    usePos.setState({ online: false });
+    reader.up = true;
+    usePos.setState({ online: true });
+    await until(() => !reader.on, 'the amount to come off');
+  });
+
+  it('a Cancel that got no answer goes out again, by itself and with "Take it anyway"', async () => {
+    TIMING.cancelWait = 20;
+    TIMING.offPoll = 60_000;
+    const { reader } = holding();
+    await onReader();
+    reader.up = false;
+    s().cancelCharge();
+    await until(() => s().unsure !== null, 'the till to say it');
+    expect(s().unsure).toMatchObject({ open: true });
+    await pause(20);
+    reader.up = true;
+    await payCash();
+    // Off before the cash was taken: nothing is left to warn of.
+    expect([reader.on, reader.cancels, s().lastSale!.paidAlready]).toEqual([false, 1, undefined]);
+  });
+
+  it('whose sending was never answered is asked for by its ticket', async () => {
+    let first = true;
+    const reader = { on: false, cancels: 0 };
+    holding({
+      charge: async () => {
+        reader.on = true;
+        if (!first) return view('on_reader');
+        first = false;
+        throw new SinkError('bad gateway', 'offline', 502, 'BAD_GATEWAY');
+      },
+      cancel: async () => {
+        reader.cancels += 1;
+        reader.on = false;
+        return view('cancelled');
+      },
+    });
+    await toPayment();
+    s().onCharge();
+    await until(() => s().unsure !== null, 'the till to say it');
+    await payCash();
+    expect([reader.on, reader.cancels, toTakeOff()]).toEqual([false, 1, []]);
+  });
+
+  it('that can no longer be asked for: to be looked at on the reader, until somebody says it is off', async () => {
+    let up = false;
+    holding({ charge: async () => Promise.reject(up ? new SinkError('At most 0.00 USD can be taken.', 'refused', 422, 'VALIDATION_FAILED', null, { reason: 'amount' }) : net()) });
+    await toPayment();
+    s().onCharge();
+    await until(() => s().unsure !== null, 'the till to say it');
+    await payCash();
+    up = true;
+    await until(() => s().takeOff[0]?.state === 'lost', 'the till to say where to look');
+    s().takenOff(s().takeOff[0]!.key);
+    expect([s().takeOff, toTakeOff()]).toEqual([[], []]);
+  });
+
+  it('charged after all beside the cash: said as money to give back, also after a reload, until that is done', async () => {
+    const { reader } = holding();
+    await onReader();
+    await reload();
+    reader.up = false;
+    await payCash();
+    reader.paid = { tip: 2, last4: '4242', unwritten: true };
+    reader.up = true;
+    await until(() => s().takeOff[0]?.state === 'charged', 'the late payment');
+    expect(s().takeOff[0]).toMatchObject({ amount: 26.14, ticket: '1' });
+    usePos.setState(INITIAL, true);
+    usePos.setState({ connected: true });
+    expect(s().takeOff[0]).toMatchObject({ state: 'charged' });
+    s().takenOff(s().takeOff[0]!.key);
+    expect(toTakeOff()).toEqual([]);
+  });
+
+  it('charged and written down on its ticket is that ticket’s payment, and nothing to give back', async () => {
+    const { reader } = holding();
+    await onReader();
+    await reload();
+    ledger.payments.push({ id: 'p-race', ticket_id: 1, method: 'online', amount: '24.14', tip: '0.00', payment_ref: 'pat_1', payment_last4: '4242' });
+    ledger.due = '0.00';
+    reader.paid = { tip: 0, last4: '4242' };
+    s().setMethod('cash');
+    s().payAnyway(true);
+    await until(() => s().view === 'complete', 'the sale to close');
+    await until(() => toTakeOff().length === 0, 'the list to be empty');
+    expect([sink.calls.some((c) => c.ref === 'payments'), s().takeOff]).toEqual([false, []]);
+  });
+
+  it('comes off too when its ticket closes on a payment written down by hand', async () => {
+    TIMING.cancelWait = 20;
+    const { reader } = holding();
+    await onReader();
+    reader.up = false;
+    s().cancelCharge();
+    await until(() => s().unsure !== null, 'the till to say it');
+    ledger.payments.push({ id: 'p-hand', ticket_id: 1, method: 'cash', amount: '24.14', tip: '0.00', payment_ref: null });
+    ledger.due = '0.00';
+    await s().refreshTicket();
+    s().onCharge();
+    await until(() => s().view === 'complete', 'the sale to close');
+    expect(toTakeOff()).toHaveLength(1);
+    reader.up = true;
+    await until(() => !reader.on && s().takeOff.length === 0, 'the amount to come off');
+  });
+
+  it('is not taken off when the cashier waits for the reader again', async () => {
+    TIMING.cancelWait = 20;
+    TIMING.offPoll = 60_000;
+    const { reader } = holding();
+    await onReader();
+    reader.up = false;
+    s().cancelCharge();
+    await until(() => s().unsure !== null, 'the till to say it');
+    await pause(20);
+    reader.up = true;
+    s().chargeChecked();
+    await until(() => s().charge?.phase === 'on_reader', 'the charge again');
+    expect([toTakeOff(), s().takeOff, reader.on]).toEqual([[], [], true]);
   });
 });
 

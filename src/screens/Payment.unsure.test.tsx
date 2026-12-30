@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { I18nProvider } from '../i18n';
 import { usePos, type PosState } from '../state/store';
 import type { Unsure } from '../state/tillPay';
+import { ReaderHolds } from '../components/ReaderHolds';
 import { Payment } from './Payment';
 import { refundsOf } from './useDayTaxes';
 
@@ -101,6 +102,20 @@ describe('a card that was charged without its payment being written down', () =>
     // On the reader once more is not "another way".
     expect(payment({ unsure: { ...UNSURE, taken: true }, unsureWay: 'reader' })).toContain('Charge the $13.86 again?');
     expect(payment({ unsure: { ...UNSURE, taken: true, anyway: true }, payMethod: 'cash' })).toContain('The guest may be paying twice.');
+  });
+});
+
+describe('an amount that is still on the reader', () => {
+  const holds = (one: object) => {
+    Object.assign(first, { takeOff: [{ key: 'k', ticket: '1', number: 1041, attemptId: 'pat_1', readerId: READER.id, reader: 'Front counter', state: 'on', at: 0, ...one }] });
+    return renderToStaticMarkup(<I18nProvider><ReaderHolds /></I18nProvider>).replaceAll(/<!-- -->/g, '');
+  };
+  it('is said on every screen until it is off, and then what is left to do', () => {
+    expect(holds({})).toContain('Front counter still has the amount of ticket #1041 on it. Don’t hold a card to it.');
+    expect(holds({})).not.toContain('<button');
+    expect(holds({ attemptId: null, state: 'lost' })).toMatch(/may still have the amount of ticket #1041 on it\. Cancel it on the reader itself.*It’s off/);
+    expect(holds({ state: 'charged', amount: 15.16 })).toMatch(/The card was charged \$15\.16 on Front counter after all.*Give it back in Adminium, under Payments\..*It’s given back/);
+    expect([holds({ state: 'unanswered' }), holds({ state: 'paid' })]).toEqual(['', '']);
   });
 });
 

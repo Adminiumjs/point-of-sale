@@ -17,7 +17,7 @@ import { seedTicket } from '../data/demo';
 import { asSinkError, dbKey, type RowId, type SinkError, type SinkRow } from '../data/sink';
 import { desk, type Desk } from '../data/desk';
 import type { StaffAccess, StaffPayments } from '../staffConnection';
-import { chooseReader, chosenReader, forgetCharge, keptCharge, moveCharge, NO_PAYMENTS, sendsBack, type RefundReason, type TillReader } from '../data/payments';
+import { chooseReader, chosenReader, forgetCharge, keptCharge, moveCharge, NO_PAYMENTS, sendsBack, type RefundReason, type TillReader, type ToTakeOff } from '../data/payments';
 import { payDesk } from '../data/payDesk';
 import {
   asksFirst,
@@ -34,7 +34,10 @@ import {
   recordSlip as recordTerminalSlip,
   setTipAside,
   toTerminal,
+  closedWithCharge,
+  keepTakingOff,
   leaveCharge,
+  takenOff,
   turnAway,
   closePaid,
   watchCharge,
@@ -211,6 +214,8 @@ export interface PosState {
   unsure: Unsure | null;
   /** The way the cashier wants to take the money instead, while they are asked whether they mean it. */
   unsureWay: AnotherWay | null;
+  /** Amounts that were given up and may still be on a reader, whatever became of their tickets. */
+  takeOff: ToTakeOff[];
   /** What is typed from a standalone terminal's slip. */
   slip: Slip;
   /** The ticket's pay link, while the QR tab shows it. */
@@ -579,6 +584,10 @@ export interface PosState {
   watchCharge: () => void;
   /** Leave Payment while a charge's answer is overdue. */
   leaveCharge: () => void;
+  /** An amount is off the reader, or its money was given back: the cashier's word. */
+  takenOff: (key: string) => void;
+  /** Ask again for what is still to come off a reader. */
+  keepTakingOff: () => void;
   /** The money is taken another way although the card may have been charged: the cashier's word, or their No. */
   payAnyway: (yes: boolean) => void;
   setSlip: (field: 'code' | 'last4', value: string) => void;
@@ -1838,7 +1847,10 @@ export const usePos = create<PosState>()((set, get) => {
       }
       if (closed === null) return;
       const closedId = outbox().resolve(rid);
-      if (closedId !== undefined) forgetCharge(closedId);
+      if (closedId !== undefined) {
+        closedWithCharge(payCtx, closedId, before.ticket.number);
+        forgetCharge(closedId);
+      }
       // The sale's figures are the ones Adminium closed it with.
       applyFigures(rid, closed, lastApplied.get(rid) ?? []);
     }
@@ -2206,6 +2218,7 @@ export const usePos = create<PosState>()((set, get) => {
     charge: null,
     unsure: null,
     unsureWay: null,
+    takeOff: [],
     slip: EMPTY_SLIP,
     link: null,
     tipBefore: null,
@@ -3307,10 +3320,10 @@ export const usePos = create<PosState>()((set, get) => {
         else if (way === 'terminal' || way === 'card') get().setCardWay('terminal');
         else get().setMethod(way);
       };
-      if (unsure !== null) {
+      if (unsure !== null && (way === 'reader' || unsure.open !== true)) {
         if (way !== 'reader') set({ unsure: { ...unsure, anyway: true, notYet: false } });
         go();
-      } else if (chargeRunning(charge)) void turnAway(payCtx).then((gone) => (gone ? go() : undefined));
+      } else if (unsure !== null || chargeRunning(charge)) void turnAway(payCtx).then((gone) => (gone ? go() : undefined));
       else go();
     },
     cancelCharge: () => void cancelOnReader(payCtx),
@@ -3318,6 +3331,8 @@ export const usePos = create<PosState>()((set, get) => {
       if (!asksFirst(payCtx, 'terminal')) toTerminal(payCtx);
     },
     leaveCharge: () => leaveCharge(payCtx),
+    takenOff: (key) => takenOff(payCtx, key),
+    keepTakingOff: () => void keepTakingOff(payCtx),
     dropCharge: () => {
       if (chargeRunning(get().charge)) return;
       set({ charge: null });
@@ -4959,6 +4974,11 @@ usePos.subscribe((st, was) => {
   const same = pointsState(was) === 3 && st.connected === was.connected && st.ticket.customerId === was.ticket.customerId && st.ticket.rid === was.ticket.rid && !back;
   if (same || !st.connected || (st.ticket.customerId === undefined && st.ticket.pointsMember === undefined)) return;
   void st.followGuest();
+});
+
+// What was still to come off a reader when the page was closed, or the line went down, is asked for again.
+usePos.subscribe((st, was) => {
+  if (st.connected && (!was.connected || (isOffline(was) && !isOffline(st)))) st.keepTakingOff();
 });
 
 // Payment opened, or another ticket is on it: a charge of that ticket whose end the till has not seen is asked about.

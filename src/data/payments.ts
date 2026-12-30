@@ -172,6 +172,8 @@ function writeCharges(all: Record<string, KeptCharge>): void {
   }
 }
 export const keptCharge = (ticket: string | number): KeptCharge | null => keptCharges()[String(ticket)] ?? null;
+/** Whether a ticket at this till still knows of this charge. */
+export const chargeKept = (attemptId: string): boolean => Object.values(keptCharges()).some((one) => one.attemptId === attemptId);
 export function keepCharge(ticket: string | number, charge: Omit<KeptCharge, 'at'>): void {
   writeCharges({ ...keptCharges(), [String(ticket)]: { ...charge, at: Date.now() } });
 }
@@ -193,6 +195,58 @@ export function moveCharge(from: string | number, into: string | number): boolea
   keepCharge(into, { ...goes, moved: true });
   forgetCharge(from);
   return true;
+}
+
+// ── the amounts still to take off a reader: kept on the device, whatever becomes of their ticket ──
+
+/** An amount the till gave up while it may still be on a reader. */
+export interface ToTakeOff {
+  key: string;
+  /** The ticket, as the database names it, and the number people know it by. */
+  ticket: string;
+  number: number;
+  /** Adminium's name for the charge; null while this till has none. */
+  attemptId: string | null;
+  readerId: string;
+  /** The reader's name. */
+  reader: string;
+  /**
+   * `on`: Adminium is asked to take it off until it is. `unanswered`: nobody knows, and a person looks. `paid`: the
+   * card was charged, and its payment is looked for. `charged`: it was charged beside the money taken another way, and
+   * has to be given back. `lost`: it cannot be asked about any more, only looked for on the reader itself.
+   */
+  state: 'on' | 'unanswered' | 'paid' | 'charged' | 'lost';
+  /** Adminium answered the request: it goes on with it by itself, and is only asked how it stands. */
+  sent?: true;
+  /** What the card was charged, tip included. */
+  amount?: number;
+  /** When it was given up (epoch ms). */
+  at: number;
+}
+
+const OFF_KEY = 'pos-take-off';
+const OFF_STATES: readonly ToTakeOff['state'][] = ['on', 'unanswered', 'paid', 'charged', 'lost'];
+
+export function toTakeOff(): ToTakeOff[] {
+  try {
+    const read = JSON.parse(localStorage.getItem(OFF_KEY) ?? '[]') as Partial<ToTakeOff>[];
+    const since = Date.now() - KEPT_FOR;
+    return read.flatMap((one) =>
+      typeof one?.at !== 'number' || one.at < since || typeof one.key !== 'string' || typeof one.ticket !== 'string' || !OFF_STATES.includes(one.state!)
+        ? []
+        : [{ key: one.key, ticket: one.ticket, number: Number(one.number ?? 0), attemptId: typeof one.attemptId === 'string' ? one.attemptId : null, readerId: String(one.readerId ?? ''), reader: String(one.reader ?? ''), state: one.state!, ...(one.sent === true ? { sent: true as const } : {}), ...(typeof one.amount === 'number' ? { amount: one.amount } : {}), at: one.at }],
+    );
+  } catch {
+    return [];
+  }
+}
+export function keepToTakeOff(all: ToTakeOff[]): void {
+  try {
+    if (all.length === 0) localStorage.removeItem(OFF_KEY);
+    else localStorage.setItem(OFF_KEY, JSON.stringify(all));
+  } catch {
+    // A browser that keeps nothing.
+  }
 }
 
 // ── the wire ─────────────────────────────────────────────────────────────────

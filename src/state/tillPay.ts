@@ -41,6 +41,12 @@
  * ticket's payment, and closes it as any other. Once Adminium says that the
  * charge was marked as checked, the ticket is paid as usual, unasked.
  *
+ * AN AMOUNT GIVEN UP COMES OFF THE READER, however long that takes. The
+ * request may be lost, and Adminium takes nothing off by itself: so it is kept
+ * on the device and repeated until Adminium answers, also after the ticket was
+ * closed and after a reload. Until it is off, the till says what is on the
+ * reader; a card charged after all is said as money to give back.
+ *
  * BEFORE ANYTHING IS OFFERED AGAIN THE TICKET IS READ: somebody may have
  * written the payment down by hand. With nothing due it closes on the payments
  * that are on it, and no payment is made up to close it.
@@ -48,7 +54,7 @@
 import { t } from '../i18n/ambient';
 import { desk } from '../data/desk';
 import { payDesk } from '../data/payDesk';
-import { approvalOf, forgetCharge, keepCharge, keptCharge, slipErrors, splitOf, usableReaders, type ChargeView, type KeptCharge, type PayLink, type TillReader } from '../data/payments';
+import { approvalOf, chargeKept, forgetCharge, keepCharge, keepToTakeOff, keptCharge, slipErrors, splitOf, toTakeOff, usableReaders, type ChargeView, type KeptCharge, type PayLink, type TillReader, type ToTakeOff } from '../data/payments';
 import { asSinkError, type RowId, type SinkRow } from '../data/sink';
 import type { PayMethod, Split } from '../data/types';
 import { chargeTarget, money, remaining, round2 } from './calc';
@@ -149,7 +155,7 @@ export interface TillPayCtx {
 }
 
 /** How often a charge and a pay link are asked about, and how long a result stays on screen (shortened by tests). */
-export const TIMING = { poll: 1_000, linkPoll: 2_000, latePoll: 10_000, shown: 1_400, cancelWait: 30_000, cancelAnswer: 5_000 };
+export const TIMING = { poll: 1_000, linkPoll: 2_000, latePoll: 10_000, shown: 1_400, cancelWait: 30_000, cancelAnswer: 5_000, offPoll: 3_000, offLate: 60_000 };
 /** How many times a payment Adminium says it took is looked for in the till's table, a poll apart. */
 const RECORD_WAIT = 60;
 /** The same for a charge nobody waits for any more. */
@@ -263,13 +269,20 @@ export async function chargeReader(ctx: TillPayCtx): Promise<void> {
     if (earlier === null) forgetCharge(saved.id);
     else if (first) keepCharge(saved.id, earlier);
   };
+  // The cashier wants it on the reader now: nothing of this ticket is to come off any more.
+  dropToTakeOff((one) => one.ticket === String(saved.id) && one.state === 'on');
+  sending.add(String(saved.id));
   let view: ChargeView;
   try {
     view = await pd.charge(saved.id, reader.id, whole ? null : amount.toFixed(2));
   } catch (raw) {
+    sending.delete(String(saved.id));
     const error = asSinkError(raw);
     const reason = error.details['reason'];
     const unsure = ctx.get().unsure;
+    // Refused, so not on the reader; without a word it may be, and is asked about by its ticket.
+    if (reason !== undefined) dropToTakeOff((one) => one.ticket === String(saved.id) && one.attemptId === null);
+    void keepTakingOff(ctx);
     if (reason === 'reader-busy' && error.details['unanswered'] === true) {
       // An earlier charge of this ticket has no answer yet, whichever till sent it: not the one that was checked.
       if (first) forgetCharge(saved.id);
@@ -305,10 +318,14 @@ export async function chargeReader(ctx: TillPayCtx): Promise<void> {
     updateRun(ctx, mine, { phase: error.status === 0 || reason === 'network-off' ? 'nonet' : reason === 'reader-busy' ? 'busy' : reason === 'reader-offline' ? 'offline' : 'failed' });
     return;
   }
+  sending.delete(String(saved.id));
+  // Taken by the reader: nothing else is on it.
+  dropToTakeOff((one) => one.readerId === reader.id && one.attemptId === null && one.ticket !== String(saved.id));
+  publishToTakeOff(ctx);
   if (current(ctx, mine) === null) {
     // The cashier turned to something else while it was being sent: known, and off the reader again if they gave it up.
     if (keptCharge(saved.id) !== null) keepCharge(saved.id, { attemptId: view.attemptId, reader: reader.label, unanswered: false });
-    if (leftBehind.delete(mine)) void pd.cancel(view.attemptId).catch(() => undefined);
+    if (nameToTakeOff(String(saved.id), view.attemptId)) void keepTakingOff(ctx);
     return;
   }
   // Taken by Adminium: whatever was open before was looked at.
@@ -319,8 +336,8 @@ export async function chargeReader(ctx: TillPayCtx): Promise<void> {
   await follow(ctx, mine, view, rem);
 }
 
-/** Charges the cashier gave up while they were being sent: taken off the reader as soon as they have a name. */
-const leftBehind = new Set<number>();
+/** Tickets whose charge is being sent: it gets its name from that answer. */
+const sending = new Set<string>();
 
 /** Follow a charge until Adminium says how it ended. `rem`: what was due when it was sent; null when the ticket has to say. */
 async function follow(ctx: TillPayCtx, mine: number, first: ChargeView, rem: number | null): Promise<void> {
@@ -475,53 +492,84 @@ async function tooLong(ctx: TillPayCtx, mine: number): Promise<void> {
   if (run === null || !mayTurnAway(run)) return;
   const id = outbox().resolve(run.rid);
   if (id === undefined) return;
-  if (run.attemptId === null) leftBehind.add(mine);
+  // The request may have been lost: it goes out again until it is answered.
+  giveUpOn(ctx, id, run);
+  void keepTakingOff(ctx);
   leaveUnsure(ctx, { rid: run.rid, id }, { attemptId: run.attemptId, reader: run.label }, { open: true });
 }
 
 /**
  * The cashier takes the money another way while a charge is open, and said
- * that they know what that may mean: it is taken off the reader as far as it
- * can be. False when the card was charged after all: that is the payment.
+ * that they know what that may mean: it is taken off the reader first, as far
+ * as that is answered in time. Without an answer it stays on the list of what
+ * is to come off. False when the card was charged after all: that is the payment.
  */
 export async function turnAway(ctx: TillPayCtx): Promise<boolean> {
-  const run = ctx.get().charge;
-  const pd = payDesk();
-  if (run === null || pd === null) return true;
+  const { charge: run, unsure } = ctx.get();
+  if (payDesk() === null) return true;
+  if (run === null) return unsure === null || unsure.open !== true ? true : turnFromBox(ctx, unsure);
+  const id = outbox().resolve(run.rid);
+  if (id === undefined) return false;
   updateRun(ctx, run.seq, { cancelling: true, givenUp: true });
-  let after: ChargeView | null = null;
-  try {
-    if (run.attemptId !== null) after = await Promise.race([pd.cancel(run.attemptId), sleep(TIMING.cancelAnswer).then(() => null)]);
-  } catch {
-    // Not reached: Adminium takes it off itself once it can, and a card charged before is still a payment.
-  }
+  const after = await answeredOff(ctx, giveUpOn(ctx, id, run));
   const now = current(ctx, run.seq);
   // It ended meanwhile, or the till says already that nobody knows.
   if (now === null) {
-    const { unsure } = ctx.get();
-    if (unsure !== null && unsure.rid === run.rid) ctx.set({ unsure: { ...unsure, anyway: true, notYet: false } });
+    const box = ctx.get().unsure;
+    if (box !== null && box.rid === run.rid) ctx.set({ unsure: { ...box, anyway: true, notYet: false } });
     return ctx.get().ticket.rid === run.rid && ctx.get().view === 'payment';
   }
   if (now.phase === 'recording' || now.phase === 'approved') return false;
-  if (after?.state === 'paid') {
+  if (after === 'paid') {
     updateRun(ctx, run.seq, { race: true, cancelling: false });
     return false;
   }
-  const id = outbox().resolve(run.rid);
-  if (id === undefined) return false;
-  if (!chargeRunning(now) || after?.state === 'cancelled' || after?.state === 'declined' || after?.state === 'failed') {
+  if (!chargeRunning(now) || after === 'off') {
     forgetCharge(id);
     ctx.set({ charge: null });
     return true;
   }
-  if (after?.checked === true) {
+  if (after === 'checked') {
     if ((await readBack(ctx, { rid: run.rid, id })) === 'closed') return false;
     keepChecked(id, { attemptId: run.attemptId, reader: run.label });
     ctx.set({ charge: null });
     return true;
   }
-  if (run.attemptId === null) leftBehind.add(run.seq);
-  leaveUnsure(ctx, { rid: run.rid, id }, { attemptId: run.attemptId, reader: run.label }, { open: after?.state !== 'unanswered', anyway: true });
+  leaveUnsure(ctx, { rid: run.rid, id }, { attemptId: run.attemptId, reader: run.label }, { open: after !== 'unanswered', anyway: true });
+  return true;
+}
+
+/** The same from the box that says that no answer came: the request goes out again. */
+async function turnFromBox(ctx: TillPayCtx, box: Unsure): Promise<boolean> {
+  const kept = keptCharge(box.id);
+  ctx.set({ unsure: { ...box, asking: true, notYet: false } });
+  const after = await answeredOff(ctx, giveUpOn(ctx, box.id, { attemptId: kept?.attemptId ?? null, label: box.reader, readerId: '' }, kept?.moved === true));
+  const { unsure, ticket, view } = ctx.get();
+  if (view !== 'payment' || ticket.rid !== box.rid) return false;
+  // Its end was seen meanwhile, by the look at the ticket: with a payment on its way in, nothing else is taken.
+  if (unsure === null) return ctx.get().charge === null;
+  if (after === 'off') {
+    settledUnsure(ctx, box.id);
+    return true;
+  }
+  if (after === 'paid') {
+    ctx.set({ unsure: { ...unsure, asking: false } });
+    void watchCharge(ctx);
+    return false;
+  }
+  if (after === 'checked') {
+    // Somebody looked, and may have written the payment down: the ticket is read before anything is offered.
+    ctx.set({ unsure: { ...unsure, asking: false } });
+    if ((await lookAtCharge(ctx)) === 'closed' || ctx.get().view !== 'payment') return false;
+    const box2 = ctx.get().unsure;
+    if (box2 !== null) ctx.set({ unsure: { ...box2, anyway: true } });
+    return true;
+  }
+  if (after === 'unanswered') {
+    const still = keptCharge(box.id);
+    if (still !== null) keepCharge(box.id, { ...still, unanswered: true });
+  }
+  ctx.set({ unsure: { ...unsure, asking: false, anyway: true, open: unsure.open === true && after !== 'unanswered' } });
   return true;
 }
 
@@ -529,7 +577,11 @@ export async function turnAway(ctx: TillPayCtx): Promise<boolean> {
 export function leaveCharge(ctx: TillPayCtx): void {
   const run = ctx.get().charge;
   if (run === null) return;
-  if (run.attemptId === null && run.givenUp === true) leftBehind.add(run.seq);
+  const id = outbox().resolve(run.rid);
+  if (run.givenUp === true && id !== undefined) {
+    giveUpOn(ctx, id, run);
+    void keepTakingOff(ctx);
+  }
   ctx.set({ charge: null, view: 'register' });
 }
 
@@ -537,6 +589,180 @@ export function leaveCharge(ctx: TillPayCtx): void {
 export function toTerminal(ctx: TillPayCtx): void {
   ctx.set({ charge: null, cardWay: 'terminal' });
   giveTipBack(ctx);
+}
+
+// ── what is still to come off a reader ──
+
+/** What became of the request: off the reader (or never on it), charged, a person's, or nothing certain yet (`on`). */
+type Off = 'off' | 'paid' | 'unanswered' | 'checked' | 'on';
+
+const publishToTakeOff = (ctx: Pick<TillPayCtx, 'set'>): void => ctx.set({ takeOff: toTakeOff() });
+const patchToTakeOff = (key: string, patch: Partial<ToTakeOff>): void => keepToTakeOff(toTakeOff().map((one) => (one.key === key ? { ...one, ...patch } : one)));
+const dropToTakeOff = (which: (one: ToTakeOff) => boolean): void => {
+  const all = toTakeOff();
+  const rest = all.filter((one) => !which(one));
+  if (rest.length < all.length) keepToTakeOff(rest);
+};
+/** The charge given up without a name has one now. False: none of this ticket was given up. */
+function nameToTakeOff(ticket: string, attemptId: string): boolean {
+  const all = toTakeOff();
+  const one = all.find((x) => x.ticket === ticket && x.attemptId === null);
+  if (one === undefined) return false;
+  keepToTakeOff(all.filter((x) => x.ticket !== ticket || x.attemptId !== attemptId).map((x) => (x.key === one.key ? { ...x, attemptId, state: 'on' as const } : x)));
+  return true;
+}
+
+/** Put a charge on the list, once. `moved`: it came with a merged ticket, by which alone it could be asked about. */
+function giveUpOn(ctx: TillPayCtx, id: RowId, charge: Pick<ReaderRun, 'attemptId' | 'readerId' | 'label'>, moved = false, number = ctx.get().ticket.number): string {
+  const ticket = String(id);
+  const all = toTakeOff();
+  const there = all.find((one) => one.ticket === ticket && one.attemptId === charge.attemptId);
+  if (there !== undefined) return there.key;
+  const s = ctx.get();
+  const readerId = charge.readerId !== '' ? charge.readerId : (s.readers?.find((one) => one.label === charge.label)?.id ?? s.readerId ?? '');
+  const key = `${ticket}-${String(Date.now())}-${String(++seq)}`;
+  keepToTakeOff(all.concat([{ key, ticket, number, attemptId: charge.attemptId, readerId, reader: charge.label, state: moved && charge.attemptId === null ? 'lost' : 'on', at: Date.now() }]));
+  return key;
+}
+
+/** A ticket is closed while its charge is still open: its amount comes off all the same. Called before the charge is forgotten. */
+export function closedWithCharge(ctx: TillPayCtx, id: RowId, number: number): void {
+  const kept = keptCharge(id);
+  if (kept !== null && kept.checked !== true && kept.taken !== true && !kept.unanswered) giveUpOn(ctx, id, { attemptId: kept.attemptId, label: kept.reader, readerId: '' }, kept.moved === true, number);
+  if (toTakeOff().length > 0) void keepTakingOff(ctx);
+}
+
+/** The cashier saw to it: the amount is off the reader, or the money was given back. */
+export function takenOff(ctx: Pick<TillPayCtx, 'set'>, key: string): void {
+  dropToTakeOff((one) => one.key === key);
+  publishToTakeOff(ctx);
+}
+
+/** The requests on their way, one for each. */
+const asked = new Map<string, Promise<Off>>();
+const OFF_ANSWER = 15_000;
+/** How often a payment Adminium says it took was not in the table yet. */
+const looked = new Map<string, number>();
+
+/** Asked at once, and waited for a moment; without an answer it goes on by itself. */
+async function answeredOff(ctx: TillPayCtx, key: string): Promise<Off> {
+  const after = await Promise.race([askOff(ctx, key), sleep(TIMING.cancelAnswer).then(() => 'on' as const)]);
+  void keepTakingOff(ctx);
+  return after;
+}
+
+function askOff(ctx: TillPayCtx, key: string): Promise<Off> {
+  const running = asked.get(key);
+  if (running !== undefined) return running;
+  const mine = takeOffOnce(ctx, key).finally(() => {
+    if (asked.get(key) === mine) asked.delete(key);
+  });
+  asked.set(key, mine);
+  return mine;
+}
+
+/** One request to take an amount off its reader, or one look at how that stands. */
+async function takeOffOnce(ctx: TillPayCtx, key: string): Promise<Off> {
+  const pd = payDesk();
+  const one = toTakeOff().find((x) => x.key === key);
+  if (one === undefined) return 'off';
+  if (pd === null || one.state === 'lost' || one.state === 'charged') return 'on';
+  let { attemptId } = one;
+  if (attemptId === null) {
+    // Its name comes with the answer to its sending.
+    if (sending.has(one.ticket)) return 'on';
+    try {
+      // Asked for by its ticket: Adminium answers with the charge that is on its way. Had none reached it, this one is taken off like it.
+      attemptId = (await pd.charge(one.ticket, one.readerId, null)).attemptId;
+    } catch (raw) {
+      const { details } = asSinkError(raw);
+      const reason = details['reason'];
+      if (reason === 'reader-busy') {
+        // Another ticket's amount is on it, or a person looks after this one.
+        dropToTakeOff((x) => x.key === key);
+        return details['unanswered'] === true ? 'unanswered' : 'off';
+      }
+      // The ticket asks for nothing any more: nothing tells of this charge now but the reader itself.
+      if (reason === 'amount' || reason === 'not-payable' || reason === 'reader-unknown') patchToTakeOff(key, { state: 'lost' });
+      return 'on';
+    }
+    // The cashier has it on the reader again, and waits for it.
+    if (ctx.get().charge?.attemptId === attemptId && ctx.get().charge?.givenUp !== true) return 'on';
+    const kept = keptCharge(one.ticket);
+    if (kept !== null && kept.attemptId === null) keepCharge(one.ticket, { ...kept, attemptId });
+    if (!nameToTakeOff(one.ticket, attemptId)) keepToTakeOff(toTakeOff().concat([{ ...one, attemptId }]));
+  }
+  let view: ChargeView;
+  try {
+    view = one.sent === true ? await pd.charged(attemptId) : await pd.cancel(attemptId);
+  } catch (raw) {
+    if (asSinkError(raw).status !== 404) return 'on';
+    // No such charge here (another shop's data on the same device).
+    dropToTakeOff((x) => x.key === key);
+    return 'off';
+  }
+  patchToTakeOff(key, { sent: true });
+  if (view.state === 'paid') return paidMeanwhile({ ...one, attemptId }, view);
+  if (view.state === 'unanswered' && view.checked !== true) {
+    patchToTakeOff(key, { state: 'unanswered' });
+    return 'unanswered';
+  }
+  if (view.state === 'sending' || view.state === 'on_reader' || view.state === 'processing') return 'on';
+  dropToTakeOff((x) => x.key === key);
+  return view.state === 'unanswered' ? 'checked' : 'off';
+}
+
+/** Charged before it came off: the ticket's payment, or money to give back once the ticket was paid another way. */
+async function paidMeanwhile(one: ToTakeOff, view: ChargeView): Promise<Off> {
+  patchToTakeOff(one.key, { state: 'paid' });
+  const d = desk();
+  if (d === null) return 'paid';
+  let written: boolean;
+  try {
+    written = (await d.rows('payments', { column: 'payment_ref', op: 'eq', value: view.attemptId }, 1)).length > 0;
+  } catch {
+    return 'paid';
+  }
+  const times = (looked.get(one.key) ?? 0) + 1;
+  looked.set(one.key, times);
+  // Adminium writes a payment down only where it was due.
+  if (written) dropToTakeOff((x) => x.key === one.key);
+  // While the ticket still knows of its charge, it says so itself.
+  else if ((view.unwritten === true || times > LATE_WAIT) && !chargeKept(view.attemptId)) patchToTakeOff(one.key, { state: 'charged', amount: round2(view.amount + (view.tip ?? 0)) });
+  return 'paid';
+}
+
+let takingOff = false;
+let wake: () => void = () => undefined;
+/** Goes on until nothing is left to take off; called again (the till is back online, one more was given up), it asks at once. */
+export async function keepTakingOff(ctx: TillPayCtx): Promise<void> {
+  publishToTakeOff(ctx);
+  wake();
+  if (takingOff) return;
+  takingOff = true;
+  try {
+    for (;;) {
+      const open = toTakeOff().filter((one) => one.state !== 'charged' && one.state !== 'lost');
+      if (open.length === 0 || payDesk() === null) return;
+      const again = new Promise<void>((resolve) => (wake = resolve));
+      await Promise.all(
+        open.map((one) =>
+          Promise.race([
+            askOff(ctx, one.key),
+            sleep(OFF_ANSWER).then(() => {
+              // No word at all: asked anew the next time.
+              asked.delete(one.key);
+            }),
+          ]),
+        ),
+      );
+      publishToTakeOff(ctx);
+      const soon = toTakeOff().some((one) => one.state === 'on' || one.state === 'paid');
+      await Promise.race([sleep(soon ? TIMING.offPoll : TIMING.offLate), again]);
+    }
+  } finally {
+    takingOff = false;
+  }
 }
 
 // ── a charge without an answer ──────────────────────────────────────────────
@@ -693,7 +919,11 @@ export async function chargeChecked(ctx: TillPayCtx): Promise<void> {
       ctx.set({ unsure: { ...now, asking: false }, unsureWay: 'reader' });
       return;
     }
-    if (now.open === true && kept !== null && kept.attemptId !== null) return pickUp(ctx, { rid: now.rid, id: now.id }, kept);
+    if (now.open === true && kept !== null && kept.attemptId !== null) {
+      dropToTakeOff((one) => one.ticket === String(now.id) && one.state === 'on');
+      publishToTakeOff(ctx);
+      return pickUp(ctx, { rid: now.rid, id: now.id }, kept);
+    }
     // Adminium knows it by the ticket that was merged: it would put this one on the reader unasked.
     if (kept?.moved === true) {
       ctx.set({ unsure: { ...now, asking: false, notYet: true } });
