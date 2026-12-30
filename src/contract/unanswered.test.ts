@@ -65,7 +65,8 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
         vi.stubGlobal('localStorage', kept);
         const till = await openTill(caller, { takeUp: true });
         const { config } = await doorsOf(caller);
-        till.usePos.setState({ mode: 'retail', payments: config.payments as never, readerId });
+        // The demo reader is a test reader, which a till offers to the payment manager alone: here to whoever stands at it.
+        till.usePos.setState({ mode: 'retail', payments: { ...(config.payments as object), test: true } as never, readerId });
         await till.s().loadReaders();
         await till.s().refreshTicket();
         await till.calm('the ticket on the register');
