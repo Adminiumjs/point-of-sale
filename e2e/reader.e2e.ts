@@ -12,7 +12,11 @@
  *   - a declined card is said, and the ticket stays open;
  *   - with no reader, a standalone terminal's slip: both fields required;
  *   - a refund of the reader's payment asks a reason and one sentence to
- *     confirm, and goes back through the reader.
+ *     confirm, and goes back through the reader;
+ *   - a charge without an answer, at the owner's till and at a cashier's: the
+ *     card may have been charged, which the till still knows after a reload,
+ *     and cash is taken only once that was confirmed. Adminium's answer is put
+ *     in its mouth here (`src/contract/unanswered.test.ts` has the real one).
  *
  * Every state is put through axe. It needs a built Adminium and the add-ons
  * the contract's harness asks for (`ADMINIUM_REPO`, `ADD_ONS_REPO`); without
@@ -273,4 +277,76 @@ test.describe('the till’s card reader on a built Adminium', () => {
     expect(failures).toEqual([]);
   });
 
+  for (const role of ['owner', 'cashier'] as const) {
+    test(`a charge without an answer, at the ${role}’s till: said, kept through a reload, and cash only once confirmed`, async ({ browser }) => {
+      test.setTimeout(240_000);
+      const failures: string[] = [];
+      const own = await browser.newContext({ viewport: role === 'owner' ? { width: 1280, height: 860 } : { width: 820, height: 1180 } });
+      await own.addCookies(
+        (role === 'owner' ? stand.cookie : stand.cashier).split('; ').map((pair) => {
+          const at = pair.indexOf('=');
+          return { name: pair.slice(0, at), value: pair.slice(at + 1), url: stand.base };
+        }),
+      );
+      try {
+        // A live reader, and a charge on it that the payment service never answered.
+        const reader = { id: 'prd_live', label: 'Front counter', mode: 'live', online: true, lastSeenAt: Date.now(), locationName: null };
+        const charge = { attemptId: 'pat_silent', amount: '8.98', currency: 'USD', tip: null, brand: null, last4: null, message: null };
+        let sent = 0;
+        await own.route('**/surface-config.json', async (route) => {
+          const answer = await route.fetch();
+          await route.fulfill({ response: answer, json: { ...((await answer.json()) as Row), payments: { on: true, online: true, test: false, refund: role === 'owner' } } });
+        });
+        await own.route('**/api/v1/payments/terminal/readers', (route) => route.fulfill({ json: { data: [reader] } }));
+        await own.route('**/api/v1/payments/terminal/charge', (route) => {
+          sent += 1;
+          if (sent === 1) return route.fulfill({ json: { data: { ...charge, state: 'sending' } } });
+          return route.fulfill({ status: 409, json: { error: { code: 'CONFLICT', message: 'An earlier card payment got no answer.', details: { reason: 'reader-busy', unanswered: true } } } });
+        });
+        await own.route('**/api/v1/payments/terminal/charges/*', (route) => route.fulfill({ json: { data: { ...charge, state: 'unanswered' } } }));
+        await own.addInitScript(() => localStorage.setItem('pos-reader', 'prd_live'));
+
+        const page = await openTill(own);
+        await ringUp(page);
+        await page.locator('[data-charge]').click();
+        const box = page.locator('[data-unsure]');
+        await expect(box).toContainText('The card may already have been charged', { timeout: 20_000 });
+        await expect(box).toContainText('mark this payment as checked in Adminium, under Payments');
+        await expect(page.getByText(/try again/i)).toHaveCount(0);
+        await axe(page, 'a charge without an answer', failures);
+
+        // Loaded anew: said again as soon as Payment opens.
+        await page.reload();
+        await expect(page.locator('.ticket-aside')).toBeVisible({ timeout: 30_000 });
+        await expect(page.locator('[data-estimate]')).toHaveCount(0, { timeout: 30_000 });
+        await page.locator('[data-pay]').click();
+        await expect(box).toBeVisible({ timeout: 20_000 });
+        await page.locator('[data-unsure-checked]').click();
+        await expect(page.locator('[data-unsure-not-yet]')).toHaveText('Not marked as checked in Adminium yet.', { timeout: 20_000 });
+
+        // Cash: asked first. Escape takes nothing, and the way back is where it was.
+        await page.locator('[data-method="cash"]').click();
+        const ask = page.getByRole('alertdialog');
+        await expect(ask).toContainText('the guest pays twice, and one payment has to be given back');
+        await axe(page, 'before the money is taken another way', failures);
+        await page.keyboard.press('Escape');
+        await expect(ask).toHaveCount(0);
+        await expect(box).toBeVisible();
+        await expect(page.locator('[data-method="cash"]')).toBeFocused();
+        await page.locator('[data-method="cash"]').click();
+        await page.locator('[data-unsure-yes]').click();
+        await expect(page.locator('[data-unsure-band]')).toBeVisible();
+        await axe(page, 'cash after it was confirmed', failures);
+        await page.locator('[data-cash-preset]').first().click();
+        await page.locator('[data-charge]').click();
+        await expect(page.locator('.receipt-paper')).toBeVisible({ timeout: 30_000 });
+        expect(await page.evaluate(() => localStorage.getItem('pos-charges'))).toBeNull();
+        expect(sent).toBe(2);
+        await page.close();
+      } finally {
+        await own.close();
+      }
+      expect(failures).toEqual([]);
+    });
+  }
 });
