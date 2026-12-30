@@ -310,11 +310,15 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
         const kept = device();
         const id = await ticket();
         const till = await open(who['cashier']!, kept, id);
-        await noAnswer(till);
+        // The answer hangs; the next try, a minute later, is refused.
+        await counter('/answers', { next: ['held', 'refused'] });
+        till.s().onCharge();
+        await until(async () => (till.s().unsure !== null ? true : undefined), 'the till to say that nobody knows', 150_000).catch(failed(till));
         ok(await s.staff.post(`/api/v1/payments/activity/attempts/${attemptOf(kept, id)}/check`, { note: 'Not charged, as far as we see' }), 204);
         await until(async () => (till.s().unsure === null ? true : undefined), 'the mark', 60_000).catch(failed(till));
         await tap(s.server.reader, 'succeeds', '0');
-        await until(async () => (till.s().unsure?.taken === true ? true : undefined), 'the till to say that the card was charged', 200_000).catch(failed(till));
+        await counter('/release');
+        await until(async () => (till.s().unsure?.taken === true ? true : undefined), 'the till to say that the card was charged', 90_000).catch(failed(till));
         till.s().setMethod('cash');
         expect([till.s().payMethod, till.s().unsureWay]).toEqual(['card', 'cash']);
         expect(await payments(id)).toEqual([]);
