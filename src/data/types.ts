@@ -379,6 +379,8 @@ export interface PastLine {
   refunded: number;
   /** A refund that could not be sent took it back already, on the shelf or damaged: with the next one nothing comes back. */
   tookBack?: true;
+  /** Its part of a refund that could not be sent, and that nobody has given back since. */
+  owed?: number;
   /** Money put on a gift card: it is on the card, and is never refunded from here. */
   giftCard?: true;
   /** The tax rate it was sold at. */
@@ -404,7 +406,7 @@ export interface PastSale {
   total: number;
   /** What earlier refunds on it came to; one that could not be sent gave nothing back. */
   refunded: number;
-  /** What refunds that could not be sent would have given back. */
+  /** What refunds that could not be sent would have given back, less what was given back since: 0 once all of it was. Left out when none failed. */
   notSent?: number;
   /** Points taken for a refund that could not be sent, and not used up by one made since. */
   pointsAhead?: number;

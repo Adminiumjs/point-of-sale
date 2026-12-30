@@ -29,13 +29,15 @@ export interface SalesHistory {
   today(): Promise<PastSale[]>;
   /** Paid tickets with this number, whenever they closed. */
   find(number: string): Promise<PastSale[]>;
-  /** What was taxed at each rate since a moment, refunds taken off. */
+  /** What was taxed at each rate since a moment, refunds taken off, and what was given back; a refund that could not be sent is in neither. */
   taxes(since: number): Promise<DayTaxes>;
 }
 
 export interface DayTaxes {
   /** One row for each rate, in money: added up from what Adminium worked out ticket by ticket. */
   rates: RateSum[];
+  /** What was given back in all; left out where there is nobody to ask (the demo). */
+  refunds?: number;
 }
 const NO_TAXES: DayTaxes = { rates: [] };
 
@@ -120,6 +122,7 @@ interface WireRefund {
   amount: Num;
   tax?: Num | null;
   refund_state?: string | null;
+  refunded_at?: string | null;
 }
 interface WireRefundItem {
   refund_id: Key;
@@ -176,11 +179,44 @@ export function portHistory(
       const due = refunds.filter((row) => of(row.ticket_id) && !lost.has(key(row.id))).reduce((sum, row) => sum + pointsFor(n(row.amount) - (included ? 0 : n(row.tax))), 0);
       return Math.max(0, -taken.filter((row) => of(row.ticket_id)).reduce((sum, row) => sum + n(row.points), 0) - due);
     };
-    const backOn = (ticket: WireTicket, sent: boolean): number =>
-      round2(refunds.filter((r) => key(r.ticket_id) === key(ticket.id) && lost.has(key(r.id)) !== sent).reduce((sum, r) => sum + n(r.amount), 0));
+    const backOn = (ticket: WireTicket): number => round2(refunds.filter((r) => key(r.ticket_id) === key(ticket.id) && !lost.has(key(r.id))).reduce((sum, r) => sum + n(r.amount), 0));
+    /**
+     * What the ticket's unsent refunds still owe, in all and line by line: a
+     * piece given back since, in cash say, is no longer owed, and one tried
+     * twice is owed once. The money of a refund goes to its lines by their price.
+     */
+    const owedOn = (ticket: WireTicket, own: WireLine[]): { all: number; lines: Map<string, number> } => {
+      const missing = new Map(own.map((row) => [key(row.id), Math.max(0, n(row.qty) - (given.get(key(row.id)) ?? 0))]));
+      const worth = new Map(own.map((row) => [key(row.id), n(row.price ?? row.unit_price)]));
+      const lines = new Map<string, number>();
+      let all = 0;
+      // The last try first: its figures are the newest.
+      for (const refund of refunds.filter((r) => key(r.ticket_id) === key(ticket.id) && lost.has(key(r.id))).sort((a, b) => (b.refunded_at ?? '').localeCompare(a.refunded_at ?? ''))) {
+        const items = refundItems.filter((row) => key(row.refund_id) === key(refund.id));
+        // One that names no line cannot be told from what was given back since.
+        if (items.length === 0) {
+          all += n(refund.amount);
+          continue;
+        }
+        const value = items.reduce((sum, row) => sum + n(row.qty) * (worth.get(key(row.ticket_item_id)) ?? 0), 0);
+        let still = 0;
+        for (const row of items) {
+          const line = key(row.ticket_item_id);
+          const pieces = Math.min(n(row.qty), missing.get(line) ?? 0);
+          if (pieces <= 0 || value <= 0) continue;
+          missing.set(line, (missing.get(line) ?? 0) - pieces);
+          const part = pieces * (worth.get(line) ?? 0);
+          still += part;
+          lines.set(line, (lines.get(line) ?? 0) + (n(refund.amount) * part) / value);
+        }
+        if (value > 0) all += (n(refund.amount) * still) / value;
+      }
+      return { all: round2(all), lines };
+    };
     return tickets.map((ticket) => {
-      const notSent = backOn(ticket, false);
+      const failed = refunds.some((row) => key(row.ticket_id) === key(ticket.id) && lost.has(key(row.id)));
       const own = kept.filter((row) => key(row.ticket_id) === key(ticket.id));
+      const owed = failed ? owedOn(ticket, own) : null;
       const pastLines: PastLine[] = own.map((row) => ({
         rid: key(row.id),
         name: row.name,
@@ -194,6 +230,7 @@ export function portHistory(
           .join(' · '),
         refunded: given.get(key(row.id)) ?? 0,
         ...(tookBack.has(key(row.id)) ? { tookBack: true as const } : {}),
+        ...(owed?.lines.has(key(row.id)) === true ? { owed: owed.lines.get(key(row.id))! } : {}),
         // The till's own card or one of Offers: neither goes back here.
         ...((row.gift_card_id ?? row.card_id ?? null) === null ? {} : { giftCard: true as const }),
         ...(n(row.rate_no) >= 1 && n(row.rate_no) <= 3 ? { rateNo: n(row.rate_no) as RateNo } : {}),
@@ -224,7 +261,7 @@ export function portHistory(
       const wire = ticket as unknown as Record<string, unknown>;
       const taxed = taxOfRow(wire);
       const rates = ratesOfRow(wire, taxed);
-      const ahead = notSent > 0 ? pointsAhead(ticket, taxed.mode === 'included') : 0;
+      const ahead = failed ? pointsAhead(ticket, taxed.mode === 'included') : 0;
       return {
         rid: key(ticket.id),
         number: Number(/(\d+)/.exec(ticket.number ?? '')?.[1] ?? ticket.id),
@@ -241,8 +278,8 @@ export function portHistory(
         total,
         tip: n(ticket.tip_now ?? ticket.tip),
         ...(ticket.staff_id === null || ticket.staff_id === undefined ? {} : { staffId: key(ticket.staff_id) }),
-        refunded: backOn(ticket, true),
-        ...(notSent > 0 ? { notSent } : {}),
+        refunded: backOn(ticket),
+        ...(owed === null ? {} : { notSent: owed.all }),
         ...(ahead > 0 ? { pointsAhead: ahead } : {}),
         ...(ticket.customer_id === null || ticket.customer_id === undefined ? {} : { customerId: key(ticket.customer_id) }),
         ...(ticket.points_member === null || ticket.points_member === undefined ? {} : { pointsMember: key(ticket.points_member) }),
@@ -271,15 +308,17 @@ export function portHistory(
       const others = [...new Set(back.map((row) => row.ticket_id).filter((id) => !known.has(key(id))))];
       for (const row of others.length === 0 ? [] : await listIn<WireTicket>(port, 'tickets', 'id', others, 200)) known.set(key(row.id), row);
       let rates: RateSum[] = [];
+      let refunded = 0;
       for (const row of sold) rates = addRates(rates, ratesOfRow(row as unknown as Record<string, unknown>));
       for (const row of back) {
         // A refund that could not be sent gave nothing back.
         if (row.refund_state === 'not-sent') continue;
+        refunded = round2(refunded + n(row.amount));
         const ticket = known.get(key(row.ticket_id));
         if (ticket === undefined) continue;
         rates = addRates(rates, ratesOfRow(row as unknown as Record<string, unknown>, taxOfRow(ticket as unknown as Record<string, unknown>)), -1);
       }
-      return { rates };
+      return { rates, refunds: refunded };
     },
     find: (number) => {
       const typed = number.trim();

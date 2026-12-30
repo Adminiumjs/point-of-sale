@@ -112,6 +112,9 @@ describe.skipIf(why !== null)(`cash for a refund that could not be sent${why ===
           expect([await stock(), await points()]).toEqual([before, 0]);
           const done = await find();
           expect([done.refunded, done.lines.map((one) => one.refunded)]).toEqual([Number(paid['total']), [1, 1]]);
+          // Nothing is owed any more, and the day's report counts what was given back, once.
+          expect(done.notSent).toBe(0);
+          expect((await till.past.taxes(Date.now() - 3_600_000)).refunds).toBe(Number(paid['total']));
         }, 420_000);
       });
     });

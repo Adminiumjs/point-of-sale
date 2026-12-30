@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { Icon } from '../components/Icon';
 import { MONO } from '../components/AuxHeader';
 import { css } from '../components/css';
+import { refundsOf, useDayTaxes } from './useDayTaxes';
 
 const card = 'flex:1;min-width:280px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:var(--shadow);';
 const countBtn = 'flex:1;height:50px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface-2);font-size:15px;font-weight:800;cursor:pointer;color:var(--fg);';
@@ -13,6 +14,7 @@ export function CloseShift() {
   const s = usePos();
   const t = useT();
   const sh = s.shiftTotals;
+  const taxes = useDayTaxes(s.shiftStart);
   const expected = expectedDrawer(s);
   const over = round2(s.closeCount - expected);
   const balanced = Math.abs(over) < 0.005;
@@ -30,7 +32,7 @@ export function CloseShift() {
     { label: t('common.cash'), v: money(sh.cash), ic: 'banknote' },
     { label: t('shift.qr'), v: money(sh.qr), ic: 'qr-code' },
     { label: t('shift.tips'), v: money(sh.tips), ic: 'hand-coins' },
-    { label: t('shift.refunds'), v: '−' + money(sh.refunds), ic: 'undo-2' },
+    { label: t('shift.refunds'), v: '−' + money(refundsOf(taxes, sh.refunds)), ic: 'undo-2' },
     { label: t('shift.comps'), v: '−' + money(sh.comps), ic: 'gift' },
   ];
   const adj = [

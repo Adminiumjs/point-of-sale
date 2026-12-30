@@ -427,6 +427,40 @@ describe('a refund that could not be sent', () => {
     expect([sale!.refunded, sale!.notSent, sale!.lines.map((one) => one.refunded)]).toEqual([2, 8, [0, 1]]);
     expect([sale!.pointsAhead, sale!.lines.map((one) => one.tookBack)]).toEqual([5, [true, undefined]]);
   });
+
+  it('is owed no longer once its pieces were given back another way, piece by piece, and is owed once when tried twice', async () => {
+    const lost = { ticket_id: 1, amount: '10.80', refund_state: 'not-sent' };
+    const sale = async (refunds: unknown[], refundItems: unknown[]) => {
+      const rows: Record<string, unknown[]> = {
+        tickets: [{ id: 1, number: '77', table_id: null, customer_id: null, subtotal: '15.00', tax: '1.20', total: '16.20', closed_at: at('09:00') }],
+        ticketItems: [
+          { id: 11, ticket_id: 1, name: 'Stew', qty: 2, unit_price: '4.00', voided_at: null },
+          { id: 12, ticket_id: 1, name: 'Latte', qty: 1, unit_price: '2.00', voided_at: null },
+          { id: 13, ticket_id: 1, name: 'Cake', qty: 1, unit_price: '5.00', voided_at: null },
+        ],
+        payments: [], ticketItemModifiers: [], refunds, refundItems,
+      };
+      const [read] = await portHistory({ list: async (ref: string) => ({ data: rows[ref] }) } as never, { optionName: () => null, tableLabel: () => null }).find('77');
+      return read!;
+    };
+    const tried = [{ refund_id: 'a', ticket_item_id: 11, qty: 2 }, { refund_id: 'a', ticket_item_id: 12, qty: 1 }];
+    const a = { ...lost, id: 'a', refunded_at: at('09:10') };
+    expect((await sale([a], tried)).notSent).toBe(10.8);
+    // The latte in cash: the stews are still owed.
+    const latte = await sale([a, { id: 'b', ticket_id: 1, method: 'cash', amount: '2.16', refunded_at: at('09:20') }], [...tried, { refund_id: 'b', ticket_item_id: 12, qty: 1 }]);
+    expect([latte.refunded, latte.notSent]).toEqual([2.16, 8.64]);
+    // All of it in cash: nothing is owed, though the cake could still go back.
+    const all = await sale([a, { id: 'b', ticket_id: 1, method: 'cash', amount: '10.80', refunded_at: at('09:20') }], [...tried, { refund_id: 'b', ticket_item_id: 11, qty: 2 }, { refund_id: 'b', ticket_item_id: 12, qty: 1 }]);
+    expect([all.refunded, all.notSent, all.lines.map((one) => one.refunded)]).toEqual([10.8, 0, [2, 1, 0]]);
+    // The cake given back instead: what was not sent is owed as before.
+    const cake = await sale([a, { id: 'b', ticket_id: 1, method: 'cash', amount: '5.40', refunded_at: at('09:20') }], [...tried, { refund_id: 'b', ticket_item_id: 13, qty: 1 }]);
+    expect(cake.notSent).toBe(10.8);
+    // The card tried twice, and both times not sent.
+    const twice = await sale([a, { ...lost, id: 'b', refunded_at: at('09:20') }], [...tried, ...tried.map((row) => ({ ...row, refund_id: 'b' }))]);
+    expect([twice.refunded, twice.notSent]).toEqual([0, 10.8]);
+    // A sale whose refunds all went says nothing of it.
+    expect((await sale([{ ...a, refund_state: 'done' }], tried)).notSent).toBeUndefined();
+  });
 });
 
 describe('tax by rate for a shift', () => {
@@ -436,9 +470,9 @@ describe('tax by rate for a shift', () => {
       { id: 2, number: '6302', tax_rate_bp: 1900, tax_rate_2_bp: 700, net_1: '9.80', tax_1: '1.86', net_2: '0.00', tax_2: '0.00' },
     ];
     // One from the shift's own ticket, one of a ticket paid the week before, under another second rate.
-    const back = [{ id: 'a', ticket_id: 1, net_2: '13.35', tax_2: '0.93' }, { id: 'b', ticket_id: 9, net_2: '1.00', tax_2: '0.05' },
+    const back = [{ id: 'a', ticket_id: 1, amount: '14.28', net_2: '13.35', tax_2: '0.93' }, { id: 'b', ticket_id: 9, amount: '1.05', net_2: '1.00', tax_2: '0.05' },
       // One that could not be sent gave nothing back.
-      { id: 'c', ticket_id: 1, net_1: '4.20', tax_1: '0.80', refund_state: 'not-sent' }];
+      { id: 'c', ticket_id: 1, amount: '5.00', net_1: '4.20', tax_1: '0.80', refund_state: 'not-sent' }];
     const asked: { ref: string; where: unknown }[] = [];
     const port = {
       list: async (ref: string, opts: { where?: { column?: string } }) => {
@@ -453,6 +487,7 @@ describe('tax by rate for a shift', () => {
       { no: 2, bp: 500, net: -1, tax: -0.05 },
       { no: 2, bp: 700, net: 0, tax: 0 },
     ]);
+    expect(day.refunds).toBe(15.33);
     expect(asked[1]).toEqual({ ref: 'refunds', where: { column: 'refunded_at', op: 'gte', value: new Date(since).toISOString() } });
   });
 });

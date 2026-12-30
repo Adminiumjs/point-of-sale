@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
 import { usePos, curStaffOf } from '../state/store';
 import { money, pctOf } from '../state/calc';
-import { history, type DayTaxes } from '../data/history';
+import type { DayTaxes } from '../data/history';
 import { source } from '../data/source';
 import { DEMO } from '../surface';
 import { useT } from '../i18n';
@@ -9,6 +8,7 @@ import { Icon } from '../components/Icon';
 import { MONO } from '../components/AuxHeader';
 import { printOnly } from '../components/print';
 import { css } from '../components/css';
+import { refundsOf, useDayTaxes } from './useDayTaxes';
 
 /**
  * End-of-day report (comp 768-783): the shift's takings as one list.
@@ -22,18 +22,8 @@ export function EndOfDay() {
   const t = useT();
   const sh = s.shiftTotals;
   // Read when the report is opened: Adminium's own sums, not what this till added up.
-  const [taxes, setTaxes] = useState<DayTaxes | 'failed' | null>(null);
+  const taxes = useDayTaxes(s.shiftStart);
   const several = source.tax().rates.slice(1).some((rate) => rate !== null);
-  useEffect(() => {
-    let gone = false;
-    history()
-      .taxes(s.shiftStart)
-      .then((read) => !gone && setTaxes(read))
-      .catch(() => !gone && setTaxes('failed'));
-    return () => {
-      gone = true;
-    };
-  }, [s.shiftStart]);
   const rows = [
     { l: t('shift.gross'), v: money(sh.gross) },
     { l: t('common.card'), v: money(sh.card) },
@@ -42,7 +32,7 @@ export function EndOfDay() {
     // Paid from gift cards: sold earlier, so not money taken today.
     ...(sh.gift > 0 ? [{ l: t('gift.method'), v: money(sh.gift) }] : []),
     { l: t('eod.tips'), v: money(sh.tips) },
-    { l: t('shift.refunds'), v: '−' + money(sh.refunds) },
+    { l: t('shift.refunds'), v: '−' + money(refundsOf(taxes, sh.refunds)) },
     { l: t('shift.comps'), v: '−' + money(sh.comps) },
     { l: t('eod.orders'), v: String(sh.orders) },
     { l: t('eod.avgTicket'), v: money(sh.orders > 0 ? sh.gross / sh.orders : 0) },

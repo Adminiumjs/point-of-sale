@@ -182,7 +182,7 @@ function TodaysTickets() {
                   </span>
                 </div>
                 <div style={css('font-size:13px;color:var(--fg-muted);margin-top:8px;')}>{names.join(', ')}</div>
-                {x.notSent !== undefined && left > 0.005 && (
+                {x.notSent !== undefined && x.notSent > 0.005 && left > 0.005 && (
                   <div role="note" data-refund-not-sent="" style={css('margin-top:12px;padding:10px 12px;border-radius:11px;background:var(--warn-soft);color:var(--warn);font-size:13px;font-weight:600;line-height:1.45;')}>
                     {t('refund.wasNotSent', { amount: money(x.notSent) })}
                   </div>
@@ -235,7 +235,7 @@ function Pick({ sale }: { sale: PastSale }) {
   const back = asked && refundSendsBack(s);
   // A refund that could not be sent can be given in cash instead.
   const inCash = s.refundMethod === 'cash' && sendsBack(payment?.via);
-  const cashInstead = sale.notSent !== undefined && pays.some((one) => sendsBack(one.via));
+  const cashInstead = (sale.notSent ?? 0) > 0.005 && pays.some((one) => sendsBack(one.via));
   const issue = useRef<HTMLButtonElement>(null);
   return (
     <div className="refund-body" style={css('flex:1;min-height:0;display:flex;')}>
