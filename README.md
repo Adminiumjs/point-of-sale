@@ -168,7 +168,7 @@ Point of Sale takes every payment it took before, the same way. With Adminium **
 | **Standalone terminal** | No reader for this till, or payments are off | The card is taken on the shop's own terminal; the cashier records it with the **approval code** (up to 12 letters and digits) and the **last four digits** from the slip. Nothing is sent anywhere. |
 | **Demo** | The website demo only | Today's animation. No money moves. |
 
-A reader needs the internet: a till that is offline, or a reader that stops answering, is sent to the standalone terminal with one button. A test reader (Adminium's demo reader, or a service's simulated one) is offered only to a payment manager who is **rehearsing** in test mode; their tickets are sample data, and go when sample data is removed.
+A reader needs the internet: a till that is offline, or a reader that stops answering, is sent to the standalone terminal with one button. When Adminium says that a charge never got an answer, the card may have been charged: the till says so, and asks before the money is taken another way. A test reader (Adminium's demo reader, or a service's simulated one) is offered only to a payment manager who is **rehearsing** in test mode; their tickets are sample data, and go when sample data is removed.
 
 **Till settings** (in the till's menu, for people who may change the till's settings, while the till takes payments) picks this till's reader. The choice belongs to the device: every till picks its own.
 
@@ -260,6 +260,19 @@ sold at (from 0.3.14). Money given back at the payment service itself names no i
 
 A rate is written in hundredths of a percent: 7% is 700. From 0.3.14 Settings refuses 1 to 99, so a rate typed as "7"
 no longer counts as 0.07%. A rate of 0 stays possible.
+
+### Updating to 0.3.15
+
+0.3.15 needs Adminium **0.4.25** or later, as 0.3.14 did. It updates an install on 0.3.14 in place and keeps every row,
+every total and every open ticket; a shift may stay open. **Reload each till after the update.**
+
+- **When nobody knows whether a card was charged,** because the payment service never answered, the till now says so.
+  Somebody has to look at the payment service and mark the payment as checked in Adminium, under **Payments**; then the
+  ticket can go on the reader again. For cash, a QR code or a standalone terminal the till asks first, because the guest
+  may pay twice. It still knows after a reload, and a payment that turns up late closes the ticket. Newer versions of
+  Adminium tell the till about such a payment; with 0.4.25 the card reader works as before.
+- **A card refund that could not be sent** is no longer counted under Refunds in End of day and Close shift. Once its
+  money was given back another way, the Refund page no longer says that it is missing.
 
 ### Updating to 0.3.14
 
