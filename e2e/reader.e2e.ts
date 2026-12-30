@@ -329,6 +329,8 @@ test.describe('the till’s card reader on a built Adminium', () => {
         const ask = page.getByRole('alertdialog');
         await expect(ask).toContainText('Take the $8.98 another way?');
         await expect(ask).toContainText('the guest pays twice, and one payment has to be given back');
+        // Faded in: colours are measured as they stand.
+        await ask.evaluate((el) => Promise.all((el.parentElement ?? el).getAnimations().map((one) => one.finished)));
         await axe(page, 'before the money is taken another way', failures);
         await page.keyboard.press('Escape');
         await expect(ask).toHaveCount(0);
