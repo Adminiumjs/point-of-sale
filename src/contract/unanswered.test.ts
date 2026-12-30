@@ -10,7 +10,12 @@
  *     before the cashier confirmed;
  *   - marked as checked, the ticket is charged and closed as any other;
  *   - confirmed, it is closed in cash;
- *   - a payment that turns up late closes the ticket, on whichever till.
+ *   - a payment that turns up late closes the ticket, on whichever till;
+ *   - one written down by hand counts, before anything is offered again;
+ *   - an amount still on the reader is shown again after a reload, and taken
+ *     off before the money is taken another way;
+ *   - an earlier part payment is not the late one, and a merged ticket brings
+ *     what is known along.
  *
  * Every step at the till is its own code (`openTill`). Skipped where the
  * Adminium under test has no word for such a charge.
@@ -29,14 +34,17 @@ if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new 
 const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 240;
 
 /** Whether this Adminium tells a till of a charge without an answer. */
-const told = (() => {
+const says = (word: string): boolean => {
   if (why !== null) return false;
   try {
-    return readFileSync(join(ADMINIUM_REPO, 'apps', 'server', 'dist', 'payments', 'reader-charges.js'), 'utf8').includes("'unanswered'");
+    return readFileSync(join(ADMINIUM_REPO, 'apps', 'server', 'dist', 'payments', 'reader-charges.js'), 'utf8').includes(word);
   } catch {
     return false;
   }
-})();
+};
+const told = says("'unanswered'");
+/** Whether it tells the mark as well. */
+const marks = says('checked: true');
 
 describe.skipIf(why !== null || !told)(`a card charge without an answer${why === null ? (told ? '' : ' — skipped: this Adminium does not tell a till of one') : ` — skipped: ${why}`}`, () => {
   ENGINES.forEach(([engine, available]) => {
@@ -80,6 +88,10 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
       const unsure = (till: Till) => until(async () => till.s().unsure ?? undefined, 'the till to say that nobody knows', 90_000).catch(failed(till));
       const closed = (till: Till) => until(async () => (till.s().view === 'complete' ? till.s().lastSale! : undefined), 'the sale to close', 90_000).catch(failed(till));
       const payments = async (id: unknown) => (await s.rows('payments')).filter((row) => String(row['ticket_id']) === String(id));
+      const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+      const onReader = (till: Till) => until(async () => (till.s().charge?.phase === 'on_reader' ? true : undefined), 'the amount on the reader', 60_000).catch(failed(till));
+      /** The charge this device keeps for that ticket. */
+      const attemptOf = (kept: ReturnType<typeof device>, id: unknown) => (JSON.parse(kept.getItem('pos-charges')!) as Record<string, { attemptId: string }>)[String(id)]!.attemptId;
       /** Charged on the reader; the answer is lost, and the next try is refused. */
       const noAnswer = async (till: Till) => {
         await counter('/answers', { next: ['lost', 'refused'] });
@@ -109,7 +121,7 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
           const id = await ticket();
           let till = await open(who[role]!, kept, id);
           await noAnswer(till);
-          const attempt = (JSON.parse(kept.getItem('pos-charges')!) as Record<string, { attemptId: string }>)[String(id)]!.attemptId;
+          const attempt = attemptOf(kept, id);
           // Cash is asked about first; No leaves everything as it was.
           till.s().setMethod('cash');
           expect([till.s().payMethod, till.s().unsureWay]).toEqual(['card', 'cash']);
@@ -190,6 +202,122 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
         expect((await payments(id)).map((row) => [row['method'], cents(row['amount'])])).toEqual([['online', 1516]]);
         await second.saved();
         expect((await s.one('tickets', id))['status']).toBe('paid');
+      }, 420_000);
+
+      it('still on the reader when the page is loaded anew: shown again, and taken off before cash is taken', async () => {
+        const kept = device();
+        const id = await ticket();
+        let till = await open(who['cashier']!, kept, id);
+        till.s().onCharge();
+        await onReader(till);
+        till.usePos.setState({ view: 'register' });
+        till = await open(who['cashier']!, kept, id);
+        expect(till.s().charge).toMatchObject({ again: true });
+        await onReader(till);
+        till.s().setMethod('cash');
+        expect([till.s().payMethod, till.s().unsureWay]).toEqual(['card', 'cash']);
+        till.s().payAnyway(true);
+        await until(async () => (till.s().payMethod === 'cash' ? true : undefined), 'cash', 60_000).catch(failed(till));
+        till.s().cashPreset(20);
+        till.s().onCharge();
+        await closed(till);
+        await till.saved();
+        // Nothing is on the reader any more to be paid a second time.
+        await tap(s.server.reader, 'succeeds', '0').catch(() => undefined);
+        await pause(5_000);
+        expect((await payments(id)).map((row) => [row['method'], cents(row['amount'])])).toEqual([['cash', 1516]]);
+      }, 300_000);
+
+      it('a part paid at another till is not taken for the late payment', async () => {
+        const one = device();
+        const two = device();
+        const id = await ticket();
+        const second = await open(who['manager']!, two, id);
+        second.usePos.setState({ view: 'register' });
+        const first = await open(who['cashier']!, one, id);
+        first.usePos.setState({ splitMode: 'amount', splitCustom: '5' });
+        first.s().onCharge();
+        await onReader(first);
+        await tap(s.server.reader, 'succeeds', '0');
+        await until(async () => (first.s().splits.length === 1 ? true : undefined), 'the part', 60_000).catch(failed(first));
+        await first.calm('the figures');
+        await noAnswer(first);
+        first.usePos.setState({ view: 'register' });
+
+        vi.stubGlobal('localStorage', two);
+        await second.s().refreshTicket();
+        await second.calm('the figures');
+        second.s().openPay();
+        second.s().onCharge();
+        await unsure(second);
+        await pause(15_000);
+        expect(second.s().unsure).not.toBeNull();
+        second.s().setMethod('cash');
+        expect([second.s().payMethod, second.s().unsureWay]).toEqual(['card', 'cash']);
+        second.s().payAnyway(true);
+        second.s().cashPreset(20);
+        second.s().onCharge();
+        await closed(second);
+        await second.saved();
+        expect((await payments(id)).reduce((sum, row) => sum + cents(row['amount']), 0)).toBe(1516);
+        await tap(s.server.reader, 'declined').catch(() => undefined);
+      }, 300_000);
+
+      it('parked and merged into another ticket: the till still says it, and asks', async () => {
+        const kept = device();
+        const id = await ticket();
+        const till = await open(who['cashier']!, kept, id);
+        await noAnswer(till);
+        till.usePos.setState({ view: 'register' });
+        till.s().hold();
+        till.s().tapTile(String(mug['id']));
+        await till.calm('the next ticket');
+        till.s().doMerge(till.s().held[0]!.number);
+        await till.calm('the merge');
+        till.s().openPay();
+        await unsure(till);
+        const into = String(till.key(till.s().ticket.rid!));
+        expect(into).not.toBe(String(id));
+        expect(Object.keys(JSON.parse(kept.getItem('pos-charges')!) as object)).toEqual([into]);
+        till.s().setMethod('cash');
+        expect([till.s().payMethod, till.s().unsureWay]).toEqual(['card', 'cash']);
+        till.s().payAnyway(false);
+        // Not on the reader again while nobody has looked.
+        till.s().chargeChecked();
+        await until(async () => (till.s().unsure?.notYet === true ? true : undefined), 'not yet', 60_000).catch(failed(till));
+        expect(till.s().charge).toBeNull();
+        await tap(s.server.reader, 'declined').catch(() => undefined);
+      }, 300_000);
+
+      it('written down by hand, then marked as checked: the ticket closes on that payment', async () => {
+        const kept = device();
+        const id = await ticket();
+        const till = await open(who['cashier']!, kept, id);
+        await noAnswer(till);
+        const attempt = attemptOf(kept, id);
+        await s.insert('payments', { ticket_id: id, method: 'card', amount: 15.16, tip: 0 });
+        ok(await s.staff.post(`/api/v1/payments/activity/attempts/${attempt}/check`, { note: 'Charged. Written down by hand.' }), 204);
+        till.s().chargeChecked();
+        const sale = await closed(till);
+        expect(sale).toMatchObject({ change: 0, paidAlready: true });
+        await till.saved();
+        expect((await payments(id)).map((row) => [row['method'], cents(row['amount'])])).toEqual([['card', 1516]]);
+        expect((await s.one('tickets', id))['status']).toBe('paid');
+        await tap(s.server.reader, 'declined').catch(() => undefined);
+      }, 300_000);
+
+      it.skipIf(!marks)('marked as checked, and charged after all: said, and no other way is offered unasked', async () => {
+        const kept = device();
+        const id = await ticket();
+        const till = await open(who['cashier']!, kept, id);
+        await noAnswer(till);
+        ok(await s.staff.post(`/api/v1/payments/activity/attempts/${attemptOf(kept, id)}/check`, { note: 'Not charged, as far as we see' }), 204);
+        await until(async () => (till.s().unsure === null ? true : undefined), 'the mark', 60_000).catch(failed(till));
+        await tap(s.server.reader, 'succeeds', '0');
+        await until(async () => (till.s().unsure?.taken === true ? true : undefined), 'the till to say that the card was charged', 200_000).catch(failed(till));
+        till.s().setMethod('cash');
+        expect([till.s().payMethod, till.s().unsureWay]).toEqual(['card', 'cash']);
+        expect(await payments(id)).toEqual([]);
       }, 420_000);
     });
   });
