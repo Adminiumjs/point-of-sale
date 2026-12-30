@@ -270,7 +270,10 @@ every total and every open ticket; a shift may stay open. **Reload each till aft
   Somebody has to look at the payment service and mark the payment as checked in Adminium, under **Payments**; then the
   ticket can go on the reader again. For cash, a QR code or a standalone terminal the till asks first, because the guest
   may pay twice. It still knows after a reload, and a payment that turns up late closes the ticket. Newer versions of
-  Adminium tell the till about such a payment; with 0.4.25 the card reader works as before.
+  Adminium tell the till about such a payment.
+- **An amount that is still on the card reader** is shown again after a reload, and the till asks before the money is
+  taken another way. Once Cancel was pressed, an answer that doesn't come no longer holds the till up.
+- **A payment that somebody wrote down in Adminium** counts at the till: with nothing left to pay the ticket just closes.
 - **A card refund that could not be sent** is no longer counted under Refunds in End of day and Close shift. Once its
   money was given back another way, the Refund page no longer says that it is missing.
 
