@@ -628,7 +628,7 @@
   "unsure.takenBand": "Kortet er allerede trukket. Gæsten betaler måske to gange.",
   "unsure.takenBody": "Kortet er allerede trukket. Hvis de penge ikke gives tilbage, betaler gæsten to gange. Når du fortsætter, bekræfter du, at du ved det.",
   "unsure.nothingDue": "Intet mangler at blive betalt: luk bonen",
-  "takeOff.holds": "Beløbet fra bon #{n} står stadig på {reader}. Hold ikke et kort hen til den. Kassen bliver ved med at fjerne det.",
+  "takeOff.holds": "Beløbet fra bon #{n} står stadig på {reader}. Hold ikke et kort hen til den. Kassen prøver fortsat at fjerne det.",
   "takeOff.may": "Beløbet fra bon #{n} står måske stadig på {reader}. Annullér det på selve læseren før det næste kort.",
   "takeOff.isOff": "Det er væk",
   "takeOff.charged": "Kortet blev alligevel trukket for {amount} på {reader}, og bon #{n} var allerede betalt. Giv pengene tilbage i Adminium under Betalinger.",

@@ -628,7 +628,7 @@
   "unsure.takenBand": "La carte a déjà été débitée. Le client paie peut-être deux fois.",
   "unsure.takenBody": "La carte a déjà été débitée. Si cet argent n’est pas rendu, le client paie deux fois. En continuant, vous confirmez que vous le savez.",
   "unsure.nothingDue": "Plus rien à payer : clôturer le ticket",
-  "takeOff.holds": "Le montant du ticket n° {n} est encore sur {reader}. N’y présentez pas de carte. La caisse continue de l’en retirer.",
+  "takeOff.holds": "Le montant du ticket n° {n} est encore sur {reader}. N’y présentez pas de carte. La caisse continue d’essayer de l’en retirer.",
   "takeOff.may": "Le montant du ticket n° {n} est peut-être encore sur {reader}. Annulez-le sur le lecteur avant la prochaine carte.",
   "takeOff.isOff": "C’est retiré",
   "takeOff.charged": "La carte a finalement été débitée de {amount} sur {reader}, alors que le ticket n° {n} était déjà payé. Rendez cet argent dans Adminium, sous Paiements.",

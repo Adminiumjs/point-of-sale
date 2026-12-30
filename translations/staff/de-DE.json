@@ -628,7 +628,7 @@
   "unsure.takenBand": "Die Karte wurde schon belastet. Der Gast zahlt womöglich doppelt.",
   "unsure.takenBody": "Die Karte wurde schon belastet. Wird dieses Geld nicht zurückgegeben, zahlt der Gast doppelt. Wenn Sie fortfahren, bestätigen Sie, dass Sie das wissen.",
   "unsure.nothingDue": "Nichts mehr offen: Bon abschließen",
-  "takeOff.holds": "Auf {reader} steht noch der Betrag von Bon #{n}. Halten Sie keine Karte daran. Die Kasse nimmt ihn weiter herunter.",
+  "takeOff.holds": "Auf {reader} steht noch der Betrag von Bon #{n}. Halten Sie keine Karte daran. Die Kasse versucht weiter, ihn zu entfernen.",
   "takeOff.may": "Auf {reader} steht vielleicht noch der Betrag von Bon #{n}. Brechen Sie ihn vor der nächsten Karte am Lesegerät selbst ab.",
   "takeOff.isOff": "Er ist weg",
   "takeOff.charged": "Auf {reader} wurden doch noch {amount} von der Karte abgebucht, und Bon #{n} war schon bezahlt. Geben Sie das Geld in Adminium unter „Zahlungen“ zurück.",

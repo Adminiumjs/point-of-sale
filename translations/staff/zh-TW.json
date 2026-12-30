@@ -628,7 +628,7 @@
   "unsure.takenBand": "這張卡已經扣款。顧客可能會付兩次。",
   "unsure.takenBody": "這張卡已經扣款。如果這筆錢不退還，顧客就付了兩次。繼續即表示您確認知道這一點。",
   "unsure.nothingDue": "無需再付款：結束這張訂單",
-  "takeOff.holds": "{reader} 上還有訂單 #{n} 的金額。請不要在上面刷卡。收銀台會繼續把它撤下。",
+  "takeOff.holds": "{reader} 上還有訂單 #{n} 的金額。請不要在上面刷卡。收銀台會繼續嘗試把它撤下。",
   "takeOff.may": "{reader} 上可能還有訂單 #{n} 的金額。請先在讀卡機上取消，再刷下一張卡。",
   "takeOff.isOff": "已經撤下",
   "takeOff.charged": "{reader} 最後還是從卡上扣了 {amount}，而訂單 #{n} 之前已經付過款。請到 Adminium 的「付款」頁面退還。",

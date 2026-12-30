@@ -628,7 +628,7 @@
   "unsure.takenBand": "The card was charged already. The guest may be paying twice.",
   "unsure.takenBody": "The card was charged already. If that money isn’t given back, the guest pays twice. By going on you confirm that you know this.",
   "unsure.nothingDue": "Nothing left to pay: close the ticket",
-  "takeOff.holds": "{reader} still has the amount of ticket #{n} on it. Don’t hold a card to it. The till goes on taking it off.",
+  "takeOff.holds": "{reader} still has the amount of ticket #{n} on it. Don’t hold a card to it. The till keeps trying to take it off.",
   "takeOff.may": "{reader} may still have the amount of ticket #{n} on it. Cancel it on the reader itself before the next card.",
   "takeOff.isOff": "It’s off",
   "takeOff.charged": "The card was charged {amount} on {reader} after all, and ticket #{n} had already been paid. Give it back in Adminium, under Payments.",
