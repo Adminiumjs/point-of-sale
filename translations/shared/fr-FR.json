@@ -1,4 +1,7 @@
 {
+  "unsure.title": "La carte a peut-être déjà été débitée",
+  "unsure.marked": "Marqué comme vérifié dans Adminium. Il reste {amount} à payer.",
+  "unsure.alreadyPaid": "Ce ticket était déjà payé. Si vous avez aussi encaissé de l’argent, rendez-le.",
   "unsure.didNot": "Cela n’a pas fonctionné. La carte a peut-être déjà été débitée.",
   "unsure.notCharged": "La carte n’a pas été débitée. Encaissez comme d’habitude.",
   "common.taxInside": "Dont taxe · {pct} %",

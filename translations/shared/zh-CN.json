@@ -1,4 +1,7 @@
 {
+  "unsure.title": "这张卡可能已经扣款",
+  "unsure.marked": "已在 Adminium 中标记为已核查。还需支付 {amount}。",
+  "unsure.alreadyPaid": "这张账单之前已经付过款。如果您也收了钱，请退还。",
   "unsure.didNot": "刚才没有成功。这张卡可能已经扣款。",
   "unsure.notCharged": "这张卡没有扣款。请照常收款。",
   "common.taxInside": "含税 · {pct}%",

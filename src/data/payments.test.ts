@@ -80,6 +80,10 @@ describe('the answers of Adminium’s routes', () => {
     expect(chargeOf({ attemptId: 'pat_1', state: 'on_reader', amount: '1.00', checked: true })).not.toHaveProperty('checked');
     // A state the till does not know is a failure, never a payment.
     expect(chargeOf({ attemptId: 'pat_1', state: 'weird', amount: '1.00' }).state).toBe('failed');
+    // "Failed" with a tip, if it is 0: the card was charged, and only the payment could not be written down.
+    expect(chargeOf({ attemptId: 'pat_1', state: 'failed', amount: '1.00', tip: '0.00', message: 'Checked before.' })).toMatchObject({ state: 'paid', unwritten: true, tip: 0 });
+    expect(chargeOf({ attemptId: 'pat_1', state: 'failed', amount: '1.00', tip: null })).toMatchObject({ state: 'failed', tip: null });
+    expect(chargeOf({ attemptId: 'pat_1', state: 'paid', amount: '1.00', tip: '0.00' })).not.toHaveProperty('unwritten');
     expect(payLinkOf({ id: 'plk_1', url: 'https://pay.example/p/abc', mode: 'live', expiresAt: 5 })).toEqual({ id: 'plk_1', url: 'https://pay.example/p/abc', mode: 'live', expiresAt: 5 });
     expect(payLinkOf(null)).toBeNull();
   });

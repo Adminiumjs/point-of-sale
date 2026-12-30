@@ -56,7 +56,7 @@ import type { ListCondition, SnapshotPort } from './snapshotPort';
 import type { DataSource } from './source';
 import { instant, venueMidnight } from './venueTime';
 import { listAll, listIn } from './listing';
-import { wayOf, type PaymentWay } from './payments';
+import { splitOf, wayOf, type PaymentWay } from './payments';
 import { NO_TAX, rateOfRow, taxOfRow, type RateNo, type TaxSettings } from '../state/tax';
 
 /* --------------------------------------------------------------- the wire */
@@ -762,26 +762,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
         ? []
         : livePayments
             .filter((row) => key(row.ticket_id) === key(current.id))
-            .map((row) => {
-              // One of Offers' cards is known by its last four, and by what it held after it paid.
-              const last4 = row.card_last4 === null || row.card_last4 === undefined || row.card_last4 === '' ? undefined : row.card_last4;
-              const reference = last4 ?? row.reference ?? undefined;
-              const way = wayOf(row);
-              const viaOf = way === 'reader' || way === 'link' || way === 'terminal' ? way : undefined;
-              return {
-                id: key(row.id),
-                // A card reader's payment is a card at the till.
-                method: way === 'reader' ? 'card' : row.method,
-                amount: num(tookBy(row)) + num(row.tip),
-                ...(viaOf === undefined ? {} : { via: viaOf }),
-                ...(viaOf === 'reader' ? { tip: num(row.tip) } : {}),
-                ...(typeof row.payment_last4 === 'string' && row.payment_last4 !== '' ? { last4: row.payment_last4 } : {}),
-                ...(typeof row.paid_with === 'string' && row.paid_with !== '' ? { paidWith: row.paid_with } : {}),
-                ...(typeof row.provider === 'string' && row.provider !== '' ? { provider: row.provider } : {}),
-                ...(reference === undefined ? {} : { reference }),
-                ...(last4 === undefined || row.card_balance_after === null || row.card_balance_after === undefined ? {} : { cardLeft: num(row.card_balance_after) }),
-              };
-            });
+            .map(splitOf);
 
     /* The register's first row: the items the operator featured, else what sells. */
     const featured = [...items].filter((row) => yes(row.featured)).sort(byPosition).map((row) => key(row.id));

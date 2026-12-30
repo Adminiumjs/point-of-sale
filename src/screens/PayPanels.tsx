@@ -100,7 +100,7 @@ export function ReaderPanel({ amount }: { amount: number }) {
     return <StateBox tone="acc" icon="credit-card" title={t('reader.chargeOn', { amount: money(amount), reader: label })} chip={chip} />;
   }
   const cancel = (
-    <button className="pos-press" data-reader-cancel="" disabled={run.cancelling} onClick={s.cancelCharge} style={css(button(false))}>
+    <button className="pos-press" data-reader-cancel="" disabled={run.cancelling || (run.givenUp === true && run.attemptId === null)} onClick={s.cancelCharge} style={css(button(false))}>
       {t('common.cancel')}
     </button>
   );
@@ -166,7 +166,9 @@ export function ReaderPanel({ amount }: { amount: number }) {
 /**
  * The card tab when nobody knows whether the card was charged. No "Try again":
  * the amount goes on the reader again only once somebody marked the earlier
- * charge as checked, which Adminium itself is asked.
+ * charge as checked, which Adminium itself is asked. While Adminium still asks
+ * for the answer nobody has to look yet, and the till can wait on; a card that
+ * was charged without its payment being written down is said as that.
  */
 export function UnsurePanel({ amount }: { amount: number }) {
   const s = usePos();
@@ -175,10 +177,10 @@ export function UnsurePanel({ amount }: { amount: number }) {
   if (unsure === null) return null;
   return (
     <div data-unsure="">
-      <StateBox tone="warn" icon="circle-alert" title={t('unsure.title')} sub={t('unsure.sub', { reader: unsure.reader })}>
-        {tillReader(s) !== null && (
+      <StateBox tone="warn" icon="circle-alert" title={t(unsure.taken === true ? 'unsure.takenTitle' : 'unsure.title')} sub={unsure.taken === true ? t('unsure.takenSub') : t(unsure.open === true ? 'unsure.openSub' : 'unsure.sub', { reader: unsure.reader })}>
+        {(unsure.open === true || tillReader(s) !== null) && (
           <button className="pos-press" data-unsure-checked="" disabled={unsure.asking} onClick={s.chargeChecked} style={css(button(true))}>
-            {t('unsure.checked', { amount: money(amount) })}
+            {unsure.open === true ? t('unsure.wait') : t('unsure.checked', { amount: money(amount) })}
           </button>
         )}
         <button className="pos-press" data-unsure-terminal="" onClick={s.useTerminal} style={css(button(false))}>
@@ -197,10 +199,11 @@ export function UnsurePanel({ amount }: { amount: number }) {
 /** Kept in sight while the money is taken another way. */
 export function UnsureBand() {
   const t = useT();
+  const taken = usePos((s) => s.unsure?.taken === true);
   return (
     <div role="note" data-unsure-band="" style={css('display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:12px 16px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:13.5px;font-weight:700;line-height:1.45;')}>
       <Icon name="circle-alert" size={18} />
-      <span>{t('unsure.band')}</span>
+      <span>{t(taken ? 'unsure.takenBand' : 'unsure.band')}</span>
     </div>
   );
 }
@@ -230,7 +233,7 @@ export function UnsureAsk({ amount }: { amount: number }) {
           </span>
           <h2 id="unsure-ask-title" style={css('margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.35;')}>{t('unsure.askTitle', { amount: money(amount) })}</h2>
         </div>
-        <p id="unsure-ask-body" style={css('margin:14px 0 20px;font-size:15px;color:var(--fg);line-height:1.6;')}>{t('unsure.askBody')}</p>
+        <p id="unsure-ask-body" style={css('margin:14px 0 20px;font-size:15px;color:var(--fg);line-height:1.6;')}>{t(s.unsure?.taken === true ? 'unsure.takenBody' : 'unsure.askBody')}</p>
         <div style={css('display:flex;gap:10px;flex-wrap:wrap;')}>
           <button className="pos-press" data-unsure-no="" onClick={no} style={css('flex:1 1 auto;white-space:nowrap;' + button(true))}>
             {t('unsure.askNo')}

@@ -74,6 +74,13 @@ export function Complete() {
               {t('payment.changeDue')}<span style={css(MONO)}>{money(sale.change)}</span>
             </div>
           )}
+          {/* The card had been charged after all, or a payment was written down meanwhile: it stays until the next order. */}
+          {sale.paidAlready === true && (
+            <div role="alert" data-paid-already="" style={css('display:flex;align-items:center;justify-content:center;gap:10px;max-width:560px;margin:16px auto 0;padding:12px 16px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:14.5px;font-weight:700;line-height:1.5;')}>
+              <Icon name="alert-triangle" size={20} />
+              <span>{t('unsure.alreadyPaid')}</span>
+            </div>
+          )}
         </div>
 
         <div style={css('display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;justify-content:center;')}>

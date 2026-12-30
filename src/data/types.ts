@@ -317,6 +317,8 @@ export interface Sale {
   emailedTo?: string[];
   /** The reductions Adminium applied, one row each (Offers). */
   reductions?: AppliedLine[];
+  /** It had been paid before the cashier was done: the card had been charged after all, or somebody wrote the payment down. */
+  paidAlready?: true;
   /** True while the figures are the till's own estimate (the demo's always are). */
   estimate?: boolean;
   /** What each gift card that paid has left. */

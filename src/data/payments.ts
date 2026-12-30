@@ -15,6 +15,7 @@
  * without from a pay link.
  */
 import type { StaffPayments } from '../staffConnection';
+import type { PayMethod, Split } from './types';
 
 /** A reader paired in Adminium, as a till lists them. */
 export interface TillReader {
@@ -42,6 +43,8 @@ export interface ChargeView {
   message: string | null;
   /** An `unanswered` charge somebody has looked at and marked as checked; an older Adminium does not say it. */
   checked?: true;
+  /** With `paid`: Adminium could not write the payment down by itself. */
+  unwritten?: true;
 }
 
 /** A ticket's pay link: the address its QR carries, and until when it works. */
@@ -133,6 +136,12 @@ export interface KeptCharge {
   unanswered: boolean;
   /** Somebody marked it as checked: nothing is said about it any more, and a payment that turns up late is still taken. */
   checked?: true;
+  /** The card was charged, and the payment is not written down on the ticket. */
+  taken?: true;
+  /** It came with a ticket that was merged into this one: Adminium knows it by that ticket. */
+  moved?: true;
+  /** With no name for it: the payments that were on the ticket already when this till was told. A late one is none of them. */
+  before?: string[];
   /** When it was kept (epoch ms). */
   at: number;
 }
@@ -147,7 +156,7 @@ function keptCharges(): Record<string, KeptCharge> {
     const since = Date.now() - KEPT_FOR;
     return Object.fromEntries(
       Object.entries(read ?? {}).flatMap(([ticket, one]) =>
-        typeof one?.at !== 'number' || one.at < since ? [] : [[ticket, { attemptId: typeof one.attemptId === 'string' ? one.attemptId : null, reader: String(one.reader ?? ''), unanswered: one.unanswered === true, ...(one.checked === true ? { checked: true as const } : {}), at: one.at }]],
+        typeof one?.at !== 'number' || one.at < since ? [] : [[ticket, { attemptId: typeof one.attemptId === 'string' ? one.attemptId : null, reader: String(one.reader ?? ''), unanswered: one.unanswered === true, ...(one.checked === true ? { checked: true as const } : {}), ...(one.taken === true ? { taken: true as const } : {}), ...(one.moved === true ? { moved: true as const } : {}), ...(Array.isArray(one.before) ? { before: one.before.map(String) } : {}), at: one.at }]],
       ),
     );
   } catch {
@@ -170,6 +179,20 @@ export function keepCharge(ticket: string | number, charge: Omit<KeptCharge, 'at
 export function forgetCharge(ticket: string | number): void {
   const { [String(ticket)]: gone, ...rest } = keptCharges();
   if (gone !== undefined) writeCharges(rest);
+}
+
+/**
+ * A ticket merged into another takes its charge along: what is known of it
+ * would be lost with the ticket. False when both hold one: neither may go.
+ */
+export function moveCharge(from: string | number, into: string | number): boolean {
+  const goes = keptCharge(from);
+  if (goes === null || goes.checked === true) return true;
+  const there = keptCharge(into);
+  if (there !== null && there.checked !== true) return false;
+  keepCharge(into, { ...goes, moved: true });
+  forgetCharge(from);
+  return true;
 }
 
 // ── the wire ─────────────────────────────────────────────────────────────────
@@ -197,7 +220,10 @@ const STATES: readonly ChargeState[] = ['sending', 'on_reader', 'processing', 'p
 /** A charge from the terminal routes' `data`. */
 export function chargeOf(raw: unknown): ChargeView {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const state = STATES.includes(r['state'] as ChargeState) ? (r['state'] as ChargeState) : 'failed';
+  const said = STATES.includes(r['state'] as ChargeState) ? (r['state'] as ChargeState) : 'failed';
+  // Only a card that was charged has a tip, if it is 0: such a charge did not fail, its payment could not be written down.
+  const unwritten = said === 'failed' && amount(r['tip']) !== null;
+  const state = unwritten ? 'paid' : said;
   return {
     attemptId: String(r['attemptId'] ?? ''),
     state,
@@ -208,6 +234,7 @@ export function chargeOf(raw: unknown): ChargeView {
     last4: text(r['last4']),
     message: text(r['message']),
     ...(state === 'unanswered' && r['checked'] === true ? { checked: true as const } : {}),
+    ...(unwritten ? { unwritten: true as const } : {}),
   };
 }
 
@@ -218,4 +245,32 @@ export function payLinkOf(raw: unknown): PayLink | null {
   const url = text(r['url']);
   if (id === null || url === null || typeof r['expiresAt'] !== 'number') return null;
   return { id, url, mode: r['mode'] === 'live' ? 'live' : 'test', expiresAt: r['expiresAt'] };
+}
+
+/** A payment on a ticket, from its row, as the till shows it. */
+export function splitOf(row: object): Split {
+  const r = row as Record<string, unknown>;
+  const cents = (value: unknown) => amount(value) ?? 0;
+  const way = wayOf(r as { method: string });
+  const via = way === 'reader' || way === 'link' || way === 'terminal' ? way : undefined;
+  // One of Offers' cards is known by its last four, and by what it held after it paid.
+  const card = text(r['card_last4']);
+  const reference = card ?? r['reference'] ?? undefined;
+  const took = r['method'] === 'gift_card' && amount(r['card_amount']) !== null ? r['card_amount'] : r['amount'];
+  const last4 = text(r['payment_last4']);
+  const paidWith = text(r['paid_with']);
+  const provider = text(r['provider']);
+  return {
+    id: String(r['id']),
+    // A card reader's payment is a card at the till.
+    method: way === 'reader' ? 'card' : (r['method'] as PayMethod),
+    amount: cents(took) + cents(r['tip']),
+    ...(via === undefined ? {} : { via }),
+    ...(via === 'reader' ? { tip: cents(r['tip']) } : {}),
+    ...(last4 === null ? {} : { last4 }),
+    ...(paidWith === null ? {} : { paidWith }),
+    ...(provider === null ? {} : { provider }),
+    ...(reference === undefined ? {} : { reference: String(reference) }),
+    ...(card === null || amount(r['card_balance_after']) === null ? {} : { cardLeft: cents(r['card_balance_after']) }),
+  };
 }

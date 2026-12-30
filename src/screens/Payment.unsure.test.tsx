@@ -70,6 +70,48 @@ describe('a till with no reader of its own', () => {
   });
 });
 
+describe('a charge that is still open', () => {
+  const RUN = { phase: 'sending' as const, attemptId: 'pat_1', readerId: READER.id, label: 'Front counter', amount: 0, tip: null, paidWith: null, last4: null, race: false, cancelling: false, again: true, rid: '1', seq: 1 };
+
+  it('is on the card tab again after a reload, at a till without a reader of its own too', () => {
+    for (const readerId of [READER.id, null]) {
+      const shown = payment({ readerId, charge: RUN });
+      expect(shown).toContain('data-reader-cancel');
+      expect(shown).not.toContain('data-terminal-slip');
+      expect(shown).not.toContain('data-charge=');
+    }
+    expect(payment({ charge: RUN, unsureWay: 'cash' })).toContain('Take it anyway');
+  });
+
+  it('that gives no answer to Cancel: the amount may still be on the reader, and the till can wait on', () => {
+    const shown = payment({ unsure: { ...UNSURE, open: true } });
+    expect(shown).toContain('Front counter hasn’t answered yet, and the amount may still be on it.');
+    expect(shown).toContain('Wait for the reader');
+    expect(shown).not.toContain('mark this payment as checked');
+  });
+});
+
+describe('a card that was charged without its payment being written down', () => {
+  it('is said as that, and asked about in its own words', () => {
+    const shown = payment({ unsure: { ...UNSURE, taken: true }, unsureWay: 'cash' });
+    expect(shown).toContain('The card was charged');
+    expect(shown).toContain('The payment isn’t written down on this ticket.');
+    expect(shown).toContain('If that money isn’t given back, the guest pays twice.');
+    expect(shown).not.toContain('The card may already have been charged');
+    expect(payment({ unsure: { ...UNSURE, taken: true, anyway: true }, payMethod: 'cash' })).toContain('The guest may be paying twice.');
+  });
+});
+
+describe('a ticket with nothing left to pay', () => {
+  const server = { subtotal: 12.8, goods: 12.8, discount: 0, net: 12.8, rates: [], mode: 'added' as const, tax: 1.06, total: 13.86, due: 0, paid: 13.86, applied: [] };
+  it('is only closed, on every tab', () => {
+    for (const payMethod of ['card', 'cash', 'qr'] as const) {
+      const shown = payment({ payMethod, splits: [{ id: 'p-1', method: 'card', amount: 13.86 }], ticket: { number: 7, rid: '1', table: null, seats: 1, openedAt: 0, items: [], server } as never });
+      expect(shown).toContain('Nothing left to pay: close the ticket');
+    }
+  });
+});
+
 describe('Payment without such a charge', () => {
   it('is what it was', () => {
     const shown = payment({});

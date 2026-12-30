@@ -1,4 +1,7 @@
 {
+  "unsure.title": "Die Karte wurde vielleicht schon belastet",
+  "unsure.marked": "In Adminium als geprüft markiert. Noch {amount} offen.",
+  "unsure.alreadyPaid": "Dieser Bon war schon bezahlt. Falls Sie auch Geld dafür genommen haben, geben Sie es zurück.",
   "unsure.didNot": "Das hat gerade nicht geklappt. Die Karte wurde vielleicht schon belastet.",
   "unsure.notCharged": "Die Karte wurde nicht belastet. Kassieren Sie wie gewohnt.",
   "common.taxInside": "Enthält Steuer · {pct} %",

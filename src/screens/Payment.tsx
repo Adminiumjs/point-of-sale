@@ -20,7 +20,7 @@ import { Icon } from '../components/Icon';
 import { ReductionRows, TotalLabel, WhyOff } from '../components/Figures';
 import { css } from '../components/css';
 import { useEffect, type KeyboardEvent } from 'react';
-import { cardPanel, chargeRunning, qrPanel } from '../state/tillPay';
+import { cardPanel, chargeRunning, mayTurnAway, qrPanel } from '../state/tillPay';
 import { LinkPanel, ReaderPanel, TerminalPanel, TestBand, UnsureAsk, UnsureBand, UnsurePanel, splitWords } from './PayPanels';
 
 const MONO = "font-family:'JetBrains Mono',monospace;";
@@ -70,12 +70,19 @@ export function Payment() {
   const qr = qrPanel(s);
   const tipAside = s.tipBefore !== null && ((isCard && panel === 'reader') || (isQr && qr === 'link'));
   const running = chargeRunning(s.charge);
+  // A charge that is still open, or a payment that just came in, is shown whichever way the card tab works.
+  const onReader = panel === 'reader' || (panel === 'terminal' && running);
   // Nobody knows whether the card was charged: said on the card tab, until the cashier takes the money on a terminal all the same.
   const unsure = isCard && s.unsure !== null && s.charge === null && (panel === 'reader' || !s.unsure.anyway);
   // A pay link still open when the screen goes is closed with it: nobody pays a ticket the till no longer waits for.
   useEffect(() => () => usePos.getState().closeLink(), []);
   const back = () => {
-    if (chargeRunning(usePos.getState().charge)) {
+    const { charge } = usePos.getState();
+    if (mayTurnAway(charge)) {
+      s.leaveCharge();
+      return;
+    }
+    if (chargeRunning(charge)) {
       s.showToast(t('reader.stillOn'), 'error');
       return;
     }
@@ -199,6 +206,13 @@ export function Payment() {
     chargeLabel = t('payment.markPaid', { amount: money(target) });
   }
 
+  // Paid already, by whoever: Charge only closes the ticket.
+  const nothingDue = s.connected && server !== undefined && server.due <= 0.005 && rem <= 0.005 && !running;
+  if (nothingDue) {
+    chargeIcon = 'check';
+    chargeLabel = t('unsure.nothingDue');
+  }
+
   // The tabs, in today's order; arrow keys move between them (mirrored in a right-to-left language).
   const tabs = [
     { m: 'cash', l: 'common.cash', ic: 'banknote' },
@@ -220,7 +234,7 @@ export function Payment() {
   // The bar: the reader's Charge only before a charge and after one was cancelled; a pay link has its own buttons.
   const bar = unsure
     ? false
-    : isCard && panel === 'reader'
+    : isCard && onReader
       ? s.charge === null || (!running && s.charge.phase !== 'approved' && s.charge.phase !== 'recording' && s.charge.phase !== 'declined')
       : !(isQr && qr === 'link');
 
@@ -467,8 +481,8 @@ export function Payment() {
               </div>
             )}
 
-            {isCard && !unsure && panel === 'reader' && <ReaderPanel amount={target} />}
-            {isCard && !unsure && panel === 'terminal' && <TerminalPanel amount={target} />}
+            {isCard && !unsure && onReader && <ReaderPanel amount={target} />}
+            {isCard && !unsure && panel === 'terminal' && !onReader && <TerminalPanel amount={target} />}
             {isCard && panel === 'demo' && (
               <div style={css('max-width:460px;margin:8px auto;text-align:center;')}>
                 <div style={css('padding:38px 30px;border-radius:22px;border:1.5px solid ' + cardBorder + ';background:var(--surface);' + (s.card === 'waiting' ? 'animation:pos-cardglow 2.2s infinite;' : ''))}>
@@ -551,7 +565,7 @@ export function Payment() {
               data-charge=""
               className="pos-press"
               onClick={s.onCharge}
-              style={css('width:100%;height:68px;border-radius:17px;border:none;background:' + (chargeEnabled ? 'var(--accent)' : 'var(--surface-3)') + ';color:' + (chargeEnabled ? 'var(--accent-fg)' : 'var(--fg-subtle)') + ';font-size:19px;font-weight:800;cursor:' + (chargeEnabled ? 'pointer' : 'not-allowed') + ';display:flex;align-items:center;justify-content:center;gap:11px;')}
+              style={css('width:100%;height:68px;border-radius:17px;border:none;background:' + (chargeEnabled || nothingDue ? 'var(--accent)' : 'var(--surface-3)') + ';color:' + (chargeEnabled || nothingDue ? 'var(--accent-fg)' : 'var(--fg-subtle)') + ';font-size:19px;font-weight:800;cursor:' + (chargeEnabled || nothingDue ? 'pointer' : 'not-allowed') + ';display:flex;align-items:center;justify-content:center;gap:11px;')}
             >
               <Icon name={chargeIcon} size={22} />
               {chargeLabel}
@@ -560,7 +574,7 @@ export function Payment() {
           )}
         </div>
       </div>
-      {s.unsureWay !== null && s.unsure !== null && <UnsureAsk amount={target} />}
+      {s.unsureWay !== null && (s.unsure !== null || running) && <UnsureAsk amount={target} />}
     </div>
   );
 }

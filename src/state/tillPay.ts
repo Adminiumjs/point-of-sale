@@ -27,7 +27,10 @@
  *
  * NOTHING HERE IS GIVEN UP BLIND. A charge whose answer is lost is followed
  * until Adminium says how it ended; a cancel that loses the race to the card
- * is a payment, and recorded as one.
+ * is a payment, and recorded as one. A charge that is still open when the page
+ * is loaded anew, or when its ticket comes back, is shown again and followed.
+ * While its end is not known the money is taken another way only after the
+ * same question (below); once Cancel was pressed, nobody is kept waiting.
  *
  * WHEN NOBODY KNOWS WHETHER THE CARD WAS CHARGED (`unsure`): Adminium says so
  * when the payment service never answered. Somebody who manages payments looks
@@ -37,14 +40,18 @@
  * confirmed that the guest may pay twice. A payment that turns up late is the
  * ticket's payment, and closes it as any other. Once Adminium says that the
  * charge was marked as checked, the ticket is paid as usual, unasked.
+ *
+ * BEFORE ANYTHING IS OFFERED AGAIN THE TICKET IS READ: somebody may have
+ * written the payment down by hand. With nothing due it closes on the payments
+ * that are on it, and no payment is made up to close it.
  */
 import { t } from '../i18n/ambient';
 import { desk } from '../data/desk';
 import { payDesk } from '../data/payDesk';
-import { approvalOf, forgetCharge, keepCharge, keptCharge, slipErrors, usableReaders, type ChargeView, type KeptCharge, type PayLink, type TillReader } from '../data/payments';
+import { approvalOf, forgetCharge, keepCharge, keptCharge, slipErrors, splitOf, usableReaders, type ChargeView, type KeptCharge, type PayLink, type TillReader } from '../data/payments';
 import { asSinkError, type RowId, type SinkRow } from '../data/sink';
 import type { PayMethod, Split } from '../data/types';
-import { chargeTarget, remaining, round2 } from './calc';
+import { chargeTarget, money, remaining, round2 } from './calc';
 import { outbox } from './writes';
 import type { PosState } from './store';
 
@@ -66,12 +73,16 @@ export interface ReaderRun {
   /** The payment of a charge that had been without an answer turned up. */
   late?: boolean;
   cancelling: boolean;
+  /** Cancel was pressed: from then on the cashier may leave, or take the money another way. */
+  givenUp?: boolean;
+  /** Still open when Payment was opened again: the page was loaded anew, or another ticket was on the register meanwhile. */
+  again?: boolean;
   /** The ticket it is for. */
   rid: string;
   seq: number;
 }
 
-/** A charge of the ticket on the register whose card may have been charged: nobody knows yet. */
+/** A charge of the ticket on the register whose card may have been charged: nobody knows yet, or the payment is not written down. */
 export interface Unsure {
   /** The ticket, as the till and as the database name it. */
   rid: string;
@@ -83,10 +94,14 @@ export interface Unsure {
   notYet: boolean;
   /** The cashier confirmed taking the money another way. */
   anyway: boolean;
+  /** Adminium goes on asking for the answer: nobody has to look yet. */
+  open?: boolean;
+  /** The card was charged, and the payment is not on the ticket. */
+  taken?: boolean;
 }
 
-/** Another way to take the money: a tab, or a standalone terminal on the card tab. */
-export type AnotherWay = PayMethod | 'terminal';
+/** Another way to take the money: a tab, a standalone terminal on the card tab, or the reader once more. */
+export type AnotherWay = PayMethod | 'terminal' | 'reader';
 
 /** Where the ticket's pay link stands, as the QR tab shows it. */
 export type LinkPhase = 'making' | 'waiting' | 'closing' | 'paid' | 'closed' | 'expired' | 'failed';
@@ -123,7 +138,9 @@ export interface TillPayCtx {
   /** Save one payment the till took itself (the slip's approval code and last four in `extra`). */
   savePayment: (split: Split, settles: boolean, extra?: SinkRow) => Promise<boolean>;
   /** A payment is in: add it to the ticket's, and close the ticket when it settles it. `tipless`: no tip of the till's rides on it. */
-  took: (split: Split, settles: boolean, tipless: boolean, left?: number) => void;
+  took: (split: Split, settles: boolean, tipless: boolean, left?: number, already?: boolean) => void;
+  /** Nothing is due any more: close the ticket on the payments that are on it (`tip`: what they carry beside a reader's). */
+  settle: (splits: Split[], tip: number, already: boolean) => void;
   /** Set the till's tip aside, or give it back, as the way chosen now asks. */
   alignTip: () => void;
   refreshTicket: (rid?: string) => Promise<void>;
@@ -132,9 +149,11 @@ export interface TillPayCtx {
 }
 
 /** How often a charge and a pay link are asked about, and how long a result stays on screen (shortened by tests). */
-export const TIMING = { poll: 1_000, linkPoll: 2_000, latePoll: 10_000, shown: 1_400 };
+export const TIMING = { poll: 1_000, linkPoll: 2_000, latePoll: 10_000, shown: 1_400, cancelWait: 30_000, cancelAnswer: 5_000 };
 /** How many times a payment Adminium says it took is looked for in the till's table, a poll apart. */
 const RECORD_WAIT = 60;
+/** The same for a charge nobody waits for any more. */
+const LATE_WAIT = 8;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 let seq = 0;
 
@@ -174,6 +193,10 @@ export function giveTipBack(ctx: Pick<TillPayCtx, 'get' | 'set'>): void {
 /** Whether a charge is on its way: the reader holds the amount, or its payment is being read. */
 export const chargeRunning = (run: ReaderRun | null): boolean =>
   run !== null && (run.phase === 'sending' || run.phase === 'on_reader' || run.phase === 'recording' || run.phase === 'approved' || ((run.phase === 'offline' || run.phase === 'nonet') && run.attemptId !== null));
+
+/** A charge the cashier may turn away from: its answer is overdue. Any other is taken off the reader first. */
+export const mayTurnAway = (run: ReaderRun | null): boolean =>
+  run !== null && chargeRunning(run) && run.phase !== 'recording' && run.phase !== 'approved' && (run.givenUp === true || run.again === true || run.phase === 'offline' || run.phase === 'nonet');
 
 /** The ticket's key on the server, once every change to it is saved. */
 function savedTicket(s: PosState): { rid: string; id: RowId } | null {
@@ -232,6 +255,14 @@ export async function chargeReader(ctx: TillPayCtx): Promise<void> {
   if (amount <= 0) return;
   const whole = amount >= rem - 0.005;
   ctx.set({ charge: { ...base, amount, rid: saved.rid } });
+  // Known before it is sent: a page loaded anew in the middle must not forget that the amount may be on the reader.
+  const earlier = keptCharge(saved.id);
+  const first = earlier === null || earlier.checked === true;
+  if (first) keepCharge(saved.id, { attemptId: null, reader: reader.label, unanswered: false });
+  const notSent = () => {
+    if (earlier === null) forgetCharge(saved.id);
+    else if (first) keepCharge(saved.id, earlier);
+  };
   let view: ChargeView;
   try {
     view = await pd.charge(saved.id, reader.id, whole ? null : amount.toFixed(2));
@@ -241,33 +272,62 @@ export async function chargeReader(ctx: TillPayCtx): Promise<void> {
     const unsure = ctx.get().unsure;
     if (reason === 'reader-busy' && error.details['unanswered'] === true) {
       // An earlier charge of this ticket has no answer yet, whichever till sent it: not the one that was checked.
-      const earlier = keptCharge(saved.id);
-      leaveUnsure(ctx, { rid: saved.rid, id: saved.id }, { attemptId: earlier?.checked === true ? null : (earlier?.attemptId ?? null), reader: reader.label }, unsure !== null);
+      if (first) forgetCharge(saved.id);
+      leaveUnsure(ctx, saved, { attemptId: first ? null : earlier.attemptId, reader: reader.label }, { notYet: unsure !== null });
       return;
     }
-    // Any other reader-busy comes after that question: nothing of this ticket is open any more.
-    if (reason === 'reader-busy') settledUnsure(ctx, saved.id);
+    // More than is due: somebody paid meanwhile. The ticket says how much is left, if anything.
+    if (reason === 'amount') {
+      const now = await readBack(ctx, saved);
+      if (now !== null) {
+        if (now === 'closed') return;
+        if (unsure === null) notSent();
+        else if (ctx.get().unsure !== null) ctx.set({ unsure: { ...unsure, asking: false } });
+        if (current(ctx, mine) !== null) ctx.set({ charge: null });
+        ctx.get().showToast(t('toast.stillOwing', { amount: money(now) }), 'error');
+        return;
+      }
+    }
+    // Any other reader-busy comes after that question: nothing of this ticket is open any more. It says nothing
+    // of a card that was charged already, nor of a charge that came with another ticket.
+    if (unsure !== null && reason === 'reader-busy' && earlier?.taken !== true && earlier?.moved !== true) settledUnsure(ctx, saved.id);
     else if (unsure !== null) {
       // Not asked, or no answer: the card may have been charged still.
       ctx.set({ charge: null, unsure: { ...unsure, asking: false } });
       ctx.get().showToast(t('unsure.didNot'), 'error');
       return;
     }
+    // Sent, and no word came back: the amount may be on the reader all the same.
+    else if (reason === undefined && (error.status === 0 || error.status >= 500)) {
+      if (current(ctx, mine) !== null) leaveUnsure(ctx, saved, { attemptId: null, reader: reader.label }, { open: true });
+      return;
+    } else notSent();
     updateRun(ctx, mine, { phase: error.status === 0 || reason === 'network-off' ? 'nonet' : reason === 'reader-busy' ? 'busy' : reason === 'reader-offline' ? 'offline' : 'failed' });
+    return;
+  }
+  if (current(ctx, mine) === null) {
+    // The cashier turned to something else while it was being sent: known, and off the reader again if they gave it up.
+    if (keptCharge(saved.id) !== null) keepCharge(saved.id, { attemptId: view.attemptId, reader: reader.label, unanswered: false });
+    if (leftBehind.delete(mine)) void pd.cancel(view.attemptId).catch(() => undefined);
     return;
   }
   // Taken by Adminium: whatever was open before was looked at.
   settledUnsure(ctx, saved.id);
   keepCharge(saved.id, { attemptId: view.attemptId, reader: reader.label, unanswered: false });
   updateRun(ctx, mine, { attemptId: view.attemptId, amount: view.amount });
+  if (current(ctx, mine)?.givenUp === true) void cancelReader(ctx);
   await follow(ctx, mine, view, rem);
 }
 
-/** Follow a charge until Adminium says how it ended. */
-async function follow(ctx: TillPayCtx, mine: number, first: ChargeView, rem: number): Promise<void> {
+/** Charges the cashier gave up while they were being sent: taken off the reader as soon as they have a name. */
+const leftBehind = new Set<number>();
+
+/** Follow a charge until Adminium says how it ended. `rem`: what was due when it was sent; null when the ticket has to say. */
+async function follow(ctx: TillPayCtx, mine: number, first: ChargeView, rem: number | null): Promise<void> {
   const pd = payDesk();
   if (pd === null) return;
   let view = first;
+  let unreached = false;
   for (let tick = 0; ; tick += 1) {
     const run = current(ctx, mine);
     if (run === null || run.attemptId === null) return;
@@ -278,6 +338,10 @@ async function follow(ctx: TillPayCtx, mine: number, first: ChargeView, rem: num
       const id = outbox().resolve(run.rid);
       if (id === undefined) return;
       if (view.checked === true) {
+        // Somebody looked, and may have written the payment down: the ticket is read before anything is offered.
+        const due = await readBack(ctx, { rid: run.rid, id });
+        if (due === 'closed' || current(ctx, mine) === null) return;
+        if (due === null) return leaveUnsure(ctx, { rid: run.rid, id }, { attemptId: run.attemptId, reader: run.label });
         keepChecked(id, { attemptId: run.attemptId, reader: run.label });
         ctx.set({ charge: null });
         return void watchCharge(ctx);
@@ -295,35 +359,47 @@ async function follow(ctx: TillPayCtx, mine: number, first: ChargeView, rem: num
     const off = tick % 5 === 4 ? await readerOff(ctx, run.readerId) : run.phase === 'offline';
     if (current(ctx, mine) === null) return;
     // `processing` (the card is being read) is drawn as the charge on the reader: readers seldom say it.
-    updateRun(ctx, mine, { phase: off ? 'offline' : view.state === 'sending' ? 'sending' : 'on_reader' });
+    updateRun(ctx, mine, { phase: unreached ? 'nonet' : off ? 'offline' : view.state === 'sending' ? 'sending' : 'on_reader' });
     await sleep(TIMING.poll);
     if (current(ctx, mine) === null) return;
     try {
       view = await pd.charged(run.attemptId);
+      unreached = false;
     } catch (raw) {
       // No answer: the charge is still where it was. Followed again, never ended blind.
-      if (asSinkError(raw).status === 0) updateRun(ctx, mine, { phase: 'nonet' });
+      unreached = asSinkError(raw).status === 0;
     }
   }
 }
 
-/** The reader took it: wait for the payment in the till's table, show it, and go on. */
-async function recorded(ctx: TillPayCtx, mine: number, view: ChargeView, rem: number): Promise<void> {
-  // What the card was, as the reader said it ("Visa ••4242"); the recorded row says the same once it is in.
-  const told = view.brand !== null && view.last4 !== null ? `${view.brand} ••${view.last4}` : null;
-  updateRun(ctx, mine, { phase: 'recording', tip: view.tip, last4: view.last4, paidWith: told, cancelling: false });
+/** The payment of this charge in the till's table, on this ticket; asked for a few times, a poll apart. */
+async function written(id: RowId, attemptId: string, times: number): Promise<SinkRow | undefined> {
   const d = desk();
-  let row: SinkRow | undefined;
-  for (let i = 0; i < RECORD_WAIT && d !== null && row === undefined; i += 1) {
+  for (let i = 0; i < times && d !== null; i += 1) {
+    if (i > 0) await sleep(TIMING.poll);
     try {
-      row = (await d.rows('payments', { column: 'payment_ref', op: 'eq', value: view.attemptId }, 1))[0];
+      const row = (await d.rows('payments', { column: 'payment_ref', op: 'eq', value: attemptId }, 1))[0];
+      // On the ticket this one was merged from, it is no payment of this ticket.
+      if (row !== undefined) return String(row['ticket_id']) === String(id) ? row : undefined;
     } catch {
       // asked again
     }
-    if (row === undefined) await sleep(TIMING.poll);
   }
+  return undefined;
+}
+
+/** The reader took it: wait for the payment in the till's table, show it, and go on. */
+async function recorded(ctx: TillPayCtx, mine: number, view: ChargeView, rem: number | null): Promise<void> {
+  // What the card was, as the reader said it ("Visa ••4242"); the recorded row says the same once it is in.
+  const told = view.brand !== null && view.last4 !== null ? `${view.brand} ••${view.last4}` : null;
+  updateRun(ctx, mine, { phase: 'recording', amount: view.amount, tip: view.tip, last4: view.last4, paidWith: told, cancelling: false });
+  const before = current(ctx, mine);
+  const id = before === null ? undefined : outbox().resolve(before.rid);
+  const row = id === undefined ? undefined : await written(id, view.attemptId, view.unwritten === true ? 1 : RECORD_WAIT);
   const run = current(ctx, mine);
   if (run === null) return;
+  // Charged, and not on the ticket: said, and never taken for a payment of it.
+  if (row === undefined && id !== undefined) return leaveUnsure(ctx, { rid: run.rid, id }, { attemptId: view.attemptId, reader: run.label }, { taken: true });
   forget(run.rid);
   if (onTicket(ctx, row)) {
     // Read back with the ticket already (a reload): it is there once.
@@ -336,14 +412,16 @@ async function recorded(ctx: TillPayCtx, mine: number, view: ChargeView, rem: nu
   const last4 = row !== undefined && typeof row['payment_last4'] === 'string' && row['payment_last4'] !== '' ? row['payment_last4'] : view.last4;
   updateRun(ctx, mine, { phase: 'approved', paidWith, last4 });
   const split = readerSplit(row, view.amount, tip, run.label, paidWith, last4);
-  await sleep(TIMING.shown);
+  const [now] = await Promise.all([rem === null && id !== undefined ? ticketNow(id) : null, sleep(TIMING.shown)]);
   // A ticket that left the register meanwhile keeps its payment; the till shows it when the ticket is back.
   if (current(ctx, mine) === null) return;
   if (ctx.get().ticket.rid !== run.rid) {
     ctx.set({ charge: null });
     return;
   }
-  ctx.took(split, rem - view.amount <= 0.005, true);
+  if (now !== null) bringPayments(ctx, now.rows, row);
+  const left = rem === null ? (now?.due ?? round2(remaining(ctx.get()) - view.amount)) : round2(rem - view.amount);
+  ctx.took(split, left <= 0.005, true, ...(rem === null ? [Math.max(0, left)] : []));
 }
 
 const readerSplit = (row: SinkRow | undefined, amount: number, tip: number, reader: string, paidWith: string | null, last4: string | null): Split => ({
@@ -368,8 +446,14 @@ const forget = (rid: string): void => {
 export async function cancelReader(ctx: TillPayCtx): Promise<void> {
   const run = ctx.get().charge;
   const pd = payDesk();
-  if (pd === null || run === null || run.attemptId === null || run.cancelling) return;
+  if (pd === null || run === null || run.cancelling) return;
   if (run.phase !== 'sending' && run.phase !== 'on_reader' && run.phase !== 'offline' && run.phase !== 'nonet') return;
+  if (run.givenUp !== true) {
+    updateRun(ctx, run.seq, { givenUp: true });
+    void tooLong(ctx, run.seq);
+  }
+  // Still being sent: it is taken off as soon as it has a name.
+  if (run.attemptId === null) return;
   updateRun(ctx, run.seq, { cancelling: true });
   try {
     const after = await pd.cancel(run.attemptId);
@@ -384,29 +468,73 @@ export async function cancelReader(ctx: TillPayCtx): Promise<void> {
   }
 }
 
-/** Off the reader, to a standalone terminal: what is on the reader is taken off first, as far as it can be told. */
-export async function toTerminal(ctx: TillPayCtx): Promise<void> {
+/** Cancelled at the till, and still no answer: nobody is kept waiting. What may have happened is said, with the ways out. */
+async function tooLong(ctx: TillPayCtx, mine: number): Promise<void> {
+  await sleep(TIMING.cancelWait);
+  const run = current(ctx, mine);
+  if (run === null || !mayTurnAway(run)) return;
+  const id = outbox().resolve(run.rid);
+  if (id === undefined) return;
+  if (run.attemptId === null) leftBehind.add(mine);
+  leaveUnsure(ctx, { rid: run.rid, id }, { attemptId: run.attemptId, reader: run.label }, { open: true });
+}
+
+/**
+ * The cashier takes the money another way while a charge is open, and said
+ * that they know what that may mean: it is taken off the reader as far as it
+ * can be. False when the card was charged after all: that is the payment.
+ */
+export async function turnAway(ctx: TillPayCtx): Promise<boolean> {
   const run = ctx.get().charge;
-  if (run !== null && run.attemptId !== null && chargeRunning(run) && run.phase !== 'recording' && run.phase !== 'approved') {
-    const pd = payDesk();
-    try {
-      const after = pd === null ? null : await pd.cancel(run.attemptId);
-      if (after !== null && after.state === 'cancelled') forget(run.rid);
-      // Nobody knows whether the card was charged: no other way before the cashier was told.
-      if (after !== null && after.state === 'unanswered') {
-        const id = outbox().resolve(run.rid);
-        if (id !== undefined && after.checked === true) keepChecked(id, { attemptId: run.attemptId, reader: run.label });
-        else if (id !== undefined) return leaveUnsure(ctx, { rid: run.rid, id }, { attemptId: run.attemptId, reader: run.label });
-      }
-      // The card was taken after all: that is the payment, not a second one on the terminal.
-      if (after !== null && after.state === 'paid') {
-        updateRun(ctx, run.seq, { race: true, phase: 'on_reader' });
-        return;
-      }
-    } catch {
-      // Not reached: Adminium takes it off the reader itself once the reader is back, and a card taken before is still recorded.
-    }
+  const pd = payDesk();
+  if (run === null || pd === null) return true;
+  updateRun(ctx, run.seq, { cancelling: true, givenUp: true });
+  let after: ChargeView | null = null;
+  try {
+    if (run.attemptId !== null) after = await Promise.race([pd.cancel(run.attemptId), sleep(TIMING.cancelAnswer).then(() => null)]);
+  } catch {
+    // Not reached: Adminium takes it off itself once it can, and a card charged before is still a payment.
   }
+  const now = current(ctx, run.seq);
+  // It ended meanwhile, or the till says already that nobody knows.
+  if (now === null) {
+    const { unsure } = ctx.get();
+    if (unsure !== null && unsure.rid === run.rid) ctx.set({ unsure: { ...unsure, anyway: true, notYet: false } });
+    return ctx.get().ticket.rid === run.rid && ctx.get().view === 'payment';
+  }
+  if (now.phase === 'recording' || now.phase === 'approved') return false;
+  if (after?.state === 'paid') {
+    updateRun(ctx, run.seq, { race: true, cancelling: false });
+    return false;
+  }
+  const id = outbox().resolve(run.rid);
+  if (id === undefined) return false;
+  if (!chargeRunning(now) || after?.state === 'cancelled' || after?.state === 'declined' || after?.state === 'failed') {
+    forgetCharge(id);
+    ctx.set({ charge: null });
+    return true;
+  }
+  if (after?.checked === true) {
+    if ((await readBack(ctx, { rid: run.rid, id })) === 'closed') return false;
+    keepChecked(id, { attemptId: run.attemptId, reader: run.label });
+    ctx.set({ charge: null });
+    return true;
+  }
+  if (run.attemptId === null) leftBehind.add(run.seq);
+  leaveUnsure(ctx, { rid: run.rid, id }, { attemptId: run.attemptId, reader: run.label }, { open: after?.state !== 'unanswered', anyway: true });
+  return true;
+}
+
+/** Leave Payment with a charge whose answer is overdue: it stays known, and is shown again when Payment is. */
+export function leaveCharge(ctx: TillPayCtx): void {
+  const run = ctx.get().charge;
+  if (run === null) return;
+  if (run.attemptId === null && run.givenUp === true) leftBehind.add(run.seq);
+  ctx.set({ charge: null, view: 'register' });
+}
+
+/** To a standalone terminal: nothing is on the reader, or the cashier was asked. */
+export function toTerminal(ctx: TillPayCtx): void {
   ctx.set({ charge: null, cardWay: 'terminal' });
   giveTipBack(ctx);
 }
@@ -414,16 +542,63 @@ export async function toTerminal(ctx: TillPayCtx): Promise<void> {
 // ── a charge without an answer ──────────────────────────────────────────────
 
 /** Nobody knows whether the card was charged: said on the card tab, and kept through a reload. */
-function leaveUnsure(ctx: TillPayCtx, ticket: { rid: string; id: RowId }, charge: Pick<KeptCharge, 'attemptId' | 'reader'>, asked = false): void {
-  keepCharge(ticket.id, { ...charge, unanswered: true });
+function leaveUnsure(ctx: TillPayCtx, ticket: { rid: string; id: RowId }, charge: Pick<KeptCharge, 'attemptId' | 'reader'>, how: { notYet?: boolean; open?: boolean; taken?: boolean; anyway?: boolean } = {}): void {
+  const was = keptCharge(ticket.id);
+  // The same charge, or one this till has no name for either: what else is known of it stays.
+  const { at: _at, checked: _checked, ...same } = was !== null && was.attemptId === charge.attemptId ? was : { at: 0 };
+  keepCharge(ticket.id, { ...same, attemptId: charge.attemptId, reader: charge.reader, unanswered: how.open !== true && how.taken !== true, ...(how.taken === true ? { taken: true as const } : {}) });
   if (ctx.get().ticket.rid !== ticket.rid) {
     ctx.set({ charge: null });
     return;
   }
   void closeLink(ctx, true);
-  ctx.set({ charge: null, unsure: { ...ticket, reader: charge.reader, asking: false, notYet: asked, anyway: false }, unsureWay: null, payMethod: 'card', cardWay: 'reader', slip: EMPTY_SLIP, cash: '' });
+  ctx.set({
+    charge: null,
+    unsure: { ...ticket, reader: charge.reader, asking: false, notYet: how.notYet === true, anyway: how.anyway === true, ...(how.open === true ? { open: true } : {}), ...(how.taken === true ? { taken: true } : {}) },
+    payMethod: 'card',
+    cardWay: 'reader',
+    slip: EMPTY_SLIP,
+    cash: '',
+  });
   ctx.alignTip();
   void watchCharge(ctx);
+}
+
+/** A charge of this ticket is still open as far as this till knows: shown again as it was, and followed. */
+async function pickUp(ctx: TillPayCtx, ticket: { rid: string; id: RowId }, kept: KeptCharge): Promise<void> {
+  const pd = payDesk();
+  const { attemptId } = kept;
+  if (pd === null || attemptId === null) return;
+  const mine = ++seq;
+  const readerId = ctx.get().readers?.find((one) => one.label === kept.reader)?.id ?? '';
+  void closeLink(ctx, true);
+  ctx.set({
+    unsure: null,
+    payMethod: 'card',
+    cardWay: 'reader',
+    slip: EMPTY_SLIP,
+    cash: '',
+    charge: { phase: 'sending', attemptId, readerId, label: kept.reader, amount: 0, tip: null, paidWith: null, last4: null, race: false, cancelling: false, again: true, rid: ticket.rid, seq: mine },
+  });
+  ctx.alignTip();
+  for (;;) {
+    try {
+      const view = await pd.charged(attemptId);
+      if (current(ctx, mine) !== null) await follow(ctx, mine, view, null);
+      return;
+    } catch (raw) {
+      if (current(ctx, mine) === null) return;
+      // No such charge here (another shop's data on the same device): nothing to wait for.
+      if (asSinkError(raw).status === 404) {
+        forgetCharge(ticket.id);
+        ctx.set({ charge: null });
+        return;
+      }
+      updateRun(ctx, mine, { phase: 'nonet' });
+    }
+    await sleep(TIMING.poll);
+    if (current(ctx, mine) === null) return;
+  }
 }
 
 /** It is known now, or somebody looked: the ticket goes on as any other. */
@@ -434,110 +609,207 @@ function settledUnsure(ctx: TillPayCtx, id: RowId): void {
 
 /** Somebody marked it as checked: nothing is said or asked any more. It stays known, for a payment that turns up late. */
 function keepChecked(id: RowId, charge: Pick<KeptCharge, 'attemptId' | 'reader'>): void {
-  if (keptCharge(id)?.checked !== true) keepCharge(id, { attemptId: charge.attemptId, reader: charge.reader, unanswered: false, checked: true });
+  const was = keptCharge(id);
+  if (was?.checked !== true) keepCharge(id, { attemptId: charge.attemptId, reader: charge.reader, unanswered: false, checked: true, ...(was?.moved === true ? { moved: true as const } : {}) });
+}
+
+/** The ticket as Adminium has it now: what is due, and every payment on it. Null: it could not be read. */
+async function ticketNow(id: RowId): Promise<{ due: number; rows: SinkRow[] } | null> {
+  const d = desk();
+  if (d === null) return null;
+  try {
+    const [row, rows] = await Promise.all([d.one('tickets', id), d.rows('payments', { column: 'ticket_id', op: 'eq', value: id }, 200)]);
+    const due = row['due'] === null || row['due'] === undefined || row['due'] === '' ? NaN : Number(row['due']);
+    return Number.isFinite(due) ? { due: round2(due), rows } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Payments on the ticket that this till has not on screen (another till's, one written down by hand): shown with the others. `but`: one that is still to come. */
+function bringPayments(ctx: TillPayCtx, rows: SinkRow[], but?: SinkRow): Split[] {
+  const missing = rows.filter((row) => !onTicket(ctx, row) && String(row['id']) !== String(but?.['id'])).map(splitOf);
+  if (missing.length > 0) ctx.set((s) => ({ splits: s.splits.concat(missing) }));
+  return ctx.get().splits;
+}
+
+/**
+ * Read the ticket again before anything is offered on it. With nothing due it
+ * closes on the payments that are on it; else what is due is on screen, and
+ * answered. Null: it could not be read, or the till has moved on.
+ */
+async function readBack(ctx: TillPayCtx, saved: { rid: string; id: RowId }, already = true): Promise<number | 'closed' | null> {
+  const now = await ticketNow(saved.id);
+  const s = ctx.get();
+  if (now === null || s.view !== 'payment' || s.ticket.rid !== saved.rid || s.paying || savedTicket(s) === null) return null;
+  const splits = bringPayments(ctx, now.rows);
+  if (now.due <= 0.005) {
+    ctx.settle(splits, tipsBeside(now.rows), already);
+    return 'closed';
+  }
+  if (s.ticket.server === undefined || Math.abs(s.ticket.server.due - now.due) > 0.004) await ctx.refreshTicket(saved.rid);
+  return now.due;
+}
+/** The tips on payments that no reader took: a reader's own are counted with its payment. */
+const tipsBeside = (rows: SinkRow[]): number => round2(rows.filter((row) => splitOf(row).via !== 'reader').reduce((sum, row) => sum + Number(row['tip'] ?? 0), 0));
+
+/** Charge pressed with nothing left to pay: the ticket closes on the payments it holds, whoever took them. */
+export async function closePaid(ctx: TillPayCtx): Promise<void> {
+  const saved = savedTicket(ctx.get());
+  if (saved === null) {
+    ctx.get().showToast(t('toast.totalComing'));
+    return;
+  }
+  const now = await readBack(ctx, saved, false);
+  if (now === null) ctx.get().showToast(t('toast.notSaved'), 'error');
+  else if (now !== 'closed') ctx.get().showToast(t('toast.stillOwing', { amount: money(now) }), 'error');
 }
 
 /** Whether the cashier has to be asked before the money is taken this way; the question is then open. */
 export function asksFirst(ctx: Pick<TillPayCtx, 'get' | 'set'>, way: AnotherWay): boolean {
-  const { unsure } = ctx.get();
-  if (unsure === null || unsure.anyway) return false;
+  const { unsure, charge } = ctx.get();
+  if (unsure === null ? !(mayTurnAway(charge) || (way === 'terminal' && chargeRunning(charge))) : unsure.anyway) return false;
   ctx.set({ unsureWay: way });
   return true;
 }
 
-/** "It's checked": Adminium is asked. The amount goes on the reader only once the earlier charge was marked. */
+/**
+ * "It's checked": Adminium is asked. The amount goes on the reader only once
+ * the earlier charge was marked. While Adminium still asks for its answer the
+ * button waits for the reader again.
+ */
 export async function chargeChecked(ctx: TillPayCtx): Promise<void> {
   const { unsure } = ctx.get();
   if (unsure === null || unsure.asking) return;
   ctx.set({ unsure: { ...unsure, asking: true, notYet: false } });
-  const checked = await lookAtCharge(ctx);
-  if (checked || ctx.get().unsure !== null) await chargeReader(ctx);
-  // Not sent (the total is not in yet, the till is offline): asked again by the cashier.
+  const seen = await lookAtCharge(ctx);
+  if (seen === 'closed') return;
   const now = ctx.get().unsure;
-  if (now?.asking === true) ctx.set({ unsure: { ...now, asking: false } });
+  const kept = keptCharge(unsure.id);
+  if (now !== null && now.rid === unsure.rid) {
+    // Charged already, or nobody can say whether it was looked at: the cashier's word, as for any other way.
+    if (now.taken === true || (kept?.moved === true && kept.attemptId === null)) {
+      ctx.set({ unsure: { ...now, asking: false }, unsureWay: 'reader' });
+      return;
+    }
+    if (now.open === true && kept !== null && kept.attemptId !== null) return pickUp(ctx, { rid: now.rid, id: now.id }, kept);
+    // Adminium knows it by the ticket that was merged: it would put this one on the reader unasked.
+    if (kept?.moved === true) {
+      ctx.set({ unsure: { ...now, asking: false, notYet: true } });
+      return;
+    }
+  }
+  if (seen === 'checked' || now !== null) await chargeReader(ctx);
+  // Not sent (the total is not in yet, the till is offline): asked again by the cashier.
+  const after = ctx.get().unsure;
+  if (after?.asking === true) ctx.set({ unsure: { ...after, asking: false } });
 }
+
+/** Nothing is being typed or saved: what was read may be acted on. */
+const idle = (s: PosState): boolean => !s.paying && !chargeRunning(s.charge) && !s.slip.busy && s.slip.done === null;
 
 let watching = 0;
 /**
- * While Payment is open: the charge kept for its ticket is asked about, at
- * once and then now and again. A till that was reloaded learns this way that
- * the card may have been charged, and a payment that turns up late is taken.
+ * While Payment is open: the charge kept for its ticket is shown at once, then
+ * asked about now and again. A till that was reloaded learns this way that the
+ * amount is still on the reader, or that the card may have been charged; and a
+ * payment that turns up late is taken.
  */
 export async function watchCharge(ctx: TillPayCtx): Promise<void> {
   const mine = ++watching;
   for (;;) {
     const s = ctx.get();
     if (mine !== watching || s.view !== 'payment' || payDesk() === null) return;
-    const saved = savedTicket(s);
-    if (saved !== null) {
-      const kept = keptCharge(saved.id);
-      if (kept === null) return;
-      if (kept.unanswered && s.unsure === null && !chargeRunning(s.charge)) return leaveUnsure(ctx, saved, kept);
-      if (!chargeRunning(s.charge) && !s.paying && s.unsure?.asking !== true) await lookAtCharge(ctx);
+    const { rid } = s.ticket;
+    const id = rid === undefined ? undefined : outbox().resolve(rid);
+    const kept = id === undefined ? null : keptCharge(id);
+    if (rid === undefined || id === undefined || kept === null) return;
+    if (s.unsure === null && kept.checked !== true && idle(s)) {
+      if (kept.unanswered || kept.taken === true || kept.attemptId === null) return leaveUnsure(ctx, { rid, id }, kept, { open: !kept.unanswered && kept.taken !== true, taken: kept.taken === true });
+      return pickUp(ctx, { rid, id }, kept);
     }
-    await sleep(TIMING.latePoll);
+    const saved = savedTicket(s);
+    if (saved !== null && idle(s) && s.unsure?.asking !== true) await lookAtCharge(ctx);
+    await sleep(saved === null ? TIMING.poll : TIMING.latePoll);
   }
 }
 
-/** Ask once how the kept charge of the ticket on the register stands; true when somebody has marked it as checked. */
-async function lookAtCharge(ctx: TillPayCtx): Promise<boolean> {
+/** Ask once how the kept charge of the ticket on the register stands: `checked` when somebody has marked it, `closed` when the ticket is paid. */
+async function lookAtCharge(ctx: TillPayCtx): Promise<'checked' | 'closed' | null> {
   const pd = payDesk();
   const d = desk();
   const saved = savedTicket(ctx.get());
   const kept = saved === null ? null : keptCharge(saved.id);
-  if (pd === null || d === null || saved === null || kept === null) return false;
+  if (pd === null || d === null || saved === null || kept === null) return null;
   /** Still this ticket, on Payment, with no money on its way: what was read may be acted on. */
   const mayAct = () => {
     const s = ctx.get();
-    return s.view === 'payment' && s.ticket.rid === saved.rid && !s.paying && !chargeRunning(s.charge);
+    return s.view === 'payment' && s.ticket.rid === saved.rid && idle(s);
   };
   let view: ChargeView | null = null;
   let row: SinkRow | undefined;
-  let due: number | null = null;
   try {
     if (kept.attemptId !== null) {
       view = await pd.charged(kept.attemptId);
-      if (view.state === 'paid') row = (await d.rows('payments', { column: 'payment_ref', op: 'eq', value: kept.attemptId }, 1))[0];
-    } else {
-      // Another till sent it: its payment is told by its row, a reader's, that this till has not seen.
+      if (view.state === 'paid') row = await written(saved.id, kept.attemptId, view.unwritten === true || kept.taken === true ? 1 : LATE_WAIT);
+    } else if (kept.moved !== true) {
+      // This till has no name for it: its payment is a reader's that was not on the ticket when the till was told.
       const rows = await d.rows('payments', { and: [{ column: 'ticket_id', op: 'eq', value: saved.id }, { column: 'payment_ref', op: 'not_null' }] });
-      row = rows.find((one) => !onTicket(ctx, one) && String(one['payment_last4'] ?? '') !== '');
+      const { before } = kept;
+      if (before === undefined) {
+        const still = keptCharge(saved.id);
+        if (still !== null && still.attemptId === null) keepCharge(saved.id, { ...still, before: rows.map((one) => String(one['id'])) });
+      } else row = rows.find((one) => !before.includes(String(one['id'])) && String(one['payment_last4'] ?? '') !== '');
     }
-    if (row !== undefined) due = Number((await d.one('tickets', saved.id))['due'] ?? 0);
   } catch (raw) {
     // No such charge here (another shop's data on the same device): nothing to wait for.
     if (asSinkError(raw).status === 404) settledUnsure(ctx, saved.id);
-    return false;
+    return null;
   }
-  if (!mayAct()) return false;
-  if (row !== undefined) {
-    await arrived(ctx, saved, kept, row, view, due ?? 0);
-    return false;
+  if (!mayAct()) return null;
+  if (row !== undefined) return arrived(ctx, saved, kept, row, view);
+  const told = ctx.get().unsure;
+  if (view?.state === 'paid' && told?.taken !== true) leaveUnsure(ctx, saved, kept, { taken: true });
+  if (told === null && (view?.state === 'paid' || kept.checked === true)) return kept.checked === true ? 'checked' : null;
+  // Somebody may have written the payment down by hand: read before anything is offered, whatever became of the charge.
+  const due = await readBack(ctx, saved);
+  if (due === 'closed') return 'closed';
+  if (!mayAct() || due === null || view === null) return null;
+  const now = ctx.get().unsure;
+  if (view.state === 'unanswered') {
+    if (view.checked === true) {
+      keepChecked(saved.id, kept);
+      if (now !== null) {
+        ctx.set({ unsure: null, unsureWay: null });
+        ctx.get().showToast(t('unsure.marked', { amount: money(due) }));
+      }
+      return 'checked';
+    }
+    // Adminium gave up asking: from now on somebody has to look.
+    if (now === null) leaveUnsure(ctx, saved, kept);
+    else if (now.open === true) {
+      keepCharge(saved.id, { ...kept, unanswered: true });
+      ctx.set({ unsure: { ...now, open: false } });
+    }
+    return null;
   }
-  if (view === null) return false;
-  if (view.state === 'unanswered' && view.checked === true) {
-    keepChecked(saved.id, kept);
-    if (ctx.get().unsure !== null) ctx.set({ unsure: null, unsureWay: null });
-    return true;
-  }
-  if (view.state === 'unanswered' && ctx.get().unsure === null) leaveUnsure(ctx, saved, kept);
-  if (view.state === 'cancelled' || view.state === 'declined') {
-    const told = ctx.get().unsure !== null;
+  // "Failed" ends one that nobody was told of. Told, it stays a person's: it does not say that nothing was taken.
+  if (view.state === 'cancelled' || view.state === 'declined' || (view.state === 'failed' && !kept.unanswered)) {
     settledUnsure(ctx, saved.id);
-    if (told) ctx.get().showToast(t('unsure.notCharged'), 'success');
-    return false;
+    if (now !== null) ctx.get().showToast(t('unsure.notCharged'), 'success');
   }
-  // Ended before anybody was told of it. Told, it stays a person's: "failed" does not say that nothing was taken.
-  if (view.state === 'failed' && !kept.unanswered) forgetCharge(saved.id);
-  return false;
+  return null;
 }
 
 /** The payment of the kept charge is in after all: it is the ticket's, and closes it when it settles it. */
-async function arrived(ctx: TillPayCtx, saved: { rid: string; id: RowId }, kept: KeptCharge, row: SinkRow, view: ChargeView | null, due: number): Promise<void> {
+async function arrived(ctx: TillPayCtx, saved: { rid: string; id: RowId }, kept: KeptCharge, row: SinkRow, view: ChargeView | null): Promise<'closed' | null> {
+  const ticket = await ticketNow(saved.id);
+  const s = ctx.get();
+  if (ticket === null || s.view !== 'payment' || s.ticket.rid !== saved.rid || !idle(s)) return null;
   settledUnsure(ctx, saved.id);
   if (onTicket(ctx, row)) {
     void ctx.refreshTicket(saved.rid);
-    return;
+    return null;
   }
   const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
   const tip = view?.tip ?? Number(row['tip'] ?? 0);
@@ -549,15 +821,18 @@ async function arrived(ctx: TillPayCtx, saved: { rid: string; id: RowId }, kept:
   ctx.set({
     payMethod: 'card',
     cash: '',
+    slip: EMPTY_SLIP,
     charge: { phase: 'approved', attemptId: kept.attemptId, readerId: '', label: kept.reader, amount, tip, paidWith, last4, race: false, late: true, cancelling: false, rid: saved.rid, seq: mine },
   });
   await sleep(TIMING.shown);
-  if (current(ctx, mine) === null) return;
+  if (current(ctx, mine) === null) return null;
   if (ctx.get().ticket.rid !== saved.rid) {
     ctx.set({ charge: null });
-    return;
+    return null;
   }
-  ctx.took(readerSplit(row, amount, tip, kept.reader, paidWith, last4), due <= 0.005, true, due);
+  bringPayments(ctx, ticket.rows, row);
+  ctx.took(readerSplit(row, amount, tip, kept.reader, paidWith, last4), ticket.due <= 0.005, true, ticket.due, true);
+  return ticket.due <= 0.005 ? 'closed' : null;
 }
 
 // ── the standalone terminal ─────────────────────────────────────────────────

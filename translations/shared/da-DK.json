@@ -1,4 +1,7 @@
 {
+  "unsure.title": "Kortet er måske allerede trukket",
+  "unsure.marked": "Markeret som tjekket i Adminium. Der mangler stadig {amount}.",
+  "unsure.alreadyPaid": "Denne bon var allerede betalt. Hvis du også har taget imod penge for den, så giv dem tilbage.",
   "unsure.didNot": "Det lykkedes ikke lige nu. Kortet er måske allerede trukket.",
   "unsure.notCharged": "Kortet blev ikke trukket. Tag betalingen som normalt.",
   "common.taxInside": "Heraf moms · {pct} %",

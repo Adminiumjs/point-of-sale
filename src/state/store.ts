@@ -17,7 +17,7 @@ import { seedTicket } from '../data/demo';
 import { asSinkError, dbKey, type RowId, type SinkError, type SinkRow } from '../data/sink';
 import { desk, type Desk } from '../data/desk';
 import type { StaffAccess, StaffPayments } from '../staffConnection';
-import { chooseReader, chosenReader, forgetCharge, keptCharge, NO_PAYMENTS, sendsBack, type RefundReason, type TillReader } from '../data/payments';
+import { chooseReader, chosenReader, forgetCharge, keptCharge, moveCharge, NO_PAYMENTS, sendsBack, type RefundReason, type TillReader } from '../data/payments';
 import { payDesk } from '../data/payDesk';
 import {
   asksFirst,
@@ -34,6 +34,9 @@ import {
   recordSlip as recordTerminalSlip,
   setTipAside,
   toTerminal,
+  leaveCharge,
+  turnAway,
+  closePaid,
   watchCharge,
   type AnotherWay,
   type LinkRun,
@@ -574,6 +577,8 @@ export interface PosState {
   chargeChecked: () => void;
   /** Payment is open: ask how the charge kept for its ticket stands. */
   watchCharge: () => void;
+  /** Leave Payment while a charge's answer is overdue. */
+  leaveCharge: () => void;
   /** The money is taken another way although the card may have been charged: the cashier's word, or their No. */
   payAnyway: (yes: boolean) => void;
   setSlip: (field: 'code' | 'last4', value: string) => void;
@@ -1525,6 +1530,8 @@ export const usePos = create<PosState>()((set, get) => {
   const savePayment = async (split: Split, settles: boolean, extra: SinkRow = {}): Promise<boolean> => {
     const rid = ensureTicket();
     const tip = settles ? tipAmt(get()) : 0;
+    // Nothing to take is no payment.
+    if (split.amount <= 0.004) return false;
     if (settles) settleTip = tip;
     const id = deviceKey();
     split.id = id;
@@ -1548,7 +1555,8 @@ export const usePos = create<PosState>()((set, get) => {
         onRefused: (error) => {
           // More than is owing: the server says what is, and the ticket is read again.
           if (error.code === 'BALANCE_EXCEEDED' && !blank(error.details['balance'])) {
-            get().showToast(t('toast.stillOwing', { amount: money(num(error.details['balance'])) }), 'error');
+            const balance = num(error.details['balance']);
+            get().showToast(balance <= 0.005 ? t('unsure.alreadyPaid') : t('toast.stillOwing', { amount: money(balance) }), 'error');
             void refreshTicket(rid);
           } else refused(error);
         },
@@ -1564,14 +1572,14 @@ export const usePos = create<PosState>()((set, get) => {
    * settles it. `tipless`: the payment carried no tip of the till's (a reader
    * collects its own, inside the split; a pay link takes none).
    */
-  const took = (split: Split, settles: boolean, tipless: boolean, left?: number) => {
+  const took = (split: Split, settles: boolean, tipless: boolean, left?: number, already = false) => {
     const now = get();
     const splits = now.splits.concat([split]);
     set({ charge: null, link: null, slip: EMPTY_SLIP });
     if (settles) {
       if (tipless) settleTip = 0;
       set({ tipBefore: null });
-      void finalize(splits, 0);
+      void finalize(splits, 0, already);
       return;
     }
     set({ splits, ...clearAmountSplit(now) });
@@ -1584,6 +1592,13 @@ export const usePos = create<PosState>()((set, get) => {
     set,
     savePayment,
     took,
+    settle: (splits, tip, already) => {
+      // It is being closed already.
+      if (closing > 0) return;
+      settleTip = tip;
+      set({ charge: null, link: null, slip: EMPTY_SLIP, unsure: null, unsureWay: null, tipBefore: null });
+      void finalize(splits, 0, already);
+    },
     alignTip: () => alignTip(),
     refreshTicket: (rid) => refreshTicket(rid),
     awaitingTotal: () => awaitingTotal(),
@@ -1773,7 +1788,17 @@ export const usePos = create<PosState>()((set, get) => {
     else giveTipBack(payCtx);
   };
 
-  const finalize = async (splits: Split[], change: number) => {
+  /** `already`: the ticket had been paid before the cashier was done, and the receipt's screen says so. */
+  const finalize = async (splits: Split[], change: number, already = false) => {
+    closing += 1;
+    try {
+      await close(splits, change, already);
+    } finally {
+      closing -= 1;
+    }
+  };
+  let closing = 0;
+  const close = async (splits: Split[], change: number, already: boolean) => {
     const before = get();
     const rid = before.ticket.rid;
     // The till's own tip, and what guests chose on a card reader (inside those payments).
@@ -1863,6 +1888,7 @@ export const usePos = create<PosState>()((set, get) => {
       at: Date.now(),
       staff: curStaffOf(s).name,
       ...(s.ticket.server === undefined || s.ticket.server.applied.length === 0 ? {} : { reductions: s.ticket.server.applied }),
+      ...(already ? { paidAlready: true as const } : {}),
       ...(showsEstimate(s) ? { estimate: true } : {}),
       ...(cardBalances.length === 0 ? {} : { cardBalances }),
       ...(newCards.length === 0 ? {} : { newCards }),
@@ -2682,6 +2708,14 @@ export const usePos = create<PosState>()((set, get) => {
         set({ moveOpen: false });
         return;
       }
+      // Its card may have been charged: what the till knows of that goes along, or the merge would lose it.
+      const from = h.rid === undefined ? undefined : outbox().resolve(h.rid);
+      const here = s.ticket.rid === undefined ? undefined : outbox().resolve(s.ticket.rid);
+      if (from !== undefined && here !== undefined && !moveCharge(from, here)) {
+        set({ moveOpen: false });
+        get().showToast(t('unsure.title'), 'error');
+        return;
+      }
       /*
        * Merge by line key rather than concatenating.
        *
@@ -2693,6 +2727,15 @@ export const usePos = create<PosState>()((set, get) => {
        */
       // On the record: the held ticket's lines move over, and it is closed as merged.
       const into = ensureTicket();
+      if (from !== undefined && here === undefined) {
+        void outbox()
+          .idle(into)
+          .then(() => {
+            const id = outbox().resolve(into);
+            if (id !== undefined) moveCharge(from, id);
+          });
+      }
+      if (h.rid !== undefined && get().charge?.rid === h.rid) set({ charge: null });
       const move = (rewards: string[]) => {
         for (const x of h.items) {
           if (x.rid !== undefined) void outbox().update(h.rid ?? into, 'ticket_items', x.rid, { ticket_id: into }, { onRefused: refused });
@@ -3237,11 +3280,12 @@ export const usePos = create<PosState>()((set, get) => {
         return;
       }
       // A card on the reader is a payment on its way: it is taken off the reader first, never left running beside another.
+      // One whose answer is overdue keeps nobody waiting: the cashier is asked, as for a charge without an answer.
+      if (m !== 'card' && asksFirst(payCtx, m)) return;
       if (chargeRunning(cur.charge)) {
         get().showToast(t('reader.stillOn'), 'error');
         return;
       }
-      if (m !== 'card' && asksFirst(payCtx, m)) return;
       // Leaving the QR tab closes the pay link it showed: nobody pays a ticket the till no longer waits for.
       if (cur.link !== null) void closePayLink(payCtx, true);
       set({ payMethod: m, cash: '', card: 'waiting', charge: null, slip: EMPTY_SLIP });
@@ -3257,17 +3301,25 @@ export const usePos = create<PosState>()((set, get) => {
     chargeChecked: () => void chargeChecked(payCtx),
     watchCharge: () => void watchCharge(payCtx),
     payAnyway: (yes) => {
-      const { unsure, unsureWay: way } = get();
+      const { unsure, unsureWay: way, charge } = get();
       set({ unsureWay: null });
-      if (!yes || unsure === null || way === null) return;
-      set({ unsure: { ...unsure, anyway: true, notYet: false } });
-      if (way === 'terminal' || way === 'card') get().setCardWay('terminal');
-      else get().setMethod(way);
+      if (!yes || way === null) return;
+      const go = () => {
+        if (way === 'reader') void chargeReader(payCtx);
+        else if (way === 'terminal' || way === 'card') get().setCardWay('terminal');
+        else get().setMethod(way);
+      };
+      if (unsure !== null) {
+        if (way !== 'reader') set({ unsure: { ...unsure, anyway: true, notYet: false } });
+        go();
+      } else if (chargeRunning(charge)) void turnAway(payCtx).then((gone) => (gone ? go() : undefined));
+      else go();
     },
     cancelCharge: () => void cancelOnReader(payCtx),
     useTerminal: () => {
-      if (!asksFirst(payCtx, 'terminal')) void toTerminal(payCtx);
+      if (!asksFirst(payCtx, 'terminal')) toTerminal(payCtx);
     },
+    leaveCharge: () => leaveCharge(payCtx),
     dropCharge: () => {
       if (chargeRunning(get().charge)) return;
       set({ charge: null });
@@ -3341,11 +3393,16 @@ export const usePos = create<PosState>()((set, get) => {
       }
       /*
        * Nothing left to take: a reader or a pay link took the rest while this
-       * till was away (a reload, another screen). The payments are Adminium's
-       * and already on the ticket; it only closes.
+       * till was away (a reload, another screen), or somebody wrote a payment
+       * down. The payments are on the ticket already; it only closes, and no
+       * payment of nothing is written for it.
        */
-      if (cur.connected && cur.ticket.server !== undefined && cur.ticket.server.due <= 0.005 && remaining(cur) <= 0.005 && cur.splits.length > 0 && !cur.paying) {
-        settleTip = 0;
+      if (cur.connected && cur.ticket.server !== undefined && cur.ticket.server.due <= 0.005 && remaining(cur) <= 0.005 && !cur.paying && !chargeRunning(cur.charge)) {
+        void closePaid(payCtx);
+        return;
+      }
+      // The same for the demo's ticket that is on the house: there is nobody to ask.
+      if (!cur.connected && cur.ticket.items.length > 0 && remaining(cur) <= 0.005 && !cur.paying) {
         void finalize(cur.splits, 0);
         return;
       }
@@ -4441,7 +4498,7 @@ export const usePos = create<PosState>()((set, get) => {
       }
       // This ticket's card may have been charged: Payment says so, and asks, before anything else pays.
       const saved = s.ticket.rid === undefined ? undefined : outbox().resolve(s.ticket.rid);
-      if (s.connected && s.unsure?.anyway !== true && (s.unsure !== null || (saved !== undefined && keptCharge(saved)?.unanswered === true))) {
+      if (s.connected && s.unsure?.anyway !== true && (s.unsure !== null || (saved !== undefined && keptCharge(saved) !== null && keptCharge(saved)?.checked !== true))) {
         toPayment();
         return;
       }
@@ -4909,6 +4966,8 @@ usePos.subscribe((st, was) => {
 usePos.subscribe((st, was) => {
   const moved = st.ticket.rid !== was.ticket.rid;
   if (st.unsure !== null && st.unsure.rid !== st.ticket.rid) usePos.setState({ unsure: null, unsureWay: null });
+  // The charge ended while the cashier was being asked about it: there is nothing to answer any more.
+  else if (st.unsureWay !== null && st.unsure === null && (st.charge === null || !chargeRunning(st.charge) || st.charge.phase === 'recording' || st.charge.phase === 'approved')) usePos.setState({ unsureWay: null });
   if (st.view === 'payment' && st.connected && (was.view !== 'payment' || moved || !was.connected)) st.watchCharge();
 });
 

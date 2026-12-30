@@ -1,4 +1,7 @@
 {
+  "unsure.title": "The card may already have been charged",
+  "unsure.marked": "Marked as checked in Adminium. {amount} is still to pay.",
+  "unsure.alreadyPaid": "This ticket had already been paid. If you also took money for it, give it back.",
   "unsure.didNot": "That didn’t work just now. The card may already have been charged.",
   "unsure.notCharged": "The card was not charged. Take the payment as usual.",
   "common.taxInside": "Includes tax · {pct}%",

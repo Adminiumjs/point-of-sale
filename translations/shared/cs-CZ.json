@@ -1,4 +1,7 @@
 {
+  "unsure.title": "Z karty už se možná platilo",
+  "unsure.marked": "V Adminiu označeno jako zkontrolované. Zbývá zaplatit {amount}.",
+  "unsure.alreadyPaid": "Tento účet už byl zaplacený. Pokud jste za něj také vzali peníze, vraťte je.",
   "unsure.didNot": "Teď se to nepovedlo. Z karty už se možná platilo.",
   "unsure.notCharged": "Z karty se nezaplatilo. Přijměte platbu jako obvykle.",
   "common.taxInside": "Z toho daň · {pct} %",
