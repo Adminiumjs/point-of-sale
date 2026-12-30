@@ -47,6 +47,7 @@ describe.each(Object.entries(WHO))('a charge without an answer, for a %s', (_who
   it('asks before the money is taken another way, and says what is confirmed', () => {
     const shown = payment({ ...state, unsure: UNSURE, unsureWay: 'cash' });
     expect(shown).toMatch(/role="alertdialog"/);
+    expect(shown).toContain('Take the $13.86 another way?');
     expect(shown).toContain('the guest pays twice, and one payment has to be given back. By going on you confirm that you know this.');
     expect(shown).toContain('Take it anyway');
     // Confirmed: it stays in sight on the other tabs.

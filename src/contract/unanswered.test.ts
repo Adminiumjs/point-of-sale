@@ -173,7 +173,7 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
         }, 'Adminium to say that nobody knows', 150_000);
 
         // Another till has the ticket by now: Adminium tells it when it charges.
-        first.usePos.setState({ view: 'register' });
+        first.usePos.setState({ view: 'register', charge: null });
         const second = await open(who['manager']!, device(), id);
         second.s().onCharge();
         await unsure(second);

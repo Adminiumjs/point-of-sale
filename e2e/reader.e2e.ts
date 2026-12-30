@@ -327,6 +327,7 @@ test.describe('the till’s card reader on a built Adminium', () => {
         // Cash: asked first. Escape takes nothing, and the way back is where it was.
         await page.locator('[data-method="cash"]').click();
         const ask = page.getByRole('alertdialog');
+        await expect(ask).toContainText('Take the $8.98 another way?');
         await expect(ask).toContainText('the guest pays twice, and one payment has to be given back');
         await axe(page, 'before the money is taken another way', failures);
         await page.keyboard.press('Escape');
