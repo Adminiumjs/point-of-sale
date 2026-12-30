@@ -273,6 +273,8 @@ every total and every open ticket; a shift may stay open. **Reload each till aft
   Adminium tell the till about such a payment.
 - **An amount that is still on the card reader** is shown again after a reload, and the till asks before the money is
   taken another way. Once Cancel was pressed, an answer that doesn't come no longer holds the till up.
+  When the line drops meanwhile, the till goes on taking the amount off the reader, also after the ticket is closed, and
+  says on every screen that it is still there. A card charged after all is shown as money to give back.
 - **A payment that somebody wrote down in Adminium** counts at the till: with nothing left to pay the ticket just closes.
 - **A card refund that could not be sent** is no longer counted under Refunds in End of day and Close shift. Once its
   money was given back another way, the Refund page no longer says that it is missing.

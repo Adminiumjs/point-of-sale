@@ -14,6 +14,9 @@
  *   - one written down by hand counts, before anything is offered again;
  *   - an amount still on the reader is shown again after a reload, and taken
  *     off before the money is taken another way;
+ *   - when the line drops during that, it comes off once the line is back,
+ *     also after the ticket was closed: the next guest pays by card, and no
+ *     card pays the closed ticket;
  *   - an earlier part payment is not the late one, and a merged ticket brings
  *     what is known along.
  *
@@ -226,6 +229,62 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
         await tap(s.server.reader, 'succeeds', '0').catch(() => undefined);
         await pause(5_000);
         expect((await payments(id)).map((row) => [row['method'], cents(row['amount'])])).toEqual([['cash', 1516]]);
+      }, 300_000);
+
+      it('the line drops while the amount is to come off: cash is taken, it comes off later, and the next guest pays by card', async () => {
+        const kept = device();
+        const id = await ticket();
+        let till = await open(who['cashier']!, kept, id);
+        till.s().onCharge();
+        await onReader(till);
+        till.usePos.setState({ view: 'register' });
+        till = await open(who['cashier']!, kept, id);
+        await onReader(till);
+        till.s().setMethod('cash');
+        till.line.up = false;
+        till.s().payAnyway(true);
+        await until(async () => (till.s().payMethod === 'cash' ? true : undefined), 'cash', 60_000).catch(failed(till));
+        // Said while it is there.
+        expect(till.s().takeOff.map((one) => [one.ticket, one.state])).toEqual([[String(id), 'on']]);
+        till.line.up = true;
+        await till.s().refreshTicket();
+        till.s().cashPreset(20);
+        till.s().onCharge();
+        await closed(till);
+        await till.saved();
+        await until(async () => (till.s().takeOff.length === 0 ? true : undefined), 'the amount to come off', 60_000).catch(failed(till));
+        expect(kept.getItem('pos-take-off')).toBeNull();
+
+        const next = await ticket();
+        const other = await open(who['cashier']!, kept, next);
+        other.s().onCharge();
+        await onReader(other);
+        await tap(s.server.reader, 'succeeds', '0');
+        await closed(other);
+        await other.saved();
+        const rows = async (ticketId: unknown) => (await payments(ticketId)).map((row) => [row['method'], cents(row['amount'])]);
+        expect([await rows(id), await rows(next)]).toEqual([[['cash', 1516]], [['online', 1516]]]);
+      }, 300_000);
+
+      it('the page is loaded anew after that, with the line still down: it comes off all the same', async () => {
+        const kept = device();
+        const id = await ticket();
+        let till = await open(who['cashier']!, kept, id);
+        till.s().onCharge();
+        await onReader(till);
+        till.usePos.setState({ view: 'register' });
+        till = await open(who['cashier']!, kept, id);
+        await onReader(till);
+        till.s().setMethod('cash');
+        till.line.up = false;
+        till.s().payAnyway(true);
+        await until(async () => (till.s().payMethod === 'cash' ? true : undefined), 'cash', 60_000).catch(failed(till));
+        till.usePos.setState({ view: 'register' });
+        expect(JSON.parse(kept.getItem('pos-take-off')!)).toHaveLength(1);
+        till = await open(who['cashier']!, kept, id);
+        await until(async () => (till.s().takeOff.length === 0 ? true : undefined), 'the amount to come off', 60_000).catch(failed(till));
+        await expect(tap(s.server.reader, 'succeeds', '0')).rejects.toThrow();
+        expect(await payments(id)).toEqual([]);
       }, 300_000);
 
       it('a part paid at another till is not taken for the late payment', async () => {
