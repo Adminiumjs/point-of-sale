@@ -1,4 +1,6 @@
 {
+  "unsure.didNot": "刚才没有成功。这张卡可能已经扣款。",
+  "unsure.notCharged": "这张卡没有扣款。请照常收款。",
   "common.taxInside": "含税 · {pct}%",
   "tipAfter.saved": "小费已保存：{amount}",
   "tipAfter.askManager": "请找经理处理。班次已结束，或这张小票由别人开单。",

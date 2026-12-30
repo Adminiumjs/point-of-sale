@@ -1,4 +1,6 @@
 {
+  "unsure.didNot": "Det lykkedes ikke lige nu. Kortet er måske allerede trukket.",
+  "unsure.notCharged": "Kortet blev ikke trukket. Tag betalingen som normalt.",
   "common.taxInside": "Heraf moms · {pct} %",
   "tipAfter.saved": "Drikkepenge gemt: {amount}",
   "tipAfter.askManager": "Spørg en leder. Vagten er lukket, eller en anden tog imod denne bon.",

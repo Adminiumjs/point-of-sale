@@ -16,14 +16,17 @@
  *   - the QR tab: the ticket's pay link, closed by Cancel, and the ticket
  *     closed when the guest pays it; "Mark paid" as always while guests
  *     cannot pay online;
+ *   - a charge whose answer never came: the card may have been charged, so no
+ *     "try again", and another way only after the cashier's word; known after
+ *     a reload; over once the payment turns up, or once it was looked at;
  *   - payments off, or no reader for this till: the card tab is a standalone
  *     terminal, and the tip stays the till's.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setDesk, type Desk, type DeskReply } from '../data/desk';
 import { setPayDesk, type PayDesk } from '../data/payDesk';
-import type { ChargeView, PayLink, TillReader } from '../data/payments';
+import { keepCharge, keptCharge, type ChargeView, type PayLink, type TillReader } from '../data/payments';
 import { SinkError, memorySink, type DataSink, type MemorySink, type SinkRow } from '../data/sink';
 import { remaining, tipAmt } from './calc';
 import { usePos } from './store';
@@ -137,6 +140,9 @@ const toPayment = async () => {
 beforeEach(() => {
   TIMING.poll = 5;
   TIMING.linkPoll = 5;
+  TIMING.latePoll = 5;
+  const kept = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) });
   TIMING.shown = 5;
   sink = memorySink({ firstNumber: 2001 });
   setSink(sink);
@@ -147,8 +153,11 @@ beforeEach(() => {
   usePos.setState({ ticket: { number: 1, table: null, seats: 2, openedAt: 0, items: [] }, held: [], kds: [], discount: null, view: 'register', cardPrints: [] });
 });
 afterEach(() => {
+  // Nothing goes on asking behind the next test's back.
+  usePos.setState({ view: 'register' });
   setDesk(null);
   setPayDesk(null);
+  vi.unstubAllGlobals();
 });
 
 describe('the till’s card reader', () => {
@@ -295,6 +304,259 @@ describe('the till’s card reader', () => {
     await until(() => s().charge?.phase === 'on_reader', 'the charge');
     s().setMethod('cash');
     expect(s().payMethod).toBe('card');
+  });
+});
+
+describe('a charge whose answer never came', () => {
+  /** What Adminium says while nobody has marked the charge as checked. */
+  const notChecked = () => new SinkError('An earlier card payment got no answer', 'refused', 409, 'CONFLICT', null, { reason: 'reader-busy', unanswered: true });
+  /** The page loaded anew: the ticket and its payments are read back, what the device keeps stays. */
+  const reload = async () => {
+    const { ticket, splits } = s();
+    usePos.setState(INITIAL, true);
+    usePos.setState({ ticket, splits, held: [], kds: [], discount: null, view: 'register', cardPrints: [], connected: true, payments: { on: true, online: false, test: false, refund: true }, readers: [READER], readerId: READER.id });
+    s().openPay();
+    await settled();
+  };
+  const unanswered = async (over: Partial<PayDesk> = {}, more: Partial<ReturnType<typeof usePos.getState>> = {}) => {
+    const pay = standInPay({ charge: async () => view('sending'), charged: async () => view('unanswered', { message: 'The payment service never answered.' }), ...over });
+    connect(pay, more);
+    await toPayment();
+    s().onCharge();
+    await until(() => s().unsure !== null, 'the till to say that nobody knows');
+    return pay;
+  };
+  const paidTickets = () => sink.calls.filter((c) => c.ref === 'payments');
+
+  it('is not a failed one: the till says that nobody knows, and takes nothing another way unasked', async () => {
+    const pay = await unanswered();
+    expect(s().unsure).toMatchObject({ reader: 'Front counter', anyway: false, notYet: false });
+    expect(s().charge).toBeNull();
+    // Cash, the QR code, a terminal: each is asked about first, and No changes nothing.
+    for (const way of ['cash', 'qr'] as const) {
+      s().setMethod(way);
+      expect([s().payMethod, s().unsureWay]).toEqual(['card', way]);
+      s().payAnyway(false);
+      expect([s().payMethod, s().unsureWay, s().unsure?.anyway]).toEqual(['card', null, false]);
+    }
+    s().useTerminal();
+    expect([cardPanel(s()), s().unsureWay]).toEqual(['reader', 'terminal']);
+    s().payAnyway(false);
+    expect(cardPanel(s())).toBe('reader');
+    // Not on the button alone either: whatever tab is open.
+    usePos.setState({ payMethod: 'cash', cash: '30' });
+    s().onCharge();
+    await settled();
+    expect(s().unsureWay).toBe('cash');
+    expect(paidTickets()).toEqual([]);
+    // It never went to the reader again by itself.
+    expect(pay.asked.filter((a) => a.op === 'charge')).toHaveLength(1);
+  });
+
+  it('takes cash once the cashier confirmed, and forgets the charge with the ticket', async () => {
+    await unanswered();
+    s().setMethod('cash');
+    s().payAnyway(true);
+    expect([s().payMethod, s().unsure?.anyway]).toEqual(['cash', true]);
+    // The till's own tip is the till's again.
+    expect(s().tipBefore).toBeNull();
+    ledger.due = '0.00';
+    s().cashPreset(30);
+    s().onCharge();
+    await until(() => s().view === 'complete', 'the sale to close');
+    expect(paidTickets()).toHaveLength(1);
+    expect([keptCharge(1), s().unsure]).toEqual([null, null]);
+  });
+
+  it('takes a standalone terminal’s slip once the cashier confirmed', async () => {
+    await unanswered();
+    s().useTerminal();
+    s().payAnyway(true);
+    expect(cardPanel(s())).toBe('terminal');
+    s().setSlip('code', 'A1B2');
+    s().setSlip('last4', '1881');
+    ledger.due = '0.00';
+    s().onCharge();
+    await until(() => s().view === 'complete', 'the sale to close');
+    expect(paidTickets()[0]!.values).toMatchObject({ method: 'card', approval_code: 'A1B2', payment_last4: '1881' });
+  });
+
+  it('is asked anew each time Payment opens', async () => {
+    await unanswered();
+    s().setMethod('cash');
+    s().payAnyway(true);
+    usePos.setState({ view: 'register' });
+    s().openPay();
+    await settled();
+    expect([s().payMethod, s().unsure?.anyway]).toEqual(['card', false]);
+  });
+
+  it('is known after a reload, also while Adminium cannot be asked', async () => {
+    await unanswered();
+    setPayDesk(standInPay({ charged: async () => Promise.reject(new SinkError('no answer', 'offline', 0, 'NO_ANSWER')) }));
+    await reload();
+    expect(s().unsure).toMatchObject({ reader: 'Front counter', anyway: false });
+    s().setMethod('cash');
+    expect([s().payMethod, s().unsureWay]).toEqual(['card', 'cash']);
+  });
+
+  it('is learned after a reload in the middle of a charge', async () => {
+    connect(standInPay({ charge: async () => view('sending'), charged: async () => view('sending') }));
+    await toPayment();
+    s().onCharge();
+    await until(() => s().charge?.phase === 'sending' && keptCharge(1) !== null, 'the charge');
+    setPayDesk(standInPay({ charged: async () => view('unanswered') }));
+    await reload();
+    await until(() => s().unsure !== null, 'the till to learn it');
+    expect(keptCharge(1)).toMatchObject({ attemptId: 'pat_1', unanswered: true });
+  });
+
+  it('is told by Adminium of a charge another till sent, and is not “taking another payment”', async () => {
+    await unanswered({ charge: async () => Promise.reject(notChecked()) });
+    expect(s().unsure).toMatchObject({ reader: 'Front counter', notYet: false });
+    expect(keptCharge(1)).toMatchObject({ attemptId: null, unanswered: true });
+    // The payment turns up under the other till's charge.
+    ledger.payments.push({ id: 'p-other', ticket_id: 1, method: 'online', amount: '24.14', tip: '2.00', payment_ref: 'pat_other', payment_last4: '4242', paid_with: 'Visa ••4242' });
+    ledger.due = '0.00';
+    await until(() => s().view === 'complete', 'the sale to close');
+    expect(s().lastSale).toMatchObject({ tip: 2, total: 26.14 });
+    expect(s().lastSale!.splits).toEqual([{ method: 'card', via: 'reader', amount: 26.14, tip: 2, reader: 'Front counter', id: 'p-other', last4: '4242', paidWith: 'Visa ••4242' }]);
+  });
+
+  it('is the ticket’s payment when it turns up late: the ticket closes on it, and nothing else is taken', async () => {
+    let late = false;
+    await unanswered({ charged: async () => (late ? view('paid', { tip: 1.5, last4: '4242', brand: 'Visa' }) : view('unanswered')) });
+    // The cashier has turned to cash already, and typed it.
+    s().setMethod('cash');
+    s().payAnyway(true);
+    s().cashPreset(30);
+    ledger.payments.push({ id: 'p-late', ticket_id: 1, method: 'online', amount: '24.14', tip: '1.50', payment_ref: 'pat_1', payment_last4: '4242', paid_with: 'Visa ••4242' });
+    ledger.due = '0.00';
+    late = true;
+    await until(() => s().charge?.late === true, 'the late payment on the card tab');
+    expect([s().payMethod, s().unsure]).toEqual(['card', null]);
+    await until(() => s().view === 'complete', 'the sale to close');
+    expect(s().lastSale!.splits).toEqual([{ method: 'card', via: 'reader', amount: 25.64, tip: 1.5, reader: 'Front counter', id: 'p-late', last4: '4242', paidWith: 'Visa ••4242' }]);
+    expect(paidTickets()).toEqual([]);
+    expect(keptCharge(1)).toBeNull();
+  });
+
+  it('that paid a part leaves the rest to take', async () => {
+    let late = false;
+    await unanswered({ charged: async () => (late ? view('paid', { amount: 12.07 }) : view('unanswered', { amount: 12.07 })) }, {});
+    ledger.payments.push({ id: 'p-part', ticket_id: 1, method: 'online', amount: '12.07', tip: '0.00', payment_ref: 'pat_1', payment_last4: '4242' });
+    ledger.due = '12.07';
+    late = true;
+    await until(() => s().splits.length === 1, 'the part');
+    await settled();
+    expect(s().view).toBe('payment');
+    expect(remaining(s())).toBe(12.07);
+    expect([s().unsure, keptCharge(1)]).toEqual([null, null]);
+  });
+
+  it('is counted once when the late payment was read back with the ticket', async () => {
+    await unanswered();
+    ledger.payments.push({ id: 'p-late', ticket_id: 1, method: 'online', amount: '24.14', tip: '0.00', payment_ref: 'pat_1', payment_last4: '4242' });
+    ledger.due = '0.00';
+    setPayDesk(standInPay({ charged: async () => view('paid') }));
+    usePos.setState({ splits: [{ id: 'p-late', method: 'card', via: 'reader', amount: 24.14, tip: 0 }] });
+    await reload();
+    await until(() => keptCharge(1) === null, 'the charge to be settled');
+    await settled();
+    expect(s().splits).toHaveLength(1);
+    expect(s().unsure).toBeNull();
+    s().onCharge();
+    await until(() => s().view === 'complete', 'the sale to close');
+  });
+
+  it('that charged nothing leaves the ticket as it was', async () => {
+    let answer = view('unanswered');
+    await unanswered({ charged: async () => answer });
+    answer = view('cancelled');
+    await until(() => s().unsure === null, 'the answer');
+    expect([keptCharge(1), s().payMethod, s().charge]).toEqual([null, 'card', null]);
+    s().setMethod('cash');
+    expect([s().payMethod, s().unsureWay]).toEqual(['cash', null]);
+  });
+
+  it('goes on a reader again only once it was marked as checked in Adminium', async () => {
+    let checked = false;
+    let sent = 0;
+    const pay = await unanswered({
+      charge: async () => {
+        sent += 1;
+        if (sent === 1) return view('sending');
+        return checked ? view('on_reader', { attemptId: 'pat_2' }) : Promise.reject(notChecked());
+      },
+      charged: async (id) => {
+        if (id === 'pat_1') return view('unanswered');
+        if (ledger.payments.length === 0) {
+          ledger.payments.push({ id: 'p-second', ticket_id: 1, method: 'online', amount: '24.14', tip: '0.00', payment_ref: 'pat_2', payment_last4: '1881' });
+          ledger.due = '0.00';
+        }
+        return view('paid', { attemptId: 'pat_2', last4: '1881' });
+      },
+    });
+    s().chargeChecked();
+    await until(() => s().unsure?.notYet === true, 'Adminium to say not yet');
+    expect(s().charge).toBeNull();
+    // The charge it is about is still the same one.
+    expect(keptCharge(1)).toMatchObject({ attemptId: 'pat_1', unanswered: true });
+    checked = true;
+    s().chargeChecked();
+    await until(() => s().view === 'complete', 'the sale to close');
+    expect(s().lastSale!.splits[0]).toMatchObject({ id: 'p-second', via: 'reader', last4: '1881' });
+    expect(pay.asked.filter((a) => a.op === 'charge')).toHaveLength(3);
+  });
+
+  it('stays when Adminium cannot be asked: no terminal is offered in its place', async () => {
+    let sent = 0;
+    await unanswered({ charge: async () => ((sent += 1) === 1 ? view('sending') : Promise.reject(new SinkError('no answer', 'offline', 0, 'NO_ANSWER'))) });
+    s().chargeChecked();
+    await until(() => s().toast !== null, 'the toast');
+    expect([s().charge, s().unsure?.anyway, s().unsure?.asking]).toEqual([null, false, false]);
+    usePos.setState({ online: false });
+    s().chargeChecked();
+    await settled();
+    expect([s().charge, s().unsure?.asking]).toEqual([null, false]);
+  });
+
+  it('belongs to its ticket: the next one starts clean, and it is there when the ticket is back', async () => {
+    await unanswered();
+    const { ticket } = s();
+    usePos.setState({ view: 'register', ticket: { number: 2, table: null, seats: 1, openedAt: 0, items: [] } });
+    await settled();
+    expect(s().unsure).toBeNull();
+    usePos.setState({ ticket });
+    s().openPay();
+    await settled();
+    expect(s().unsure).not.toBeNull();
+  });
+
+  it('holds a till with no reader of its own to the same question', async () => {
+    connect(standInPay({ charged: async () => view('unanswered') }), { readerId: null });
+    s().tapTile('croissant');
+    await settled();
+    keepCharge(1, { attemptId: 'pat_1', reader: 'Front counter', unanswered: true });
+    s().openPay();
+    await settled();
+    expect(cardPanel(s())).toBe('terminal');
+    s().setSlip('code', 'A1B2');
+    s().setSlip('last4', '1881');
+    s().onCharge();
+    await settled();
+    expect([s().unsureWay, paidTickets().length]).toEqual(['terminal', 0]);
+  });
+
+  it('a charge that ended is not kept: declined, cancelled, refused', async () => {
+    connect(standInPay());
+    await toPayment();
+    for (const state of ['declined', 'cancelled', 'failed'] as const) {
+      setPayDesk(standInPay({ charged: async () => view(state) }));
+      s().onCharge();
+      await until(() => s().charge?.phase === state, state);
+      expect([keptCharge(1), s().unsure]).toEqual([null, null]);
+    }
   });
 });
 

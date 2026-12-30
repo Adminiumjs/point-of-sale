@@ -12,6 +12,7 @@ import { money } from '../state/calc';
 import { tillReader, type ReaderRun } from '../state/tillPay';
 import { slipErrors } from '../data/payments';
 import { useI18n, useT } from '../i18n';
+import { useDialog } from '../components/useDialog';
 import { Icon } from '../components/Icon';
 import { css } from '../components/css';
 
@@ -118,7 +119,7 @@ export function ReaderPanel({ amount }: { amount: number }) {
         run.tip !== null && run.tip > 0
           ? t('reader.approved', { card, amount: money(run.amount), tip: money(run.tip) })
           : t('reader.approvedNoTip', { card, amount: money(run.amount) });
-      return <StateBox tone="pos" icon="check-circle-2" title={title} sub={run.race ? t('reader.race') : run.phase === 'recording' ? t('reader.recording') : t('reader.approvedSub')} spin={run.phase === 'recording'} />;
+      return <StateBox tone="pos" icon="check-circle-2" title={title} sub={run.late === true ? t('unsure.late') : run.race ? t('reader.race') : run.phase === 'recording' ? t('reader.recording') : t('reader.approvedSub')} spin={run.phase === 'recording'} />;
     }
     case 'declined':
       return (
@@ -160,6 +161,87 @@ export function ReaderPanel({ amount }: { amount: number }) {
         </StateBox>
       );
   }
+}
+
+/**
+ * The card tab when nobody knows whether the card was charged. No "Try again":
+ * the amount goes on the reader again only once somebody marked the earlier
+ * charge as checked, which Adminium itself is asked.
+ */
+export function UnsurePanel({ amount }: { amount: number }) {
+  const s = usePos();
+  const t = useT();
+  const { unsure } = s;
+  if (unsure === null) return null;
+  return (
+    <div data-unsure="">
+      <StateBox tone="warn" icon="circle-alert" title={t('unsure.title')} sub={t('unsure.sub', { reader: unsure.reader })}>
+        {tillReader(s) !== null && (
+          <button className="pos-press" data-unsure-checked="" disabled={unsure.asking} onClick={s.chargeChecked} style={css(button(true))}>
+            {t('unsure.checked', { amount: money(amount) })}
+          </button>
+        )}
+        <button className="pos-press" data-unsure-terminal="" onClick={s.useTerminal} style={css(button(false))}>
+          {t('reader.useTerminal')}
+        </button>
+        {unsure.notYet && (
+          <p role="alert" data-unsure-not-yet="" style={css('flex-basis:100%;margin:4px 0 0;font-size:14px;font-weight:700;line-height:1.5;color:var(--danger);')}>
+            {t('unsure.notYet')}
+          </p>
+        )}
+      </StateBox>
+    </div>
+  );
+}
+
+/** Kept in sight while the money is taken another way. */
+export function UnsureBand() {
+  const t = useT();
+  return (
+    <div role="note" data-unsure-band="" style={css('display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:12px 16px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:13.5px;font-weight:700;line-height:1.45;')}>
+      <Icon name="circle-alert" size={18} />
+      <span>{t('unsure.band')}</span>
+    </div>
+  );
+}
+
+/** Before the money is taken another way: what that may mean, and the cashier's word on it. */
+export function UnsureAsk({ amount }: { amount: number }) {
+  const s = usePos();
+  const t = useT();
+  const no = () => s.payAnyway(false);
+  const dialog = useDialog<HTMLDivElement>(no);
+  return (
+    <div onClick={no} style={css('position:fixed;inset:0;z-index:240;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim);animation:pos-scrim .18s ease;')}>
+      <div
+        ref={dialog}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="unsure-ask-title"
+        aria-describedby="unsure-ask-body"
+        tabIndex={-1}
+        data-unsure-ask={s.unsureWay ?? ''}
+        onClick={(e) => e.stopPropagation()}
+        style={css('width:100%;max-width:460px;max-height:90%;overflow-y:auto;background:var(--surface);color:var(--fg);border-radius:22px;padding:26px;box-shadow:0 24px 60px rgba(10,10,20,.32);outline:none;')}
+      >
+        <div style={css('display:flex;align-items:center;gap:12px;')}>
+          <span aria-hidden="true" style={css('width:46px;height:46px;flex:0 0 auto;border-radius:13px;background:var(--warn-soft);color:var(--warn);display:flex;align-items:center;justify-content:center;')}>
+            <Icon name="alert-triangle" size={23} />
+          </span>
+          <h2 id="unsure-ask-title" style={css('margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.35;')}>{t('unsure.askTitle')}</h2>
+        </div>
+        <p id="unsure-ask-body" style={css('margin:14px 0 20px;font-size:15px;color:var(--fg);line-height:1.6;')}>{t('unsure.askBody', { amount: money(amount) })}</p>
+        <div style={css('display:flex;gap:10px;flex-wrap:wrap;')}>
+          <button className="pos-press" data-unsure-no="" onClick={no} style={css('flex:1 1 140px;' + button(true))}>
+            {t('unsure.askNo')}
+          </button>
+          <button className="pos-press" data-unsure-yes="" onClick={() => s.payAnyway(true)} style={css('flex:1 1 200px;' + button(false))}>
+            {t('unsure.askYes')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /** The card tab with a standalone terminal: what was taken there, recorded from its slip. */

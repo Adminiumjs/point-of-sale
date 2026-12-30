@@ -28,7 +28,7 @@ export interface TillReader {
 }
 
 /** Where a charge on a reader stands, as Adminium answers it. */
-export type ChargeState = 'sending' | 'on_reader' | 'processing' | 'paid' | 'declined' | 'cancelled' | 'failed';
+export type ChargeState = 'sending' | 'on_reader' | 'processing' | 'paid' | 'declined' | 'cancelled' | 'failed' | 'unanswered';
 export interface ChargeView {
   attemptId: string;
   state: ChargeState;
@@ -119,6 +119,55 @@ export function chooseReader(id: string | null): boolean {
   }
 }
 
+// ── the charges this till sent to a reader, by ticket: kept on the device, so a reload does not forget one ──
+
+/** A charge that went to a reader and whose end this till has not seen. */
+export interface KeptCharge {
+  /** Adminium's name for it; null when this till was only told that there is one. */
+  attemptId: string | null;
+  /** The reader's name. */
+  reader: string;
+  /** Adminium said that it never got an answer: the card may have been charged. */
+  unanswered: boolean;
+  /** When it was kept (epoch ms). */
+  at: number;
+}
+
+const CHARGES_KEY = 'pos-charges';
+/** Adminium goes on asking about a charge for a month; after that the till forgets it too. */
+const KEPT_FOR = 45 * 24 * 60 * 60_000;
+
+function keptCharges(): Record<string, KeptCharge> {
+  try {
+    const read = JSON.parse(localStorage.getItem(CHARGES_KEY) ?? '{}') as Record<string, Partial<KeptCharge> | null> | null;
+    const since = Date.now() - KEPT_FOR;
+    return Object.fromEntries(
+      Object.entries(read ?? {}).flatMap(([ticket, one]) =>
+        typeof one?.at !== 'number' || one.at < since ? [] : [[ticket, { attemptId: typeof one.attemptId === 'string' ? one.attemptId : null, reader: String(one.reader ?? ''), unanswered: one.unanswered === true, at: one.at }]],
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+function writeCharges(all: Record<string, KeptCharge>): void {
+  try {
+    if (Object.keys(all).length === 0) localStorage.removeItem(CHARGES_KEY);
+    else localStorage.setItem(CHARGES_KEY, JSON.stringify(all));
+  } catch {
+    // A browser that keeps nothing: known until the page is reloaded.
+  }
+}
+export const keptCharge = (ticket: string | number): KeptCharge | null => keptCharges()[String(ticket)] ?? null;
+export function keepCharge(ticket: string | number, charge: Omit<KeptCharge, 'at'>): void {
+  writeCharges({ ...keptCharges(), [String(ticket)]: { ...charge, at: Date.now() } });
+}
+/** Its end is known, or its ticket is closed. */
+export function forgetCharge(ticket: string | number): void {
+  const { [String(ticket)]: gone, ...rest } = keptCharges();
+  if (gone !== undefined) writeCharges(rest);
+}
+
 // ── the wire ─────────────────────────────────────────────────────────────────
 
 const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
@@ -139,7 +188,7 @@ export function readerOf(raw: unknown): TillReader | null {
   };
 }
 
-const STATES: readonly ChargeState[] = ['sending', 'on_reader', 'processing', 'paid', 'declined', 'cancelled', 'failed'];
+const STATES: readonly ChargeState[] = ['sending', 'on_reader', 'processing', 'paid', 'declined', 'cancelled', 'failed', 'unanswered'];
 
 /** A charge from the terminal routes' `data`. */
 export function chargeOf(raw: unknown): ChargeView {

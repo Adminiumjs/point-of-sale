@@ -1,4 +1,6 @@
 {
+  "unsure.didNot": "Teď se to nepovedlo. Z karty už se možná platilo.",
+  "unsure.notCharged": "Z karty se nezaplatilo. Přijměte platbu jako obvykle.",
   "common.taxInside": "Z toho daň · {pct} %",
   "tipAfter.saved": "Spropitné uloženo: {amount}",
   "tipAfter.askManager": "Požádejte vedoucího. Směna je uzavřená, nebo účtenku přijal někdo jiný.",

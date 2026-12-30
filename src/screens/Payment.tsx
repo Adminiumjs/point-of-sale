@@ -21,7 +21,7 @@ import { ReductionRows, TotalLabel, WhyOff } from '../components/Figures';
 import { css } from '../components/css';
 import { useEffect, type KeyboardEvent } from 'react';
 import { cardPanel, chargeRunning, qrPanel } from '../state/tillPay';
-import { LinkPanel, ReaderPanel, TerminalPanel, TestBand, splitWords } from './PayPanels';
+import { LinkPanel, ReaderPanel, TerminalPanel, TestBand, UnsureAsk, UnsureBand, UnsurePanel, splitWords } from './PayPanels';
 
 const MONO = "font-family:'JetBrains Mono',monospace;";
 
@@ -70,6 +70,8 @@ export function Payment() {
   const qr = qrPanel(s);
   const tipAside = s.tipBefore !== null && ((isCard && panel === 'reader') || (isQr && qr === 'link'));
   const running = chargeRunning(s.charge);
+  // Nobody knows whether the card was charged: said on the card tab, until the cashier takes the money on a terminal all the same.
+  const unsure = isCard && s.unsure !== null && s.charge === null && (panel === 'reader' || !s.unsure.anyway);
   // A pay link still open when the screen goes is closed with it: nobody pays a ticket the till no longer waits for.
   useEffect(() => () => usePos.getState().closeLink(), []);
   const back = () => {
@@ -216,8 +218,9 @@ export function Payment() {
   };
 
   // The bar: the reader's Charge only before a charge and after one was cancelled; a pay link has its own buttons.
-  const bar =
-    isCard && panel === 'reader'
+  const bar = unsure
+    ? false
+    : isCard && panel === 'reader'
       ? s.charge === null || (!running && s.charge.phase !== 'approved' && s.charge.phase !== 'recording' && s.charge.phase !== 'declined')
       : !(isQr && qr === 'link');
 
@@ -429,6 +432,8 @@ export function Payment() {
           )}
 
           <div id="pay-panel" role="tabpanel" aria-labelledby={`pay-tab-${s.payMethod}`} className="pos-scroll" style={css('flex:1;min-height:0;overflow-y:auto;padding:20px 22px;')}>
+            {s.unsure?.anyway === true && !unsure && <UnsureBand />}
+            {unsure && <UnsurePanel amount={target} />}
             {isCash && (
               <div style={css('display:flex;gap:20px;flex-wrap:wrap;')}>
                 <div style={css('flex:1;min-width:220px;')}>
@@ -462,8 +467,8 @@ export function Payment() {
               </div>
             )}
 
-            {isCard && panel === 'reader' && <ReaderPanel amount={target} />}
-            {isCard && panel === 'terminal' && <TerminalPanel amount={target} />}
+            {isCard && !unsure && panel === 'reader' && <ReaderPanel amount={target} />}
+            {isCard && !unsure && panel === 'terminal' && <TerminalPanel amount={target} />}
             {isCard && panel === 'demo' && (
               <div style={css('max-width:460px;margin:8px auto;text-align:center;')}>
                 <div style={css('padding:38px 30px;border-radius:22px;border:1.5px solid ' + cardBorder + ';background:var(--surface);' + (s.card === 'waiting' ? 'animation:pos-cardglow 2.2s infinite;' : ''))}>
@@ -555,6 +560,7 @@ export function Payment() {
           )}
         </div>
       </div>
+      {s.unsureWay !== null && s.unsure !== null && <UnsureAsk amount={target} />}
     </div>
   );
 }

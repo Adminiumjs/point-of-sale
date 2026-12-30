@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { approvalOf, chargeOf, chooseReader, chosenReader, payLinkOf, readerOf, sendsBack, slipErrors, usableReaders, wayOf, type TillReader } from './payments';
+import { approvalOf, chargeOf, chooseReader, chosenReader, forgetCharge, keepCharge, keptCharge, payLinkOf, readerOf, sendsBack, slipErrors, usableReaders, wayOf, type TillReader } from './payments';
 
 describe('which way a payment was taken', () => {
   it('reads it from the row: a reader’s carries the card’s last four, a pay link’s none, a slip an approval code', () => {
@@ -72,6 +72,8 @@ describe('the answers of Adminium’s routes', () => {
       message: null,
     });
     expect(chargeOf({ attemptId: 'pat_1', state: 'processing', amount: '1.00' }).state).toBe('processing');
+    // Nobody knows whether the card was charged: that is no failure.
+    expect(chargeOf({ attemptId: 'pat_1', state: 'unanswered', amount: '1.00' }).state).toBe('unanswered');
     // A state the till does not know is a failure, never a payment.
     expect(chargeOf({ attemptId: 'pat_1', state: 'weird', amount: '1.00' }).state).toBe('failed');
     expect(payLinkOf({ id: 'plk_1', url: 'https://pay.example/p/abc', mode: 'live', expiresAt: 5 })).toEqual({ id: 'plk_1', url: 'https://pay.example/p/abc', mode: 'live', expiresAt: 5 });
@@ -102,5 +104,48 @@ describe('this till’s reader, kept on the device', () => {
     });
     expect(chosenReader()).toBeNull();
     expect(chooseReader('prd_1')).toBe(false);
+  });
+});
+
+describe('the charges this till has not seen the end of, kept on the device', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  const keep = () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) });
+    return kept;
+  };
+  it('are kept by ticket until their end is known, and nothing is left behind then', () => {
+    const kept = keep();
+    keepCharge(7, { attemptId: 'pat_7', reader: 'Front counter', unanswered: false });
+    keepCharge('8', { attemptId: null, reader: 'Bar', unanswered: true });
+    expect(keptCharge('7')).toMatchObject({ attemptId: 'pat_7', reader: 'Front counter', unanswered: false });
+    expect(keptCharge(8)).toMatchObject({ attemptId: null, unanswered: true });
+    expect(keptCharge(9)).toBeNull();
+    forgetCharge(7);
+    expect([keptCharge(7), keptCharge(8)?.reader]).toEqual([null, 'Bar']);
+    forgetCharge(8);
+    expect(kept.size).toBe(0);
+  });
+  it('are forgotten after a while, and whatever else stands there is no charge', () => {
+    const kept = keep();
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 30) });
+    keepCharge(7, { attemptId: 'pat_7', reader: 'Front counter', unanswered: true });
+    vi.setSystemTime(Date.UTC(2027, 0, 30));
+    expect(keptCharge(7)).not.toBeNull();
+    vi.setSystemTime(Date.UTC(2027, 2, 1));
+    expect(keptCharge(7)).toBeNull();
+    for (const [key] of kept) kept.set(key, '{"7":null,"8":{"at":"soon"}}');
+    expect([keptCharge(7), keptCharge(8)]).toEqual([null, null]);
+    for (const [key] of kept) kept.set(key, 'not json');
+    expect(keptCharge(7)).toBeNull();
+  });
+  it('are not kept, and nothing throws, where the browser keeps nothing', () => {
+    vi.stubGlobal('localStorage', undefined);
+    keepCharge(7, { attemptId: 'pat_7', reader: 'Front counter', unanswered: true });
+    expect(keptCharge(7)).toBeNull();
+    forgetCharge(7);
   });
 });

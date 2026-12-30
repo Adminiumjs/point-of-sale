@@ -24,11 +24,12 @@ interface StaffAnswer {
 
 export type Till = Awaited<ReturnType<typeof openTill>>;
 
-export async function openTill(caller: Caller) {
+/** `takeUp`: the ticket left on the register stays on it, as after a reload. */
+export async function openTill(caller: Caller, { takeUp = false }: { takeUp?: boolean } = {}) {
   vi.resetModules();
   vi.stubEnv('VITE_ADMINIUM_SURFACE_SIDE', 'staff');
   const config = ok(await caller.get<StaffAnswer>('/apps/pos/staff/surface-config.json'));
-  const [{ createSessionTransport }, { realTables }, { sessionSink }, { addOnTables, sessionDesk, setDesk, desk }, { setSink, outbox, WRITE_TABLES }, { loadSnapshot, snapshotSource }, { setDataSource }, { setHistory, portHistory }, { setLoyalty, portLoyalty }, { SESSION_STAFF_ID, initialsOf }, { setTenantCurrency }] = await Promise.all([
+  const [{ createSessionTransport }, { realTables }, { sessionSink }, { addOnTables, sessionDesk, setDesk, desk }, { setSink, outbox, WRITE_TABLES }, { loadSnapshot, snapshotSource }, { setDataSource }, { setHistory, portHistory }, { setLoyalty, portLoyalty }, { setPayDesk, sessionPayDesk }, { SESSION_STAFF_ID, initialsOf }, { setTenantCurrency }] = await Promise.all([
     import('../data/sessionSource'),
     import('../data/tableOfRef'),
     import('../data/sink'),
@@ -38,6 +39,7 @@ export async function openTill(caller: Caller) {
     import('../data/source'),
     import('../data/history'),
     import('../data/loyalty'),
+    import('../data/payDesk'),
     import('../data/sessionOperator'),
     import('../i18n/ambient'),
   ]);
@@ -77,8 +79,9 @@ export async function openTill(caller: Caller) {
   const tables = { ...WRITE_TABLES, ...(config.tables ?? {}) };
   setSink(sessionSink(transport, tables));
   setDesk(sessionDesk(transport, { ...tables, ...addOnTables(config.addOns) }));
+  setPayDesk(sessionPayDesk(transport, tables['tickets'] ?? 'pos_tickets'));
   // A till that opens takes up a ticket left on the register; each of these begins a new one.
-  usePos.setState({ connected: true, ticket: { number: 0, table: null, seats: 1, openedAt: Date.now(), items: [] } });
+  usePos.setState({ connected: true, ...(takeUp ? {} : { ticket: { number: 0, table: null, seats: 1, openedAt: Date.now(), items: [] } }) });
 
   const s = () => usePos.getState();
   /** Every toast the till showed, oldest first: they leave the screen, and a failing step wants to know. */

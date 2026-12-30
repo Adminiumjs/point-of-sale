@@ -1,4 +1,6 @@
 {
+  "unsure.didNot": "Das hat gerade nicht geklappt. Die Karte wurde vielleicht schon belastet.",
+  "unsure.notCharged": "Die Karte wurde nicht belastet. Kassieren Sie wie gewohnt.",
   "common.taxInside": "Enthält Steuer · {pct} %",
   "tipAfter.saved": "Trinkgeld gespeichert: {amount}",
   "tipAfter.askManager": "Bitte fragen Sie einen Manager. Die Schicht ist beendet, oder jemand anderes hat diesen Bon aufgenommen.",

@@ -1,4 +1,6 @@
 {
+  "unsure.didNot": "That didn’t work just now. The card may already have been charged.",
+  "unsure.notCharged": "The card was not charged. Take the payment as usual.",
   "common.taxInside": "Includes tax · {pct}%",
   "tipAfter.saved": "Tip saved: {amount}",
   "tipAfter.askManager": "Ask a manager. The shift is closed, or somebody else took this ticket.",
