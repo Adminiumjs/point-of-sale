@@ -232,10 +232,10 @@ export function UnsureAsk({ amount }: { amount: number }) {
         </div>
         <p id="unsure-ask-body" style={css('margin:14px 0 20px;font-size:15px;color:var(--fg);line-height:1.6;')}>{t('unsure.askBody')}</p>
         <div style={css('display:flex;gap:10px;flex-wrap:wrap;')}>
-          <button className="pos-press" data-unsure-no="" onClick={no} style={css('flex:1 1 140px;' + button(true))}>
+          <button className="pos-press" data-unsure-no="" onClick={no} style={css('flex:1 1 auto;white-space:nowrap;' + button(true))}>
             {t('unsure.askNo')}
           </button>
-          <button className="pos-press" data-unsure-yes="" onClick={() => s.payAnyway(true)} style={css('flex:1 1 200px;' + button(false))}>
+          <button className="pos-press" data-unsure-yes="" onClick={() => s.payAnyway(true)} style={css('flex:1 1 auto;white-space:nowrap;' + button(false))}>
             {t('unsure.askYes')}
           </button>
         </div>
