@@ -310,12 +310,15 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
         const kept = device();
         const id = await ticket();
         const till = await open(who['cashier']!, kept, id);
-        // The answer hangs; the next try, a minute later, is refused.
+        // The answer hangs; the next try, a minute later, is refused. The till waits on.
         await counter('/answers', { next: ['held', 'refused'] });
         till.s().onCharge();
-        await until(async () => (till.s().unsure !== null ? true : undefined), 'the till to say that nobody knows', 150_000).catch(failed(till));
-        ok(await s.staff.post(`/api/v1/payments/activity/attempts/${attemptOf(kept, id)}/check`, { note: 'Not charged, as far as we see' }), 204);
-        await until(async () => (till.s().unsure === null ? true : undefined), 'the mark', 60_000).catch(failed(till));
+        const { id: attempt } = await until(async () => {
+          const { data } = ok(await s.staff.get<{ data: { rows: { id: string; flag: { code: string } | null }[] } }>('/api/v1/payments/activity'));
+          return data.rows[0]?.flag?.code === 'reader-unanswered' ? data.rows[0] : undefined;
+        }, 'Adminium to say that nobody knows', 150_000);
+        ok(await s.staff.post(`/api/v1/payments/activity/attempts/${attempt}/check`, { note: 'Not charged, as far as we see' }), 204);
+        // The card had been charged, and the answer comes after all: too late for Adminium to write it down by itself.
         await tap(s.server.reader, 'succeeds', '0');
         await counter('/release');
         await until(async () => (till.s().unsure?.taken === true ? true : undefined), 'the till to say that the card was charged', 90_000).catch(failed(till));
