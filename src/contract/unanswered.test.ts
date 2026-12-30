@@ -130,7 +130,9 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
           // They look: the guest's card was declined. Then it is marked, and charged.
           await tap(s.server.reader, 'declined');
           ok(await s.staff.post(`/api/v1/payments/activity/attempts/${attempt}/check`, { note: 'Declined at the payment service' }), 204);
-          till.s().chargeChecked();
+          // An Adminium that tells the mark takes the notice away by itself: then it is the usual button.
+          if (till.s().unsure === null) till.s().onCharge();
+          else till.s().chargeChecked();
           await until(async () => (till.s().charge?.phase === 'on_reader' ? true : undefined), 'the amount on the reader', 60_000).catch(failed(till));
           expect(till.s().unsure).toBeNull();
           await tap(s.server.reader, 'succeeds', '2.00');

@@ -509,6 +509,84 @@ describe('a charge whose answer never came', () => {
     expect(pay.asked.filter((a) => a.op === 'charge')).toHaveLength(3);
   });
 
+  it('is not mentioned any more once Adminium says that it was marked as checked: cash as usual, unasked', async () => {
+    let checked = false;
+    await unanswered({ charged: async () => view('unanswered', checked ? { checked: true } : {}) });
+    s().setMethod('cash');
+    expect(s().unsureWay).toBe('cash');
+    checked = true;
+    await until(() => s().unsure === null, 'the mark');
+    expect([s().unsureWay, s().charge, keptCharge(1)?.unanswered, keptCharge(1)?.checked]).toEqual([null, null, false, true]);
+    // Payment opened anew, and the page loaded anew: still nothing to say.
+    s().openPay();
+    await settled();
+    expect(s().unsure).toBeNull();
+    await reload();
+    expect(s().unsure).toBeNull();
+    s().setMethod('cash');
+    expect([s().payMethod, s().unsureWay]).toEqual(['cash', null]);
+  });
+
+  it('marked while the cashier took cash anyway: the warning goes, the cash stays chosen', async () => {
+    let checked = false;
+    await unanswered({ charged: async () => view('unanswered', checked ? { checked: true } : {}) });
+    s().setMethod('cash');
+    s().payAnyway(true);
+    expect([s().payMethod, s().unsure?.anyway]).toEqual(['cash', true]);
+    checked = true;
+    await until(() => s().unsure === null, 'the mark');
+    expect(s().payMethod).toBe('cash');
+  });
+
+  (['the button of the notice', 'the usual button'] as const).forEach((press) => {
+    it(`marked as checked, the card goes on the reader as usual: ${press}`, async () => {
+      let checked = false;
+      let sent = 0;
+      const pay = await unanswered({
+        charge: async () => ((sent += 1) === 1 ? view('sending') : view('on_reader', { attemptId: 'pat_2' })),
+        charged: async (id) => (id === 'pat_1' ? view('unanswered', checked ? { checked: true } : {}) : view('on_reader', { attemptId: 'pat_2' })),
+      });
+      checked = true;
+      if (press === 'the usual button') {
+        await until(() => s().unsure === null, 'the mark');
+        s().onCharge();
+      } else s().chargeChecked();
+      await until(() => s().charge?.attemptId === 'pat_2', press);
+      expect(pay.asked.filter((a) => a.op === 'charge')).toHaveLength(2);
+      expect(s().unsure).toBeNull();
+      expect(keptCharge(1)).toMatchObject({ attemptId: 'pat_2', unanswered: false });
+      expect(keptCharge(1)).not.toHaveProperty('checked');
+    });
+  });
+
+  it('marked as checked, is still the ticket’s payment when it turns up late', async () => {
+    let answer = view('unanswered');
+    await unanswered({ charged: async () => answer });
+    answer = view('unanswered', { checked: true });
+    await until(() => s().unsure === null, 'the mark');
+    ledger.payments.push({ id: 'p-late', ticket_id: 1, method: 'online', amount: '24.14', tip: '0.00', payment_ref: 'pat_1', payment_last4: '4242' });
+    ledger.due = '0.00';
+    answer = view('paid', { last4: '4242' });
+    await until(() => s().view === 'complete', 'the sale to close');
+    expect(s().lastSale!.splits).toHaveLength(1);
+    expect(s().lastSale!.splits[0]).toMatchObject({ id: 'p-late', via: 'reader' });
+  });
+
+  it('is not taken for the one that was checked when another till’s charge has no answer', async () => {
+    let sent = 0;
+    // The first one is marked before this till heard that it got no answer: nothing is said about it.
+    connect(standInPay({ charge: async () => ((sent += 1) === 1 ? view('sending') : Promise.reject(notChecked())), charged: async () => view('unanswered', { checked: true }) }));
+    await toPayment();
+    s().onCharge();
+    await until(() => keptCharge(1)?.checked === true, 'the mark');
+    expect([s().unsure, s().charge]).toEqual([null, null]);
+    s().onCharge();
+    await until(() => s().unsure !== null, 'the other charge');
+    await settled();
+    expect(s().unsure).not.toBeNull();
+    expect(keptCharge(1)).toMatchObject({ attemptId: null, unanswered: true });
+  });
+
   it('stays when Adminium cannot be asked: no terminal is offered in its place', async () => {
     let sent = 0;
     await unanswered({ charge: async () => ((sent += 1) === 1 ? view('sending') : Promise.reject(new SinkError('no answer', 'offline', 0, 'NO_ANSWER'))) });

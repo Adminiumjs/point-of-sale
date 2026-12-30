@@ -74,6 +74,10 @@ describe('the answers of Adminium’s routes', () => {
     expect(chargeOf({ attemptId: 'pat_1', state: 'processing', amount: '1.00' }).state).toBe('processing');
     // Nobody knows whether the card was charged: that is no failure.
     expect(chargeOf({ attemptId: 'pat_1', state: 'unanswered', amount: '1.00' }).state).toBe('unanswered');
+    // Marked as checked by somebody: said only of such a charge, and only by a newer Adminium.
+    expect(chargeOf({ attemptId: 'pat_1', state: 'unanswered', amount: '1.00' })).not.toHaveProperty('checked');
+    expect(chargeOf({ attemptId: 'pat_1', state: 'unanswered', amount: '1.00', checked: true }).checked).toBe(true);
+    expect(chargeOf({ attemptId: 'pat_1', state: 'on_reader', amount: '1.00', checked: true })).not.toHaveProperty('checked');
     // A state the till does not know is a failure, never a payment.
     expect(chargeOf({ attemptId: 'pat_1', state: 'weird', amount: '1.00' }).state).toBe('failed');
     expect(payLinkOf({ id: 'plk_1', url: 'https://pay.example/p/abc', mode: 'live', expiresAt: 5 })).toEqual({ id: 'plk_1', url: 'https://pay.example/p/abc', mode: 'live', expiresAt: 5 });
@@ -124,6 +128,9 @@ describe('the charges this till has not seen the end of, kept on the device', ()
     expect(keptCharge('7')).toMatchObject({ attemptId: 'pat_7', reader: 'Front counter', unanswered: false });
     expect(keptCharge(8)).toMatchObject({ attemptId: null, unanswered: true });
     expect(keptCharge(9)).toBeNull();
+    expect(keptCharge(7)).not.toHaveProperty('checked');
+    keepCharge(7, { attemptId: 'pat_7', reader: 'Front counter', unanswered: false, checked: true });
+    expect(keptCharge(7)).toMatchObject({ unanswered: false, checked: true });
     forgetCharge(7);
     expect([keptCharge(7), keptCharge(8)?.reader]).toEqual([null, 'Bar']);
     forgetCharge(8);

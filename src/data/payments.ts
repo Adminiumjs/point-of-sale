@@ -40,6 +40,8 @@ export interface ChargeView {
   brand: string | null;
   last4: string | null;
   message: string | null;
+  /** An `unanswered` charge somebody has looked at and marked as checked; an older Adminium does not say it. */
+  checked?: true;
 }
 
 /** A ticket's pay link: the address its QR carries, and until when it works. */
@@ -129,6 +131,8 @@ export interface KeptCharge {
   reader: string;
   /** Adminium said that it never got an answer: the card may have been charged. */
   unanswered: boolean;
+  /** Somebody marked it as checked: nothing is said about it any more, and a payment that turns up late is still taken. */
+  checked?: true;
   /** When it was kept (epoch ms). */
   at: number;
 }
@@ -143,7 +147,7 @@ function keptCharges(): Record<string, KeptCharge> {
     const since = Date.now() - KEPT_FOR;
     return Object.fromEntries(
       Object.entries(read ?? {}).flatMap(([ticket, one]) =>
-        typeof one?.at !== 'number' || one.at < since ? [] : [[ticket, { attemptId: typeof one.attemptId === 'string' ? one.attemptId : null, reader: String(one.reader ?? ''), unanswered: one.unanswered === true, at: one.at }]],
+        typeof one?.at !== 'number' || one.at < since ? [] : [[ticket, { attemptId: typeof one.attemptId === 'string' ? one.attemptId : null, reader: String(one.reader ?? ''), unanswered: one.unanswered === true, ...(one.checked === true ? { checked: true as const } : {}), at: one.at }]],
       ),
     );
   } catch {
@@ -203,6 +207,7 @@ export function chargeOf(raw: unknown): ChargeView {
     brand: text(r['brand']),
     last4: text(r['last4']),
     message: text(r['message']),
+    ...(state === 'unanswered' && r['checked'] === true ? { checked: true as const } : {}),
   };
 }
 
