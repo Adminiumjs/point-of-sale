@@ -616,6 +616,7 @@
   "unsure.notYet": "In Adminium noch nicht als geprüft markiert.",
   "unsure.band": "Die Karte wurde vielleicht schon belastet. Der Gast zahlt womöglich doppelt.",
   "unsure.askTitle": "{amount} auf andere Weise kassieren?",
+  "unsure.askAgain": "{amount} noch einmal abbuchen?",
   "unsure.askBody": "Die Karte wurde vielleicht schon belastet. Dann zahlt der Gast doppelt, und eine Zahlung muss zurückgegeben werden. Wenn Sie fortfahren, bestätigen Sie, dass Sie das wissen.",
   "unsure.askYes": "Trotzdem kassieren",
   "unsure.askNo": "Noch nicht kassieren",

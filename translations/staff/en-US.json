@@ -616,6 +616,7 @@
   "unsure.notYet": "Not marked as checked in Adminium yet.",
   "unsure.band": "The card may already have been charged. The guest may be paying twice.",
   "unsure.askTitle": "Take the {amount} another way?",
+  "unsure.askAgain": "Charge the {amount} again?",
   "unsure.askBody": "The card may already have been charged. If it was, the guest pays twice, and one payment has to be given back. By going on you confirm that you know this.",
   "unsure.askYes": "Take it anyway",
   "unsure.askNo": "Don’t take it yet",

@@ -231,7 +231,7 @@ export function UnsureAsk({ amount }: { amount: number }) {
           <span aria-hidden="true" style={css('width:46px;height:46px;flex:0 0 auto;border-radius:13px;background:var(--warn-soft);color:var(--warn);display:flex;align-items:center;justify-content:center;')}>
             <Icon name="alert-triangle" size={23} />
           </span>
-          <h2 id="unsure-ask-title" style={css('margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.35;')}>{t('unsure.askTitle', { amount: money(amount) })}</h2>
+          <h2 id="unsure-ask-title" style={css('margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.35;')}>{t(s.unsureWay === 'reader' ? 'unsure.askAgain' : 'unsure.askTitle', { amount: money(amount) })}</h2>
         </div>
         <p id="unsure-ask-body" style={css('margin:14px 0 20px;font-size:15px;color:var(--fg);line-height:1.6;')}>{t(s.unsure?.taken === true ? 'unsure.takenBody' : 'unsure.askBody')}</p>
         <div style={css('display:flex;gap:10px;flex-wrap:wrap;')}>

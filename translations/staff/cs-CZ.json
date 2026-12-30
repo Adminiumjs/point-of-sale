@@ -616,6 +616,7 @@
   "unsure.notYet": "V Adminiu ještě není označeno jako zkontrolované.",
   "unsure.band": "Z karty už se možná platilo. Host možná platí dvakrát.",
   "unsure.askTitle": "Přijmout {amount} jiným způsobem?",
+  "unsure.askAgain": "Strhnout {amount} znovu?",
   "unsure.askBody": "Z karty už se možná platilo. V tom případě host zaplatí dvakrát a jednu platbu bude potřeba vrátit. Pokračováním potvrzujete, že o tom víte.",
   "unsure.askYes": "Přesto přijmout",
   "unsure.askNo": "Zatím nepřijímat",

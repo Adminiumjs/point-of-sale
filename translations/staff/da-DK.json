@@ -616,6 +616,7 @@
   "unsure.notYet": "Endnu ikke markeret som tjekket i Adminium.",
   "unsure.band": "Kortet er måske allerede trukket. Gæsten betaler måske to gange.",
   "unsure.askTitle": "Vil du tage {amount} på en anden måde?",
+  "unsure.askAgain": "Vil du trække {amount} igen?",
   "unsure.askBody": "Kortet er måske allerede trukket. I så fald betaler gæsten to gange, og den ene betaling skal gives tilbage. Når du fortsætter, bekræfter du, at du ved det.",
   "unsure.askYes": "Tag betalingen alligevel",
   "unsure.askNo": "Vent med at tage den",

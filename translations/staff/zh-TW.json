@@ -616,6 +616,7 @@
   "unsure.notYet": "在 Adminium 中還沒有標記為已核對。",
   "unsure.band": "這張卡可能已經扣款。顧客可能會付兩次。",
   "unsure.askTitle": "用其他方式收取 {amount}？",
+  "unsure.askAgain": "再次扣款 {amount}？",
   "unsure.askBody": "這張卡可能已經扣款。如果是這樣，顧客就付了兩次，其中一筆需要退還。繼續即表示您確認知道這一點。",
   "unsure.askYes": "仍然收款",
   "unsure.askNo": "暫不收款",

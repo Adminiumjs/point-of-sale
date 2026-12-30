@@ -98,6 +98,8 @@ describe('a card that was charged without its payment being written down', () =>
     expect(shown).toContain('The payment isn’t written down on this ticket.');
     expect(shown).toContain('If that money isn’t given back, the guest pays twice.');
     expect(shown).not.toContain('The card may already have been charged');
+    // On the reader once more is not "another way".
+    expect(payment({ unsure: { ...UNSURE, taken: true }, unsureWay: 'reader' })).toContain('Charge the $13.86 again?');
     expect(payment({ unsure: { ...UNSURE, taken: true, anyway: true }, payMethod: 'cash' })).toContain('The guest may be paying twice.');
   });
 });
