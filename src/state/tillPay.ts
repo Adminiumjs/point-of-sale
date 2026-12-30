@@ -42,9 +42,10 @@
  * charge was marked as checked, the ticket is paid as usual, unasked.
  *
  * AN AMOUNT GIVEN UP COMES OFF THE READER, however long that takes. The
- * request may be lost, and Adminium takes nothing off by itself: so it is kept
- * on the device and repeated until Adminium answers, also after the ticket was
- * closed and after a reload. Until it is off, the till says what is on the
+ * request may be lost, and an amount Adminium was never asked to take off stays
+ * there, its ticket paid or not: so the request is kept on the device and
+ * repeated until Adminium answers, also after the ticket was closed and after a
+ * reload. Until it is off, the till says what is on the
  * reader; a card charged after all is said as money to give back.
  *
  * BEFORE ANYTHING IS OFFERED AGAIN THE TICKET IS READ: somebody may have
