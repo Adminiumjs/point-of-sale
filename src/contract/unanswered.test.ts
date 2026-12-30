@@ -331,7 +331,8 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
         till.s().hold();
         till.s().tapTile(String(mug['id']));
         await till.calm('the next ticket');
-        till.s().doMerge(till.s().held[0]!.number);
+        // Tickets the tests before this one left open are parked here too.
+        till.s().doMerge(till.s().held.find((one) => one.rid !== undefined && String(till.key(one.rid)) === String(id))!.number);
         await till.calm('the merge');
         till.s().openPay();
         await unsure(till);
@@ -369,13 +370,12 @@ describe.skipIf(why !== null || !told)(`a card charge without an answer${why ===
         const kept = device();
         const id = await ticket();
         const till = await open(who['cashier']!, kept, id);
+        const unanswered = async () => ok(await s.staff.get<{ data: { rows: { id: string; flag: { code: string } | null }[] } }>('/api/v1/payments/activity')).data.rows.filter((row) => row.flag?.code === 'reader-unanswered');
+        const before = (await unanswered()).map((row) => row.id);
         // The answer hangs; the next try, a minute later, is refused. The till waits on.
         await counter('/answers', { next: ['held', 'refused'] });
         till.s().onCharge();
-        const { id: attempt } = await until(async () => {
-          const { data } = ok(await s.staff.get<{ data: { rows: { id: string; flag: { code: string } | null }[] } }>('/api/v1/payments/activity'));
-          return data.rows[0]?.flag?.code === 'reader-unanswered' ? data.rows[0] : undefined;
-        }, 'Adminium to say that nobody knows', 150_000);
+        const { id: attempt } = await until(async () => (await unanswered()).find((row) => !before.includes(row.id)), 'Adminium to say that nobody knows', 150_000);
         ok(await s.staff.post(`/api/v1/payments/activity/attempts/${attempt}/check`, { note: 'Not charged, as far as we see' }), 204);
         // The card had been charged, and the answer comes after all: too late for Adminium to write it down by itself.
         await tap(s.server.reader, 'succeeds', '0');
