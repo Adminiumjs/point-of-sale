@@ -261,6 +261,36 @@ sold at (from 0.3.14). Money given back at the payment service itself names no i
 A rate is written in hundredths of a percent: 7% is 700. From 0.3.14 Settings refuses 1 to 99, so a rate typed as "7"
 no longer counts as 0.07%. A rate of 0 stays possible.
 
+### Working hours in Staff rota (from 0.3.16)
+
+Point of Sale has a small time clock of its own on **Staff & time clock**. A shop that also has the **Staff rota and time
+clock** add-on (1.0.69 or later) can keep the hours there instead: people clock in with their own PIN, breaks included.
+
+- **Connecting the add-on changes nothing by itself.** On **Staff & time clock** a manager says who is who in Staff rota,
+  and then presses **Keep hours in Staff rota from now on**. From that moment Adminium takes no new entry in the till's
+  own clock, from any till or page.
+- **The till shows who is in and since when,** and who is on a break. It reads short names and nothing else from the rota:
+  no shifts, no hours, no absences. **Clock in** opens the rota's shared clock, which is connected once with a code from
+  Staff rota.
+- **Whoever is still clocked in at the till stays so** until somebody presses **Clock out at the till**. Nobody is clocked
+  out by the change. Old entries stay to read; they can be corrected at the till for two weeks, and in Adminium after that.
+- **A till that was offline** and sends a clock-in after the change is told that it wasn't kept, and shows who and when
+  until somebody has added it in Staff rota.
+- **If the add-on is switched off or disconnected later,** the till says so. A manager can connect it again, or press
+  **Keep hours at the till again**. Hours kept in Staff rota meanwhile stay there: they are not copied to the till.
+
+### Updating to 0.3.16
+
+0.3.16 needs Adminium **0.4.25** or later, as 0.3.15 did. It updates an install on 0.3.15 in place and keeps every row,
+every total and every open ticket; a shift may stay open, and so may anybody's entry in the time clock. **Reload each till
+after the update.**
+
+- **Working hours can be kept in Staff rota,** as described above. Until a manager switches, the till's clock stays as it was.
+- **A stock movement names the ticket it is for,** so that a batch called back leads to its sales. This needs
+  **Inventory 1.0.65** or later: update Inventory first. Movements from before stay without it.
+- **On a tablet held upright** the search field no longer lies over the shop's letter, and the assistant's button no longer
+  covers the total.
+
 ### Updating to 0.3.15
 
 0.3.15 needs Adminium **0.4.25** or later, as 0.3.14 did. It updates an install on 0.3.14 in place and keeps every row,
