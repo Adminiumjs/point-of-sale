@@ -144,8 +144,8 @@ export const FROM_0314: Readonly<Record<string, readonly string[]>> = {
 /** What 0.3.16 adds: who somebody is in Staff rota, and since when the hours are kept there. */
 export const FROM_0316: Readonly<Record<string, readonly string[]>> = {
   staff: ['rota_member_id'],
-  time_clock: ['kept_in'],
-  settings: ['clock_in_rota', 'clock_shut'],
+  time_clock: ['kept_in', 'rota_since'],
+  settings: ['clock_in_rota'],
 };
 const joined = (...lists: Readonly<Record<string, readonly string[]>>[]): Record<string, string[]> =>
   Object.fromEntries([...new Set(lists.flatMap((list) => Object.keys(list)))].map((ref) => [ref, lists.flatMap((list) => list[ref] ?? []).sort()]));

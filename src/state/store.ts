@@ -3614,13 +3614,13 @@ export const usePos = create<PosState>()((set, get) => {
         temp: rid,
         onRefused: (error) => {
           set((s) => ({ clock: s.clock.filter((c) => c.rid !== rid) }));
-          if (error.details['column'] !== 'clock_shut') {
+          if (error.details['requires'] !== 'rota_since') {
             refused(error);
             return;
           }
           // The hours moved into Staff rota before this one arrived. They are somebody's hours, so it stays in sight.
           const name = get().roster.find((p) => p.id === staffId)?.name ?? '';
-          const clockLost = [...get().clockLost, { staffId, name, at: since }];
+          const clockLost = [...get().clockLost, { staffId, name, at: since, rid }];
           keepLost(clockLost);
           set({ clockLost });
           get().showToast(t('rota.lostToast', { name }), 'error');
@@ -3637,6 +3637,16 @@ export const usePos = create<PosState>()((set, get) => {
       if (entry.rid !== undefined) {
         void outbox().update('clock', 'time_clock', entry.rid, { clock_out: new Date(at).toISOString() }, {
           onRefused: (error) => {
+            // They were clocked in without a connection, and that never became a row: there is nothing to clock out of.
+            if (outbox().resolve(entry.rid!) === undefined) {
+              // Refused because the hours are Staff rota's: the end is as much theirs as the beginning, so it is kept with it.
+              if (get().clockLost.some((one) => one.rid === entry.rid)) {
+                const clockLost = get().clockLost.map((one) => (one.rid === entry.rid ? { ...one, until: at } : one));
+                keepLost(clockLost);
+                set({ clockLost });
+              }
+              return;
+            }
             set((s) => ({ clock: [...s.clock, entry] }));
             refused(error);
           },

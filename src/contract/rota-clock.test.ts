@@ -2,7 +2,8 @@
  * A SHOP THAT MOVES ITS WORKING HOURS INTO STAFF ROTA, ON EVERY ENGINE.
  *
  * It starts on 0.3.15 (its tag) with real hours: an old day, one a manager
- * put right, and somebody who is clocked in while the app is updated. Then
+ * put right, and somebody who is clocked in while the app is updated. Nobody
+ * has saved its settings yet: a clock needs none. Then
  *
  *   - the update keeps every row, and changes nothing about the clock;
  *   - Staff rota connected changes nothing either: a manager switches;
@@ -37,7 +38,6 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
       const staff: Record<string, unknown> = {};
       const entry: Record<string, unknown> = {};
       const member: Record<string, unknown> = {};
-      let settings: unknown;
 
       beforeAll(async () => {
         s = await standUp(engine as Engine, PORT, database, { app: taggedBundle(FROM)! });
@@ -54,11 +54,10 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         return s.insert('staff_rota_taps', { member_id: at, kind, said_at: when.toISOString(), said_on: day(0), said_prev: day(1), via: 'tablet', client_key: `${String(at)}-${kind}-${String(hours)}` });
       };
       const refusedShut = (reply: { status: number; body: unknown }) => {
-        expect([reply.status, JSON.stringify(reply.body)], JSON.stringify(reply.body).slice(0, 600)).toEqual([409, expect.stringContaining('clock_shut')]);
+        expect([reply.status, JSON.stringify(reply.body)], JSON.stringify(reply.body).slice(0, 600)).toEqual([409, expect.stringContaining('rota_since')]);
       };
 
       it(`keeps hours at the till on ${FROM}`, async () => {
-        settings = (await d.owner.insert('settings', { venue_name: 'Café Morgenrot', tax_rate_bp: 1900 }))['id'];
         for (const [key, name] of [['mia', 'Mia Kowalska'], ['ali', 'Ali Demir'], ['jon', 'Jon Berg']] as const) staff[key] = (await d.manager.insert('staff', { name, active: true }))['id'];
         const old = await d.cashier.insert('time_clock', { staff_id: staff['mia'], clock_in: ago(30) });
         await d.cashier.update('time_clock', old['id'], { clock_out: ago(22) });
@@ -123,7 +122,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         // Not a cashier's to decide, nor whom somebody is.
         expect(await till.s().moveClock('rota')).toBe(false);
         expect((await d.cashier.patch('staff', staff['mia'], { rota_member_id: member['mia'] })).status).toBe(403);
-        expect((await d.owner.one('settings', settings))['clock_in_rota']).toBeNull();
+        expect(await d.owner.rows('settings')).toEqual([]);
 
         const desk = await openTill(who.manager);
         await desk.s().loadRota();
@@ -131,7 +130,10 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         expect(await desk.s().linkRota(String(staff['mia']), String(member['mia']))).toBe(true);
         expect(await desk.s().linkRota(String(staff['ali']), String(member['ali']))).toBe(true);
         expect(await desk.s().moveClock('rota')).toBe(true);
-        expect([Number((await d.owner.one('settings', settings))['clock_shut']), (await d.owner.one('staff', staff['mia']))['rota_member_id']]).toEqual([1, member['mia']]);
+        // The first thing anybody saved in its settings, so the row was made for it.
+        const kept = await d.owner.rows('settings');
+        expect([kept.length, kept[0]!['clock_in_rota'] === null, (await d.owner.one('staff', staff['mia']))['rota_member_id']]).toEqual([1, false, member['mia']]);
+        await d.owner.update('settings', kept[0]!['id'], { venue_name: 'Café Morgenrot', tax_rate_bp: 1900 });
         expect(desk.refusals).toEqual([]);
       }, 300_000);
 
@@ -179,9 +181,10 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         till.line.up = false;
         till.s().clockIn(String(staff['jon']));
         expect(till.s().clock).toHaveLength(1);
+        till.s().clockOut(String(staff['jon']));
         till.line.up = true;
-        await until(async () => (till.s().clockLost.length === 1 ? true : undefined), 'the refusal to be heard', 90_000);
-        expect([till.s().clockLost[0]!.name, till.s().clock]).toEqual(['Jon Berg', []]);
+        await until(async () => (till.s().clockLost[0]?.until !== undefined ? true : undefined), 'both refusals to be heard', 90_000);
+        expect([till.s().clockLost.map((one) => one.name), till.s().clock]).toEqual([['Jon Berg'], []]);
         expect(till.said.at(-1)).toContain('Jon Berg');
       }, 180_000);
 

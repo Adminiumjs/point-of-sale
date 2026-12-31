@@ -86,6 +86,7 @@ export function RotaHours({ who, onWho }: { who: boolean; onWho: () => void }) {
     setBusy(true);
     void s.moveClock(where).finally(() => setBusy(false));
   };
+  const moment = (at: number) => date(new Date(at), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const names = (people: readonly Staff[]) => people.map((p) => p.name).join(comma);
   const open = s.roster.filter((p) => s.clock.some((c) => c.staffId === p.id));
   const unlinked = s.rotaMembers === null ? [] : s.roster.filter((p) => memberOf(p, s.rotaMembers) === null);
@@ -94,7 +95,7 @@ export function RotaHours({ who, onWho }: { who: boolean; onWho: () => void }) {
     <>
       {s.clockLost.map((one) => (
         <div key={`${one.staffId}-${one.at}`} role="alert" data-rota-lost="" style={css(box + 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--warn-soft, var(--surface-3));border:1px solid var(--border-strong);')}>
-          <div style={css('flex:1;min-width:200px;font-size:14px;font-weight:600;line-height:1.45;')}>{t('rota.lost', { name: one.name, time: date(new Date(one.at), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) })}</div>
+          <div style={css('flex:1;min-width:200px;font-size:14px;font-weight:600;line-height:1.45;')}>{t(one.until === undefined ? 'rota.lost' : 'rota.lostBoth', { name: one.name, time: moment(one.at), end: one.until === undefined ? '' : moment(one.until) })}</div>
           <button className="pos-press" onClick={() => s.clearLost(one)} style={css(plainKey + 'height:44px;')}>{t('rota.lostDone')}</button>
         </div>
       ))}

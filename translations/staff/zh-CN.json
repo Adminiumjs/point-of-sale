@@ -901,6 +901,7 @@
   "rota.oldOpen": "自 {time} 起仍在收银台上班打卡中",
   "rota.outHere": "在收银台下班打卡",
   "rota.older": "更正以前的工时",
-  "rota.lost": "未保存：{name} 于 {time} 在此收银台上班打卡，当时工时已移至排班表。请在那里补录。",
+  "rota.lost": "未保存：{name} 在此收银台上班打卡：{time}。工时现在记录在排班表中，请在那里补录。",
+  "rota.lostBoth": "未保存：{name} 在此收银台上班打卡：{time}，下班打卡：{end}。工时现在记录在排班表中，请在那里补录。",
   "rota.lostDone": "已补录"
 }

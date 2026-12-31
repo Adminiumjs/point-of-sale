@@ -901,6 +901,7 @@
   "rota.oldOpen": "An der Kasse noch eingestempelt seit {time}",
   "rota.outHere": "An der Kasse ausstempeln",
   "rota.older": "Ältere Zeiten korrigieren",
-  "rota.lost": "Nicht gespeichert: {name}, an dieser Kasse eingestempelt um {time}, nachdem die Zeiten in den Dienstplan umgezogen sind. Bitte dort nachtragen.",
+  "rota.lost": "Nicht gespeichert: {name}, an dieser Kasse eingestempelt: {time}. Die Zeiten stehen jetzt im Dienstplan, bitte dort nachtragen.",
+  "rota.lostBoth": "Nicht gespeichert: {name}, an dieser Kasse eingestempelt: {time}, ausgestempelt: {end}. Die Zeiten stehen jetzt im Dienstplan, bitte dort nachtragen.",
   "rota.lostDone": "Ist nachgetragen"
 }

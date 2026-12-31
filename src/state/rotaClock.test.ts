@@ -77,7 +77,7 @@ describe('where the hours are kept', () => {
 
   it('Adminium refuses a new row of the till’s own clock from then on, and nothing else of it', () => {
     const table = manifest.requiredSchema.tables.find((one) => one.ref === 'time_clock') as unknown as { states: Record<string, unknown> };
-    expect(table.states['create']).toEqual({ requires: { setting: [{ table: 'settings', column: 'clock_shut', eq: 0 }] } });
+    expect(table.states['create']).toEqual({ requires: { where: [{ column: 'rota_since', isNull: true }] } });
     expect(table.states['lock']).toBeUndefined();
   });
 
@@ -116,6 +116,14 @@ describe('where the hours are kept', () => {
     expect(patched.at(-1)![2]).toEqual({ clock_in_rota: null });
   });
 
+  it('a shop that has saved no settings yet can switch too', async () => {
+    tables['settings'] = [];
+    const made: string[] = [];
+    setDesk(door({ create: (ref: string) => (made.push(ref), Promise.resolve({ data: { id: 5 } })) } as Partial<Desk>));
+    expect(await usePos.getState().moveClock('rota')).toBe(true);
+    expect([made, patched.map(([ref, id]) => [ref, id])]).toEqual([['settings'], [['settings', 5]]]);
+  });
+
   it('without an answer nothing has changed, and the till says so', async () => {
     setDesk(door({ patch: () => Promise.reject(new SinkError('no answer', 'offline', 0, 'NETWORK')) }));
     expect(await usePos.getState().moveClock('rota')).toBe(false);
@@ -124,7 +132,7 @@ describe('where the hours are kept', () => {
   });
 
   it('a clock-in that came too late stays in sight until somebody has seen to it', async () => {
-    sink.failNext(new SinkError('shut', 'refused', 409, 'STATE_MOVE_REFUSED', null, { column: 'clock_shut' }));
+    sink.failNext(new SinkError('shut', 'refused', 409, 'STATE_MOVE_REFUSED', null, { requires: 'rota_since' }));
     usePos.getState().clockIn('2');
     await settled();
     const { clock, clockLost } = usePos.getState();
@@ -134,5 +142,27 @@ describe('where the hours are kept', () => {
     usePos.getState().clearLost(clockLost[0]!);
     expect(usePos.getState().clockLost).toEqual([]);
     expect(localStorage.getItem('pos-clock-in-not-kept')).toBeNull();
+  });
+
+  it('clocked in and out without a connection: both times stay in sight, and nobody is left clocked in', async () => {
+    sink.failNext(new SinkError('shut', 'refused', 409, 'STATE_MOVE_REFUSED', null, { requires: 'rota_since' }));
+    usePos.getState().clockIn('1');
+    const since = usePos.getState().clock[0]!.since;
+    usePos.getState().clockOut('1');
+    await settled();
+    const { clock, clockLost, toast } = usePos.getState();
+    expect(clock.filter((one) => one.staffId === '1')).toEqual([]);
+    expect(clockLost.map((one) => [one.name, one.at, one.until! >= since])).toEqual([['Mia Kowalska', since, true]]);
+    expect(JSON.parse(localStorage.getItem('pos-clock-in-not-kept')!)[0].until).toBe(clockLost[0]!.until);
+    // The sentence that names them is the last one said.
+    expect(JSON.stringify(toast)).toContain('Mia Kowalska');
+  });
+
+  it('a clock-in refused for another reason leaves nobody clocked in after they clocked out', async () => {
+    sink.failNext(new SinkError('no', 'refused', 422, 'VALIDATION_FAILED', null, {}));
+    usePos.getState().clockIn('1');
+    usePos.getState().clockOut('1');
+    await settled();
+    expect([usePos.getState().clock, usePos.getState().clockLost]).toEqual([[], []]);
   });
 });

@@ -9,7 +9,8 @@
  * The change is a person's, never the add-on's arrival: a manager links the
  * people (`staff.rota_member_id`) and then switches (`settings.clock_in_rota`).
  * From that save on Adminium refuses a new row in the till's own clock,
- * whoever sends it (`time_clock.states.create`). Nothing else changes by
+ * whoever sends it (`time_clock.states.create`: each new row takes over
+ * the moment the settings hold, and one that has it isn't made). Nothing else changes by
  * itself: a row that is open stays open until a person ends it, and every old
  * row stays to read and to correct.
  *
@@ -44,6 +45,10 @@ export interface LostClockIn {
   staffId: string;
   name: string;
   at: number;
+  /** When they clocked out again, still without a connection. */
+  until?: number;
+  /** The key the till gave the row it couldn't save. */
+  rid?: string;
 }
 
 const text = (value: unknown): string | null => (value === null || value === undefined || value === '' ? null : String(value));
@@ -113,8 +118,8 @@ export const linkTo = (desk: Desk, staffId: string, memberId: string | null): Pr
 
 /** The one save that changes where the hours are kept. Answers the moment as Adminium kept it. */
 export async function keepHoursIn(desk: Desk, where: 'rota' | 'till', now = new Date()): Promise<string | null> {
-  const [settings] = await desk.rows('settings', undefined, 1);
-  if (settings === undefined) throw new Error('no settings row');
+  // A shop nobody has saved the settings of yet has no row to keep it in.
+  const settings = (await desk.rows('settings', undefined, 1))[0] ?? (await desk.create('settings', {})).data;
   const reply = await desk.patch('settings', settings['id'] as number, { clock_in_rota: where === 'till' ? null : now.toISOString() });
   return where === 'till' ? null : (text(reply.data['clock_in_rota']) ?? now.toISOString());
 }

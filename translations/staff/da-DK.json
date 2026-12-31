@@ -901,6 +901,7 @@
   "rota.oldOpen": "Stadig stemplet ind ved kassen siden {time}",
   "rota.outHere": "Stempl ud ved kassen",
   "rota.older": "Ret ældre timer",
-  "rota.lost": "Ikke gemt: {name}, stemplet ind på denne kasse {time}, efter at timerne flyttede til vagtplanen. Tilføj det dér.",
+  "rota.lost": "Ikke gemt: {name}, stemplet ind på denne kasse: {time}. Timerne føres nu i vagtplanen, så tilføj det dér.",
+  "rota.lostBoth": "Ikke gemt: {name}, stemplet ind på denne kasse: {time}, stemplet ud: {end}. Timerne føres nu i vagtplanen, så tilføj det dér.",
   "rota.lostDone": "Det er tilføjet"
 }

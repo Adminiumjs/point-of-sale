@@ -901,6 +901,7 @@
   "rota.oldOpen": "Still clocked in at the till since {time}",
   "rota.outHere": "Clock out at the till",
   "rota.older": "Correct older hours",
-  "rota.lost": "Not saved: {name} clocked in on this till at {time}, after the hours moved to Staff rota. Add it there.",
+  "rota.lost": "Not saved: {name} clocked in on this till: {time}. The hours are kept in Staff rota now, so add it there.",
+  "rota.lostBoth": "Not saved: {name} worked at this till from {time} to {end}. The hours are kept in Staff rota now, so add it there.",
   "rota.lostDone": "It's added"
 }

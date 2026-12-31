@@ -901,6 +901,7 @@
   "rota.oldOpen": "Encore pointé à la caisse depuis {time}",
   "rota.outHere": "Pointer le départ à la caisse",
   "rota.older": "Corriger d’anciennes heures",
-  "rota.lost": "Non enregistré : {name}, arrivée pointée sur cette caisse à {time}, après le passage des heures au planning. Ajoutez-la là-bas.",
+  "rota.lost": "Non enregistré : {name}, arrivée pointée sur cette caisse : {time}. Les heures sont maintenant dans le planning : ajoutez-la là-bas.",
+  "rota.lostBoth": "Non enregistré : {name}, arrivée pointée sur cette caisse : {time}, départ : {end}. Les heures sont maintenant dans le planning : ajoutez-les là-bas.",
   "rota.lostDone": "C’est ajouté"
 }

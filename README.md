@@ -268,16 +268,18 @@ clock** add-on (1.0.69 or later) can keep the hours there instead: people clock 
 
 - **Connecting the add-on changes nothing by itself.** On **Staff & time clock** a manager says who is who in Staff rota,
   and then presses **Keep hours in Staff rota from now on**. From that moment Adminium takes no new entry in the till's
-  own clock, from any till or page.
+  own clock, from any till or page. (An administrator can still import older hours from a file.)
 - **The till shows who is in and since when,** and who is on a break. It reads short names and nothing else from the rota:
-  no shifts, no hours, no absences. **Clock in** opens the rota's shared clock, which is connected once with a code from
+  no shifts, no hours, no absences. It shows them whatever the rota's own setting for its shared clock says. **Clock in** opens the rota's shared clock, which is connected once with a code from
   Staff rota.
 - **Whoever is still clocked in at the till stays so** until somebody presses **Clock out at the till**. Nobody is clocked
   out by the change. Old entries stay to read; they can be corrected at the till for two weeks, and in Adminium after that.
-- **A till that was offline** and sends a clock-in after the change is told that it wasn't kept, and shows who and when
-  until somebody has added it in Staff rota.
+- **A till that was offline** and sends a clock-in after the change is told that it wasn't kept, and shows who, from
+  when and, if they clocked out as well, until when, until somebody has added it in Staff rota.
 - **If the add-on is switched off or disconnected later,** the till says so. A manager can connect it again, or press
-  **Keep hours at the till again**. Hours kept in Staff rota meanwhile stay there: they are not copied to the till.
+  **Keep hours at the till again**. Hours kept in Staff rota meanwhile stay there: they are not copied to the till. Before
+  going back, let everybody clock out in the rota, or they are clocked in at both.
+- **The dashboard in Adminium** ("On shift") counts the till's own clock only. Who is in is on the till and in Staff rota.
 
 ### Updating to 0.3.16
 

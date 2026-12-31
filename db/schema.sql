@@ -117,7 +117,8 @@ CREATE TABLE pos_time_clock (
   corrected INTEGER,
   looked_at BOOLEAN NOT NULL DEFAULT FALSE,
   to_check INTEGER NOT NULL DEFAULT 0,
-  kept_in TEXT NOT NULL DEFAULT 'till' CHECK (kept_in IN ('till'))
+  kept_in TEXT NOT NULL DEFAULT 'till' CHECK (kept_in IN ('till')),
+  rota_since TIMESTAMPTZ
 );
 
 CREATE TABLE pos_clock_asks (
@@ -681,8 +682,7 @@ CREATE TABLE pos_settings (
   points_in_offers TIMESTAMPTZ,
   points_shut INTEGER NOT NULL DEFAULT 0,
   points_checked BOOLEAN NOT NULL DEFAULT FALSE,
-  clock_in_rota TIMESTAMPTZ,
-  clock_shut INTEGER NOT NULL DEFAULT 0
+  clock_in_rota TIMESTAMPTZ
 );
 
 CREATE TABLE pos_messages (

@@ -1641,6 +1641,30 @@
                 }
               }
             }
+          },
+          {
+            "ref": "rota_since",
+            "type": "timestamptz",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "Hours kept in Staff rota since",
+              "de-DE": "Arbeitszeiten im Dienstplan seit",
+              "fr-FR": "Heures tenues dans le planning depuis",
+              "da-DK": "Arbejdstid i vagtplanen siden",
+              "cs-CZ": "Pracovní doba v rozpisu směn od",
+              "ar-EG": "ساعات العمل في جدول الورديات منذ",
+              "zh-CN": "工时自此记录在排班表中",
+              "zh-TW": "工時自此記錄在班表中"
+            },
+            "rules": {
+              "default": {
+                "from": {
+                  "table": "settings",
+                  "column": "clock_in_rota"
+                }
+              }
+            }
           }
         ],
         "label": {
@@ -1671,11 +1695,10 @@
           },
           "create": {
             "requires": {
-              "setting": [
+              "where": [
                 {
-                  "table": "settings",
-                  "column": "clock_shut",
-                  "eq": 0
+                  "column": "rota_since",
+                  "isNull": true
                 }
               ]
             }
@@ -18320,33 +18343,6 @@
               "ar-EG": "ساعات العمل في جدول الورديات منذ",
               "zh-CN": "工时自此记录在排班表中",
               "zh-TW": "工時自此記錄在班表中"
-            }
-          },
-          {
-            "ref": "clock_shut",
-            "type": "int",
-            "default": 0,
-            "hidden": true,
-            "label": {
-              "en-US": "The till's own clock is closed",
-              "de-DE": "Eigene Zeiterfassung der Kasse geschlossen",
-              "fr-FR": "Pointeuse de la caisse fermée",
-              "da-DK": "Kassens eget stempelur er lukket",
-              "cs-CZ": "Vlastní docházka pokladny je uzavřená",
-              "ar-EG": "سجل الحضور الخاص بنقطة البيع مغلق",
-              "zh-CN": "收银台自带打卡已关闭",
-              "zh-TW": "收銀台自帶打卡已關閉"
-            },
-            "rules": {
-              "formula": {
-                "if": [
-                  {
-                    "isNull": "clock_in_rota"
-                  },
-                  0,
-                  1
-                ]
-              }
             }
           }
         ],

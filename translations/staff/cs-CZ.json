@@ -901,6 +901,7 @@
   "rota.oldOpen": "Na pokladně stále přítomen od {time}",
   "rota.outHere": "Zapsat odchod na pokladně",
   "rota.older": "Opravit starší hodiny",
-  "rota.lost": "Neuloženo: {name}, příchod na této pokladně {time}, až po přesunu hodin do rozpisu směn. Doplňte ho tam.",
+  "rota.lost": "Neuloženo: {name}, příchod na této pokladně: {time}. Hodiny se teď vedou v rozpisu směn, doplňte ho tam.",
+  "rota.lostBoth": "Neuloženo: {name}, příchod na této pokladně: {time}, odchod: {end}. Hodiny se teď vedou v rozpisu směn, doplňte je tam.",
   "rota.lostDone": "Je doplněno"
 }
