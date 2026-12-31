@@ -23,14 +23,15 @@ interface Plan {
 
 describe.skipIf(why !== null)(`a ${FROM} shop with an older Inventory${why === null ? '' : ` — skipped: ${why}`}`, () => {
   let s: Stand;
+  let app: ReturnType<typeof appBundle>;
   beforeAll(async () => {
+    app = appBundle();
     s = await standUp('sqlite', PORT, 'pos_oldstock', { app: taggedBundle(FROM)!, addOns: ['inventory'], addOnsRepo: OLD_ADD_ONS_REPO });
   }, 600_000);
   afterAll(async () => {
     await s?.server.stop();
   });
 
-  const app = appBundle();
   const plan = async (): Promise<Plan> => ok(await s.staff.post<{ plan: Plan }>('/api/v1/apps/plan', { key: app.key, version: app.version, connectionId: s.connectionId })).plan;
   const update = async (body: Record<string, unknown>): Promise<Reply<Record<string, unknown>>> => s.staff.post('/api/v1/apps/pos/update', { publicAccess: true, roleGrants: true, roleTables: true, ...body });
   const version = async (): Promise<string | undefined> => ok(await s.staff.get<{ apps: { key: string; version: string }[] }>('/api/v1/apps')).apps.find((one) => one.key === 'pos')?.version;
