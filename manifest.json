@@ -22130,7 +22130,8 @@
           "addOn": "staff-rota",
           "table": "members",
           "actions": [
-            "read"
+            "read",
+            "read_pii"
           ],
           "limit": {
             "readable": [
@@ -22876,7 +22877,8 @@
           "addOn": "staff-rota",
           "table": "members",
           "actions": [
-            "read"
+            "read",
+            "read_pii"
           ],
           "limit": {
             "readable": [
