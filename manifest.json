@@ -22135,6 +22135,7 @@
           "limit": {
             "readable": [
               "id",
+              "person_id",
               "short_name",
               "active",
               "clock_state",
@@ -22880,6 +22881,7 @@
           "limit": {
             "readable": [
               "id",
+              "person_id",
               "short_name",
               "active",
               "clock_state",
