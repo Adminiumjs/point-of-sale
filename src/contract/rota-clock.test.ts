@@ -102,7 +102,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         const addOn = await upload(s.staff, 'staff-rota');
         const where = { ...addOn, connectionId: s.connectionId, attachTo: ['pos'] };
         const { plan } = ok(await s.staff.post<{ plan: { checksum?: string; installable?: boolean } }>('/api/v1/add-ons/plan', where));
-        const added = await s.staff.post('/api/v1/add-ons/install', { ...where, ...(plan.checksum === undefined ? {} : { planChecksum: plan.checksum }), publicAccess: true, roleTables: true });
+        const added = await s.staff.post('/api/v1/add-ons', { ...where, ...(plan.checksum === undefined ? {} : { planChecksum: plan.checksum }), publicAccess: true, roleTables: true });
         expect([200, 201], JSON.stringify(added.body).slice(0, 1500)).toContain(added.status);
         await s.refreshIds();
         if ((await s.rows('staff_rota_settings')).length === 0) await s.insert('staff_rota_settings', {});
