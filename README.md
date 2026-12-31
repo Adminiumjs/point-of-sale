@@ -265,6 +265,7 @@ no longer counts as 0.07%. A rate of 0 stays possible.
 
 Point of Sale has a small time clock of its own on **Staff & time clock**. A shop that also has the **Staff rota and time
 clock** add-on (1.0.69 or later) can keep the hours there instead: people clock in with their own PIN, breaks included.
+With an older Staff rota the till keeps its own clock and offers nothing of this until the add-on is updated.
 
 - **Connecting the add-on changes nothing by itself.** On **Staff & time clock** a manager says who is who in Staff rota,
   and then presses **Keep hours in Staff rota from now on**. From that moment Adminium takes no new entry in the till's

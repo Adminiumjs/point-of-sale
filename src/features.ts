@@ -44,8 +44,14 @@ export const FEATURES = {
   'rota-clock': ['staff-rota'],
 } as const satisfies Record<string, readonly string[]>;
 
-/** A feature that needs a table of its add-on: an older version of it, still attached, has no such table and does not switch it on. */
-const FEATURE_TABLES: Partial<Record<keyof typeof FEATURES, { addOn: string; table: string }>> = { points: { addOn: 'offers', table: 'points_members' }, 'rota-clock': { addOn: 'staff-rota', table: 'members' } };
+/**
+ * A feature that needs a table of its add-on: an older version of it, still
+ * attached, has no such table and does not switch it on. Where the older one
+ * has the table but tells an app too little of it, `from` is the first version
+ * that is enough: Staff rota before 1.0.69 gives a till its people without
+ * their names, so there is nobody to choose.
+ */
+const FEATURE_TABLES: Partial<Record<keyof typeof FEATURES, { addOn: string; table: string; from?: string }>> = { points: { addOn: 'offers', table: 'points_members' }, 'rota-clock': { addOn: 'staff-rota', table: 'members', from: '1.0.69' } };
 
 export type FeatureId = keyof typeof FEATURES;
 export type Features = Readonly<Record<FeatureId, boolean>>;
@@ -66,12 +72,23 @@ export const NO_FEATURES: Features = { 'emailed-receipts': false, 'shelf-labels'
  */
 export const DEMO_FEATURES: Features = { 'emailed-receipts': true, 'shelf-labels': false, stock: true, offers: true, 'gift-cards': true, points: false, 'rota-clock': false };
 
+/** Whether `version` is `from` or later, by its three numbers. One the server doesn't name isn't. */
+function reaches(version: string | null | undefined, from: string): boolean {
+  const [have, need] = [version ?? '', from].map((one) => one.split(/[.+-]/).slice(0, 3).map(Number));
+  for (let i = 0; i < 3; i += 1) {
+    const [a, b] = [have![i] ?? 0, need![i] ?? 0];
+    if (Number.isNaN(a) || a < b) return false;
+    if (a > b) return true;
+  }
+  return true;
+}
+
 /** Which features the attached add-ons switch on. */
 export function featuresOf(addOns: Readonly<Record<string, AttachedAddOn>> | null | undefined): Features {
   const present = new Set(Object.keys(addOns ?? {}));
   const on = (id: FeatureId) => {
     const own = FEATURE_TABLES[id];
-    return FEATURES[id].every((key) => present.has(key)) && (own === undefined || addOns?.[own.addOn]?.tables?.[own.table] !== undefined);
+    return FEATURES[id].every((key) => present.has(key)) && (own === undefined || (addOns?.[own.addOn]?.tables?.[own.table] !== undefined && (own.from === undefined || reaches(addOns[own.addOn]?.version, own.from))));
   };
   return { 'emailed-receipts': on('emailed-receipts'), 'shelf-labels': on('shelf-labels'), stock: on('stock'), offers: on('offers'), 'gift-cards': on('gift-cards'), points: on('points'), 'rota-clock': on('rota-clock') };
 }

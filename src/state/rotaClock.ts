@@ -55,9 +55,6 @@ const text = (value: unknown): string | null => (value === null || value === und
 const yes = (value: unknown): boolean => value === true || value === 1 || value === '1';
 const stateIn = (value: unknown): RotaMember['state'] => (value === 'in' || value === 'break' ? value : 'out');
 
-/** Who still works there. A Staff rota before 1.0.69 doesn't say, and everybody it names is offered. */
-const working = (row: SinkRow): boolean => row['active'] === undefined || row['active'] === null || yes(row['active']);
-
 export function memberIn(row: SinkRow): RotaMember {
   const since = text(row['since']);
   const at = since === null ? Number.NaN : instant(since);
@@ -107,7 +104,7 @@ export async function readRota(desk: Desk, here: boolean): Promise<RotaRead> {
     desk.rows('settings', undefined, 1),
     desk.rows('staff', undefined, 1000),
     desk.rows('time_clock', { column: 'clock_out', op: 'is_null' }, 1000),
-    here ? desk.rows(ROTA_MEMBERS, undefined, 2000).then((rows) => rows.filter(working).map(memberIn), () => null) : null,
+    here ? desk.rows(ROTA_MEMBERS, undefined, 2000).then((rows) => rows.filter((row) => yes(row['active'])).map(memberIn), () => null) : null,
   ]);
   return {
     since: text(settings?.['clock_in_rota']),

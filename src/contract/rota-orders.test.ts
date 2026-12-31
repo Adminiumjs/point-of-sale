@@ -1,10 +1,10 @@
 /**
  * STAFF ROTA AND THE TILL, UPDATED IN EITHER ORDER.
  *
- * A shop on 0.3.15 has the Staff rota of 1.0.68, which tells a till who is in
- * but not since when. Whichever of the two it updates first, the till works
- * in between, the plan says what is behind, and with both up to date the time
- * is there.
+ * A shop on 0.3.15 has the Staff rota of 1.0.68, which gives a till its people
+ * without their names. Whichever of the two it updates first, the till works
+ * on with its own clock in between and offers nothing of the rota, the plan
+ * says what is behind, and with both up to date a manager can move the hours.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -85,26 +85,24 @@ describe.skipIf(why !== null)(`Staff rota 1.0.68 and Point of Sale ${FROM}${why 
         await clockBefore();
       }, 300_000);
 
-      it('one of the two is updated: the till goes on, and a manager can already move the hours', async () => {
+      it('one of the two is updated: the till goes on with its own clock, and offers nothing of the rota', async () => {
         await (order === 'the till first' ? updateTill() : updateRota());
         if (order === 'the rota first') return clockBefore();
         await ownClock();
         expect(states).toEqual(['outdated']);
         const desk = await till0('manager');
         await desk.s().loadRota();
-        expect(desk.s().rotaMembers?.map((one) => [one.name, one.state, one.since])).toEqual([['Mia K.', 'out', null]]);
-        expect([await desk.s().linkRota(String(ids['mia']), String(ids['member'])), await desk.s().moveClock('rota')]).toEqual([true, true]);
-        expect(desk.refusals).toEqual([]);
+        expect([desk.s().features['rota-clock'], desk.s().rotaMembers, desk.s().rotaStale, desk.refusals]).toEqual([false, null, false, []]);
       }, 300_000);
 
       it('the other is updated: who is in, and since when', async () => {
         await (order === 'the till first' ? updateRota() : updateTill());
-        if (order === 'the rota first') {
-          expect(states).toEqual(['attached']);
-          const desk = await till0('manager');
-          await desk.s().loadRota();
-          expect([await desk.s().linkRota(String(ids['mia']), String(ids['member'])), await desk.s().moveClock('rota')]).toEqual([true, true]);
-        }
+        if (order === 'the rota first') expect(states).toEqual(['attached']);
+        const desk = await till0('manager');
+        await desk.s().loadRota();
+        expect(desk.s().rotaMembers?.map((one) => [one.name, one.state, one.since])).toEqual([['Mia K.', 'out', null]]);
+        expect([await desk.s().linkRota(String(ids['mia']), String(ids['member'])), await desk.s().moveClock('rota')]).toEqual([true, true]);
+        expect(desk.refusals).toEqual([]);
         const at = new Date(Date.now() - 2 * HOUR);
         const day = (back: number) => new Date(at.getTime() - back * 24 * HOUR).toISOString().slice(0, 10);
         await s.insert('staff_rota_taps', { member_id: ids['member'], kind: 'in', said_at: at.toISOString(), said_on: day(0), said_prev: day(1), via: 'tablet', client_key: 'orders-in' });

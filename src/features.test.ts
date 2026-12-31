@@ -101,6 +101,13 @@ describe('which features the attached add-ons switch on', () => {
     expect(featuresOf({ offers: { ...addOn, tables: { points_members: 'offers_points_members' } } })).toMatchObject({ offers: true, points: true });
   });
 
+  it('offers the rota\'s clock only from the Staff rota that tells a till its names, as the manifest asks', () => {
+    const rota = (version: string | null) => featuresOf({ 'staff-rota': { version, settings: {}, tables: { members: 'staff_rota_members' } } })['rota-clock'];
+    expect(['1.0.68', '1.0.7', '0.9.99', null].map(rota)).toEqual([false, false, false, false]);
+    expect(['1.0.69', '1.0.70', '1.1.0', '2.0.0'].map(rota)).toEqual([true, true, true, true]);
+    expect(addOns.suggests.find((s) => s.key === 'staff-rota')).toMatchObject({ range: '>=1.0.69' });
+  });
+
   it('starts a hosted till with everything off, and the demo with everything its own shop can answer', () => {
     expect(Object.values(NO_FEATURES).every((on) => !on)).toBe(true);
     // The demo's own shop answers codes, offers, gift cards and stock from memory; it has no Adminium to draw a label sheet with.
