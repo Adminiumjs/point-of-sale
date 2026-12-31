@@ -71,6 +71,12 @@ describe('who is who', () => {
 });
 
 describe('where the hours are kept', () => {
+  it('nobody who has left is offered, and a Staff rota too old to say so offers everybody it names', async () => {
+    expect((await readRota(door(), true)).members?.map((one) => one.name)).toEqual(['Mia K.']);
+    tables['staff-rota:members'] = [{ id: 1, short_name: 'Mia K.', clock_state: 'in' }];
+    expect((await readRota(door(), true)).members).toEqual([{ id: '1', person: '1', name: 'Mia K.', state: 'in', since: null }]);
+  });
+
   it('the add-on alone changes nothing: a person does', () => {
     expect([clockPlaceOf(false, null), clockPlaceOf(true, null), clockPlaceOf(true, 'x'), clockPlaceOf(false, 'x')]).toEqual(['own', 'offer', 'rota', 'gone']);
   });

@@ -51,6 +51,12 @@ describe.skipIf(why !== null)(`Staff rota 1.0.68 and Point of Sale ${FROM}${why 
         expect(reply.status, JSON.stringify(reply.body).slice(0, 1500)).toBe(200);
         await s.refreshIds();
       };
+      /** Clocked in and out at the clock 0.3.15 has, as its till saves it: today's till reads columns that shop hasn't got. */
+      const clockBefore = async (): Promise<void> => {
+        const cashier = s.as(who.cashier);
+        const row = await cashier.insert('time_clock', { staff_id: ids['jon'], clock_in: new Date(Date.now() - HOUR).toISOString() });
+        await cashier.update('time_clock', row['id'], { clock_out: new Date().toISOString() });
+      };
       /** Clocked in and out at the till's own clock, whatever else is there. */
       const ownClock = async (): Promise<void> => {
         const till = await till0('cashier');
@@ -76,13 +82,13 @@ describe.skipIf(why !== null)(`Staff rota 1.0.68 and Point of Sale ${FROM}${why 
         const manager = s.as(who.manager);
         for (const [key, name] of [['mia', 'Mia Kowalska'], ['jon', 'Jon Berg']] as const) ids[key] = (await manager.insert('staff', { name, active: true }))['id'];
         await manager.insert('settings', { venue_name: 'Café Morgenrot', tax_rate_bp: 1900 });
-        await ownClock();
+        await clockBefore();
       }, 300_000);
 
       it('one of the two is updated: the till goes on, and a manager can already move the hours', async () => {
         await (order === 'the till first' ? updateTill() : updateRota());
+        if (order === 'the rota first') return clockBefore();
         await ownClock();
-        if (order === 'the rota first') return;
         expect(states).toEqual(['outdated']);
         const desk = await till0('manager');
         await desk.s().loadRota();
