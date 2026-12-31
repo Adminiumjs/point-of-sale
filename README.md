@@ -290,7 +290,7 @@ after the update.**
   **Inventory 1.0.65** or later, and the plan of the update says so. Best update Inventory first; with an older one the till
   sells on, and what it sold is counted once Inventory is up to date. Movements from before stay without a ticket.
 - **On a tablet held upright** the search field no longer lies over the shop's letter, and the assistant's button no longer
-  covers the total.
+  covers the total. A long ticket scrolls in its own pane, so **Pay** stays on the screen.
 
 ### Updating to 0.3.15
 

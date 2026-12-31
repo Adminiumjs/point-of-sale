@@ -345,6 +345,10 @@ a:hover {
 /* Upright, the ticket lies along the foot of the page, and Adminium's assistant button stands above its last row
    of keys, at the end of the line: where the amounts are. They make room when the button is there. */
 @media (max-width: 860px) {
+  /* Its own head says which ticket it is. */
+  .topbar-ticket > div + div {
+    display: none;
+  }
   html:has([data-milo-host]) .ticket-foot > :not(.ticket-keys) {
     padding-inline-end: 68px;
   }
@@ -509,6 +513,8 @@ a:hover {
   .ticket-aside {
     width: 100%;
     flex: 0 0 47%;
+    /* Many lines scroll inside it: Pay stays on the screen. */
+    min-height: 0;
     border-inline-start: none;
     border-block-start: 1px solid var(--border);
   }

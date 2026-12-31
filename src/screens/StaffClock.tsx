@@ -50,10 +50,15 @@ export function StaffClock() {
   return (
     <div style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);')}>
       <AuxHeader title={t('staff.title')} sub={t('staff.sub')} onBack={() => usePos.setState({ view: 'register' })} backLabel={t('nav.register')}>
+        {/* While the rota can't be read, nobody here knows who is in. */}
+        {place === 'gone' ? (
+          <span style={css('margin-inline-start:auto;')} />
+        ) : (
         <span className="aux-chip" style={css('margin-inline-start:auto;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;padding:7px 13px;border-radius:20px;background:var(--pos-soft);color:var(--pos);flex-shrink:0;')}>
           <Icon name="users" size={15} />
           {t('staff.onShift', { n: onShift })}
         </span>
+        )}
         <button className="pos-press" onClick={() => setAdding(true)} style={css('height:48px;padding:0 18px;border-radius:13px;border:none;background:var(--accent);color:var(--accent-fg);font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px;flex-shrink:0;')}>
           <Icon name="user-plus" size={17} />
           <span className="aux-back-label">{t('staff.add')}</span>
