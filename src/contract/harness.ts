@@ -36,6 +36,9 @@ const dirOf = (key: string, repo = ADD_ONS_REPO) => join(repo, 'packages', ADD_O
 
 /** A built add-ons checkout from before Offers kept points (a shop that has the app's update and not yet Offers'). Its proofs are skipped without one. */
 export const OLD_ADD_ONS_REPO = process.env['CONTRACT_OLD_ADD_ONS_REPO'] ?? '';
+/** The add-ons as 1.0.68 released them, built: a shop that has the Staff rota of that day. */
+export const ROTA_BEFORE = process.env['CONTRACT_ROTA_BEFORE'] ?? '';
+export const rotaBeforeHere = (): boolean => ROTA_BEFORE !== '' && existsSync(join(ROTA_BEFORE, 'packages', 'staff-rota', 'dist', 'server.js'));
 export const oldAddOnsHere = (): boolean => OLD_ADD_ONS_REPO !== '' && existsSync(join(dirOf('offers', OLD_ADD_ONS_REPO), 'dist', 'server.js'));
 
 /** Why the contract cannot run here, or null when it can. */
@@ -50,11 +53,14 @@ export function missing(): string | null {
   return null;
 }
 
+/** `CONTRACT_ENGINES=postgres` runs only that one: three runs beside each other are done sooner than one. */
+const ONLY = (process.env['CONTRACT_ENGINES'] ?? '').split(',').filter((one) => one !== '');
+const wanted = (engine: Engine): boolean => ONLY.length === 0 || ONLY.includes(engine);
 /** The engines this run can reach: SQLite always, the others with their URLs. */
 export const ENGINES: [Engine, boolean][] = [
-  ['sqlite', true],
-  ['postgres', (process.env['TEST_POSTGRES_URL'] ?? '') !== ''],
-  ['mysql', (process.env['TEST_MYSQL_URL'] ?? '') !== ''],
+  ['sqlite', wanted('sqlite')],
+  ['postgres', wanted('postgres') && (process.env['TEST_POSTGRES_URL'] ?? '') !== ''],
+  ['mysql', wanted('mysql') && (process.env['TEST_MYSQL_URL'] ?? '') !== ''],
 ];
 
 // ── the packages, as an operator uploads them ───────────────────────────────
