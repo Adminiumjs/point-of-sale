@@ -64,7 +64,7 @@ import { pointsFor, pointsLeft } from './points';
 import { matches as matchesMember } from '../data/loyalty';
 import { demoCards, giftCards, normaliseCode } from '../data/giftCards';
 import { cardPrints, dropCardPrint, keepCardPrint, markCardsPaid, type CardPrint } from './cardPrints';
-import { clockPlaceOf, keepHoursIn, keepLost, linkTo, lostClockIns, readRota, type ClockPlace, type LostClockIn, type RotaMember } from './rotaClock';
+import { clockPlaceOf, keepHoursIn, keepLost, linkTo, lostClockIns, NO_SETTINGS, readRota, type ClockPlace, type LostClockIn, type RotaMember } from './rotaClock';
 import { isManager, isOwner, mayIssueCards, mayRunCardMove, mayRunPointsMove } from './may';
 import { printOnly } from '../components/print';
 import { SESSION_STAFF_ID } from '../data/sessionOperator';
@@ -3647,7 +3647,8 @@ export const usePos = create<PosState>()((set, get) => {
               }
               return;
             }
-            set((s) => ({ clock: [...s.clock, entry] }));
+            // Still clocked in. Unless the till has read their open row meanwhile: then they are there already.
+            set((s) => (s.clock.some((one) => one.staffId === staffId) ? {} : { clock: [...s.clock, entry] }));
             refused(error);
           },
         });
@@ -3690,7 +3691,7 @@ export const usePos = create<PosState>()((set, get) => {
         set({ clockInRota: await keepHoursIn(d, where) });
       } catch (raw) {
         const error = asSinkError(raw);
-        get().showToast(error.kind === 'offline' ? t('staff.askOffline') : t('toast.notSaved'), 'error');
+        get().showToast(error.kind === 'offline' ? t('staff.askOffline') : t(error.code === NO_SETTINGS ? 'rota.noSettings' : 'toast.notSaved'), 'error');
         return false;
       }
       get().showToast(t(where === 'rota' ? 'rota.movedToast' : 'rota.backToast'), 'success');

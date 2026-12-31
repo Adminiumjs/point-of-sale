@@ -268,7 +268,8 @@ clock** add-on (1.0.69 or later) can keep the hours there instead: people clock 
 
 - **Connecting the add-on changes nothing by itself.** On **Staff & time clock** a manager says who is who in Staff rota,
   and then presses **Keep hours in Staff rota from now on**. From that moment Adminium takes no new entry in the till's
-  own clock, from any till or page. (An administrator can still import older hours from a file.)
+  own clock, from any till or page. (An administrator can still import older hours from a file.) A new shop saves its
+  **Settings** with its tax rate first; until then the till asks for that and changes nothing.
 - **The till shows who is in and since when,** and who is on a break. It reads short names and nothing else from the rota:
   no shifts, no hours, no absences. It shows them whatever the rota's own setting for its shared clock says. **Clock in** opens the rota's shared clock, which is connected once with a code from
   Staff rota.
@@ -288,6 +289,9 @@ every total and every open ticket; a shift may stay open, and so may anybody's e
 after the update.**
 
 - **Working hours can be kept in Staff rota,** as described above. Until a manager switches, the till's clock stays as it was.
+- **Hours have no Undo any more.** Adminium no longer offers to undo a change or a deletion under **Working hours**,
+  whether you use Staff rota or not. An entry deleted by mistake is written in again; once the hours are kept in Staff
+  rota, an administrator imports it from a file.
 - **A stock movement names the ticket it is for,** so that a batch called back leads to its sales. This needs
   **Inventory 1.0.65** or later, and the plan of the update says so. Best update Inventory first; with an older one the till
   sells on, and what it sold is counted once Inventory is up to date. Movements from before stay without a ticket.

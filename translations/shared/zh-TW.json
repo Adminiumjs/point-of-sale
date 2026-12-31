@@ -2,6 +2,7 @@
   "rota.movedToast": "工時從現在起記錄在班表中",
   "rota.backToast": "工時重新在收銀台記錄",
   "rota.lostToast": "上班打卡未儲存：{name}。工時現在記錄在班表中。",
+  "rota.noSettings": "請先在 Adminium 中儲存您的設定與稅率。",
   "unsure.title": "這張卡可能已經扣款",
   "unsure.marked": "已在 Adminium 中標記為已核對。還需支付 {amount}。",
   "unsure.alreadyPaid": "這張訂單之前已經付過款。如果您也收了錢，請退還。",

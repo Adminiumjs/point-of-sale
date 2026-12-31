@@ -6,7 +6,8 @@
  * has saved its settings yet: a clock needs none. Then
  *
  *   - the update keeps every row, and changes nothing about the clock;
- *   - Staff rota connected changes nothing either: a manager switches;
+ *   - Staff rota connected changes nothing either: a manager switches, once
+ *     the shop's settings are saved, and no settings are ever made for it;
  *   - from then on Adminium refuses a new row of the till's own clock from
  *     anybody, by any door, and the open row is ended by a person;
  *   - the till reads who is in and since when, and nothing else of the rota;
@@ -57,6 +58,16 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         expect([reply.status, JSON.stringify(reply.body)], JSON.stringify(reply.body).slice(0, 600)).toEqual([409, expect.stringContaining('rota_since')]);
       };
 
+      /** Deletes a row as an administrator does, and takes it back if Adminium offers to: whether it did. */
+      const undone = async (row: Row): Promise<boolean> => {
+        const gone = await s.staff.send<{ undoToken: string | null }>('DELETE', `${s.data('time_clock')}/${String(row['id'])}?confirm=true`);
+        expect(gone.status, JSON.stringify(gone.body)).toBe(200);
+        if (gone.body.undoToken === null) return false;
+        ok(await s.staff.post(`/api/v1/data/undo/${gone.body.undoToken}`));
+        expect((await d.owner.rows('time_clock')).filter((one) => one['id'] === row['id'])).toHaveLength(1);
+        return true;
+      };
+
       it(`keeps hours at the till on ${FROM}`, async () => {
         for (const [key, name] of [['mia', 'Mia Kowalska'], ['ali', 'Ali Demir'], ['jon', 'Jon Berg']] as const) staff[key] = (await d.manager.insert('staff', { name, active: true }))['id'];
         const old = await d.cashier.insert('time_clock', { staff_id: staff['mia'], clock_in: ago(30) });
@@ -67,6 +78,10 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         await d.manager.update('clock_asks', ask['id'], { state: 'confirmed' });
         const open = await d.cashier.insert('time_clock', { staff_id: staff['ali'], clock_in: ago(3) });
         Object.assign(entry, { old: old['id'], put: put['id'], open: open['id'] });
+        // Hours deleted in Adminium can be brought back there with Undo.
+        expect(await undone(await s.insert('time_clock', { staff_id: staff['jon'], clock_in: ago(50), clock_out: ago(49) }))).toBe(true);
+        const [back] = (await d.owner.rows('time_clock')).filter((row) => row['staff_id'] === staff['jon']);
+        expect((await s.staff.send('DELETE', `${s.data('time_clock')}/${String(back!['id'])}?confirm=true`)).status).toBe(200);
       }, 300_000);
 
       it('updates in place: columns only, every row as it was, and the clock goes on', async () => {
@@ -95,6 +110,10 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         till.s().clockOut(String(staff['jon']));
         await till.saved();
         expect(till.refusals).toEqual([]);
+        // From here on Adminium offers no Undo for a row of this clock, as the README says.
+        const changed = await s.staff.send<{ undoToken: string | null }>('PATCH', `${s.data('time_clock')}/${String(entry['old'])}`, { values: { clock_out: ago(21) } });
+        expect([changed.status, changed.body.undoToken]).toEqual([200, null]);
+        expect(await undone(await s.insert('time_clock', { staff_id: staff['jon'], clock_in: ago(50), clock_out: ago(49) }))).toBe(false);
       }, 300_000);
 
       it('Staff rota is connected: nothing changes until a manager links the people and switches', async () => {
@@ -129,11 +148,22 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         expect(desk.s().rotaMembers?.map((one) => [one.name, one.state]).sort()).toEqual([['Ali D.', 'out'], ['Mia K.', 'out'], ['Mia K.', 'out']]);
         expect(await desk.s().linkRota(String(staff['mia']), String(member['mia']))).toBe(true);
         expect(await desk.s().linkRota(String(staff['ali']), String(member['ali']))).toBe(true);
+        // Nobody has saved the settings yet, so nobody has chosen a tax rate: the change waits for them, and makes none itself.
+        expect(await desk.s().moveClock('rota')).toBe(false);
+        expect(desk.said.at(-1)).toContain('Save your settings with your tax rate first');
+        expect(await d.owner.rows('settings')).toEqual([]);
+        desk.line.up = false;
+        expect(await desk.s().moveClock('rota')).toBe(false);
+        desk.line.up = true;
+        expect([await d.owner.rows('settings'), desk.s().clockInRota]).toEqual([[], null]);
+        await d.manager.insert('settings', { venue_name: 'Café Morgenrot', tax_rate_bp: 1900 });
+        desk.line.up = false;
+        expect(await desk.s().moveClock('rota')).toBe(false);
+        desk.line.up = true;
+        expect((await d.owner.rows('settings')).map((row) => [row['tax_rate_bp'], row['clock_in_rota']])).toEqual([[1900, null]]);
         expect(await desk.s().moveClock('rota')).toBe(true);
-        // The first thing anybody saved in its settings, so the row was made for it.
         const kept = await d.owner.rows('settings');
-        expect([kept.length, kept[0]!['clock_in_rota'] === null, (await d.owner.one('staff', staff['mia']))['rota_member_id']]).toEqual([1, false, member['mia']]);
-        await d.owner.update('settings', kept[0]!['id'], { venue_name: 'Café Morgenrot', tax_rate_bp: 1900 });
+        expect([kept.length, kept[0]!['clock_in_rota'] === null, kept[0]!['tax_rate_bp'], (await d.owner.one('staff', staff['mia']))['rota_member_id']]).toEqual([1, false, 1900, member['mia']]);
         expect(desk.refusals).toEqual([]);
       }, 300_000);
 

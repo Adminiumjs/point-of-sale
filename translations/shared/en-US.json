@@ -2,6 +2,7 @@
   "rota.movedToast": "Hours are kept in Staff rota from now on",
   "rota.backToast": "Hours are kept at the till again",
   "rota.lostToast": "Clock-in not saved: {name}. Hours are kept in Staff rota now.",
+  "rota.noSettings": "Save your settings with your tax rate first, in Adminium.",
   "unsure.title": "The card may already have been charged",
   "unsure.marked": "Marked as checked in Adminium. {amount} is still to pay.",
   "unsure.alreadyPaid": "This ticket had already been paid. If you also took money for it, give it back.",

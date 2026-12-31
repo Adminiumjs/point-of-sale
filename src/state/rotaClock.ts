@@ -20,7 +20,7 @@
  *   gone    the hours are Staff rota's, and it isn't connected (any more)
  */
 import type { Desk } from '../data/desk';
-import { dbKey, type SinkRow } from '../data/sink';
+import { dbKey, SinkError, type SinkRow } from '../data/sink';
 import type { ClockEntry, Staff } from '../data/types';
 import { instant } from '../data/venueTime';
 
@@ -47,7 +47,7 @@ export interface LostClockIn {
   at: number;
   /** When they clocked out again, still without a connection. */
   until?: number;
-  /** The key the till gave the row it couldn't save. */
+  /** The key the till gave the row it couldn't save. Never stored: the keys begin again with the page, and would name somebody else's row. */
   rid?: string;
 }
 
@@ -116,10 +116,18 @@ export async function readRota(desk: Desk, here: boolean): Promise<RotaRead> {
 
 export const linkTo = (desk: Desk, staffId: string, memberId: string | null): Promise<unknown> => desk.patch('staff', dbKey(staffId), { rota_member_id: memberId === null ? null : dbKey(memberId) });
 
-/** The one save that changes where the hours are kept. Answers the moment as Adminium kept it. */
+/** Nobody has saved the shop's settings yet, so there is no row to keep it in. */
+export const NO_SETTINGS = 'NO_SETTINGS';
+
+/**
+ * The one save that changes where the hours are kept. Answers the moment as Adminium kept it.
+ *
+ * It never makes the settings row itself: a row made empty takes the column's
+ * own tax rate, and every ticket after it would have a tax nobody chose.
+ */
 export async function keepHoursIn(desk: Desk, where: 'rota' | 'till', now = new Date()): Promise<string | null> {
-  // A shop nobody has saved the settings of yet has no row to keep it in.
-  const settings = (await desk.rows('settings', undefined, 1))[0] ?? (await desk.create('settings', {})).data;
+  const settings = (await desk.rows('settings', undefined, 1))[0];
+  if (settings === undefined) throw new SinkError('No settings are saved yet.', 'refused', 409, NO_SETTINGS);
   const reply = await desk.patch('settings', settings['id'] as number, { clock_in_rota: where === 'till' ? null : now.toISOString() });
   return where === 'till' ? null : (text(reply.data['clock_in_rota']) ?? now.toISOString());
 }
@@ -140,7 +148,7 @@ export function lostClockIns(): LostClockIn[] {
 export function keepLost(lost: readonly LostClockIn[]): void {
   try {
     if (lost.length === 0) localStorage.removeItem(LOST);
-    else localStorage.setItem(LOST, JSON.stringify(lost));
+    else localStorage.setItem(LOST, JSON.stringify(lost.map((one) => ({ ...one, rid: undefined }))));
   } catch {
     // A device that keeps nothing still shows them until the page is closed.
   }

@@ -6,7 +6,7 @@ import { setDesk, type Desk } from '../data/desk';
 import { memorySink, SinkError, type MemorySink, type SinkRow } from '../data/sink';
 import type { Staff } from '../data/types';
 import { NO_FEATURES } from '../features';
-import { choicesFor, clockPlaceOf, likely, memberIn, peopleOf, readRota } from './rotaClock';
+import { choicesFor, clockPlaceOf, likely, lostClockIns, memberIn, peopleOf, readRota } from './rotaClock';
 import { usePos } from './store';
 import { outbox, setSink } from './writes';
 
@@ -116,12 +116,13 @@ describe('where the hours are kept', () => {
     expect(patched.at(-1)![2]).toEqual({ clock_in_rota: null });
   });
 
-  it('a shop that has saved no settings yet can switch too', async () => {
+  it('a shop that has saved no settings yet is told to, and no row is made for it: an empty one would charge a tax nobody chose', async () => {
     tables['settings'] = [];
     const made: string[] = [];
     setDesk(door({ create: (ref: string) => (made.push(ref), Promise.resolve({ data: { id: 5 } })) } as Partial<Desk>));
-    expect(await usePos.getState().moveClock('rota')).toBe(true);
-    expect([made, patched.map(([ref, id]) => [ref, id])]).toEqual([['settings'], [['settings', 5]]]);
+    expect(await usePos.getState().moveClock('rota')).toBe(false);
+    expect([made, patched, usePos.getState().clockInRota]).toEqual([[], [], null]);
+    expect(JSON.stringify(usePos.getState().toast)).toContain('Save your settings with your tax rate first');
   });
 
   it('without an answer nothing has changed, and the till says so', async () => {
@@ -153,9 +154,50 @@ describe('where the hours are kept', () => {
     const { clock, clockLost, toast } = usePos.getState();
     expect(clock.filter((one) => one.staffId === '1')).toEqual([]);
     expect(clockLost.map((one) => [one.name, one.at, one.until! >= since])).toEqual([['Mia Kowalska', since, true]]);
-    expect(JSON.parse(localStorage.getItem('pos-clock-in-not-kept')!)[0].until).toBe(clockLost[0]!.until);
+    const kept = JSON.parse(localStorage.getItem('pos-clock-in-not-kept')!) as object[];
+    expect(kept).toEqual([{ staffId: '1', name: 'Mia Kowalska', at: since, until: clockLost[0]!.until }]);
     // The sentence that names them is the last one said.
     expect(JSON.stringify(toast)).toContain('Mia Kowalska');
+  });
+
+  it('a notice from before the page was opened anew gets nobody else’s end', async () => {
+    const shut = () => new SinkError('shut', 'refused', 409, 'STATE_MOVE_REFUSED', null, { requires: 'rota_since' });
+    sink.failNext(shut());
+    usePos.getState().clockIn('2');
+    const rid = usePos.getState().clock[0]!.rid;
+    await settled();
+    // The page anew: what was stored is read, and the till's own keys begin again.
+    setSink(sink);
+    usePos.setState({ clock: [], clockLost: lostClockIns() });
+    sink.failNext(shut());
+    usePos.getState().clockIn('1');
+    expect(usePos.getState().clock[0]!.rid).toBe(rid);
+    usePos.getState().clockOut('1');
+    await settled();
+    expect(usePos.getState().clockLost.map((one) => [one.name, one.until !== undefined])).toEqual([['Ali Demir', false], ['Mia Kowalska', true]]);
+  });
+
+  it.each([false, true])('clocked in and saved, only the clock-out refused: they are still in, once (the open row read meanwhile: %s)', async (readMeanwhile) => {
+    const s = usePos.getState;
+    s().clockIn('1');
+    await settled();
+    const [row] = sink.calls.length === 1 ? s().clock : [];
+    expect(row?.staffId).toBe('1');
+    if (readMeanwhile) {
+      tables['settings'] = [{ id: 1, clock_in_rota: '2026-12-31T09:00:00Z' }];
+      tables['time_clock'] = [{ id: 2001, staff_id: 1, clock_in: '2026-12-31T08:00:00Z', clock_out: null }];
+    }
+    sink.failNext(new SinkError('no', 'refused', 422, 'VALIDATION_FAILED', null, {}));
+    s().clockOut('1');
+    if (readMeanwhile) usePos.setState({ clock: (await readRota(door(), true)).open });
+    await settled();
+    expect(s().clock.map((one) => one.staffId)).toEqual(['1']);
+    expect(s().clockLost).toEqual([]);
+    expect(s().toast).not.toBeNull();
+    // And the next press ends it.
+    s().clockOut('1');
+    await settled();
+    expect(s().clock).toEqual([]);
   });
 
   it('a clock-in refused for another reason leaves nobody clocked in after they clocked out', async () => {

@@ -14,7 +14,7 @@ import { openTill } from './till';
 
 const FROM = '0.3.15';
 const why = missing() ?? (rotaBeforeHere() ? null : 'CONTRACT_ROTA_BEFORE is not set (the built add-ons 1.0.68)') ?? (taggedBundle(FROM) === null ? `the tag v${FROM} is not in this clone` : null);
-if (why !== null && rotaBeforeHere() && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
+if (why !== null && process.env['ADMINIUM_REQUIRE_CONTRACT'] === '1') throw new Error(`the contract must run here, and cannot: ${why}`);
 const PORT = Number(process.env['CONTRACT_PORT'] ?? 4931) + 260;
 const HOUR = 3_600_000;
 
@@ -75,6 +75,7 @@ describe.skipIf(why !== null)(`Staff rota 1.0.68 and Point of Sale ${FROM}${why 
         ids['member'] = (await s.insert('staff_rota_members', { place_id: place['id'], person_id: person['id'] }))['id'];
         const manager = s.as(who.manager);
         for (const [key, name] of [['mia', 'Mia Kowalska'], ['jon', 'Jon Berg']] as const) ids[key] = (await manager.insert('staff', { name, active: true }))['id'];
+        await manager.insert('settings', { venue_name: 'Café Morgenrot', tax_rate_bp: 1900 });
         await ownClock();
       }, 300_000);
 

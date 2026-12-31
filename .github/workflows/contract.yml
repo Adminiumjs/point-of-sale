@@ -26,10 +26,12 @@ on:
   workflow_dispatch:
 
 env:
-  ADD_ONS_REF: v1.0.62
+  ADD_ONS_REF: v1.0.69
   # The add-ons as they were before Offers kept points: a shop that updates the till first still has these, and the
   # update proof starts with them, on the Adminium of that time.
   OLD_ADD_ONS_REF: v1.0.57
+  # The add-ons whose Staff rota was there before it could keep a till's hours: the two are updated in either order.
+  ROTA_BEFORE_REF: v1.0.68
   # The Adminium this release needs (the manifest's floor: the step below holds the two equal), and the one the
   # release the update is proved from (0.3.10) was installed under.
   ADMINIUM_REF: v0.4.25
@@ -112,6 +114,13 @@ jobs:
           ref: ${{ env.OLD_ADD_ONS_REF }}
           path: .add-ons-old
 
+      - name: Check out the add-ons from before Staff rota kept a till's hours
+        uses: actions/checkout@v4
+        with:
+          repository: Adminiumjs/add-ons
+          ref: ${{ env.ROTA_BEFORE_REF }}
+          path: .add-ons-rota-before
+
       # The e2e boot script serves the built server and the built dashboard, on
       # the engine it is asked for — the same composition `adminium start` runs.
       - name: Build Adminium (the server, the dashboard, the e2e boot)
@@ -143,22 +152,24 @@ jobs:
 
       - name: Build the add-ons
         run: |
-          for checkout in .add-ons .add-ons-old; do
+          for checkout in .add-ons .add-ons-old .add-ons-rota-before; do
             (cd "$checkout" && npm ci && npm run build)
           done
 
-      - name: Move both checkouts out of the workspace
+      - name: Move the checkouts out of the workspace
         run: |
           mv "$GITHUB_WORKSPACE/.adminium-product" "$RUNNER_TEMP/adminium-product"
           mv "$GITHUB_WORKSPACE/.adminium-from" "$RUNNER_TEMP/adminium-from"
           mv "$GITHUB_WORKSPACE/.add-ons" "$RUNNER_TEMP/add-ons"
           mv "$GITHUB_WORKSPACE/.add-ons-old" "$RUNNER_TEMP/add-ons-old"
+          mv "$GITHUB_WORKSPACE/.add-ons-rota-before" "$RUNNER_TEMP/add-ons-rota-before"
 
       - name: The contract, on three engines
         env:
           ADMINIUM_REPO: ${{ runner.temp }}/adminium-product
           ADD_ONS_REPO: ${{ runner.temp }}/add-ons
           CONTRACT_OLD_ADD_ONS_REPO: ${{ runner.temp }}/add-ons-old
+          CONTRACT_ROTA_BEFORE: ${{ runner.temp }}/add-ons-rota-before
           ADMINIUM_REQUIRE_CONTRACT: "1"
           CONTRACT_FROM_ADMINIUM: ${{ runner.temp }}/adminium-from
           CONTRACT_FROM_TARBALL: ${{ runner.temp }}/pos-from.tgz
