@@ -49,9 +49,12 @@
  *
  * Pure: no I/O, no import of the schema at run time.
  */
+import { issuedToOf, type IssuedToView } from './issued-to.ts';
 import type { ColumnRules } from './schema.ts';
+import { compareSemver } from './semver.ts';
 import { giveVias, isGiveEffect } from './state-exchange.ts';
 import { isChangeEffect, type StateChild, type StateEffect, type States } from './states.ts';
+import { ISSUED_TO_FLOOR } from './words.ts';
 
 /** A column as a shape and an app both declare it. */
 export interface ShapeColumn {
@@ -78,6 +81,9 @@ export interface ShapeDefinitionView {
   version: number;
   parts: Readonly<Record<string, ShapePart>>;
   outbox?: { producers: readonly { kind: string }[] } | undefined;
+  /** What says that a row is issued: the add-on may then make its document once, as its original. */
+  books?: { document: unknown } | undefined;
+  documentProfiles?: readonly { part: string; statement?: unknown }[] | undefined;
 }
 
 export interface ShapeIssue {
@@ -113,6 +119,9 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
+/** The part whose rows a shape's `books` speaks of. */
+const ISSUED_PART = 'document';
+
 interface AppTableView {
   ref: string;
   builtOn?: string | undefined;
@@ -127,7 +136,7 @@ interface AppTableView {
  * is not there is `SHAPE_UNKNOWN`.
  */
 export function shapeConformanceIssues(
-  app: { requiredSchema?: { tables: readonly AppTableView[] } | undefined; outbox?: { kinds: Readonly<Record<string, string>>; producers?: readonly { kind: string }[] | undefined } | undefined },
+  app: { compatibility?: { minAdminiumVersion?: string | undefined } | undefined; requiredSchema?: { tables: readonly AppTableView[] } | undefined; outbox?: { kinds: Readonly<Record<string, string>>; producers?: readonly { kind: string }[] | undefined } | undefined } & IssuedToView,
   shapes: ReadonlyMap<string, ShapeDefinitionView>,
   /** The rules an app may add to a part's column; an add-on's shape takes {@link ADDABLE_RULES}. */
   opts: { addable?: ReadonlySet<string> } = {},
@@ -135,6 +144,7 @@ export function shapeConformanceIssues(
   const out: ShapeIssue[] = [];
   const addable = opts.addable ?? ADDABLE_RULES;
   const tables = app.requiredSchema?.tables ?? [];
+  const knowsIssuedTo = compareSemver(app.compatibility?.minAdminiumVersion ?? '0.0.0', ISSUED_TO_FLOOR) >= 0;
   /** The app's table built on a part: `document` in the same shape, or `quote@1/document` in another of the add-on's. */
   const tableFor = (builtOn: string, ref: string): string | undefined => {
     const addOn = builtOn.split('/')[0]!;
@@ -198,6 +208,13 @@ export function shapeConformanceIssues(
           mismatch(`${here}.rules.${name}`, `"${table.ref}.${want.ref}" may be made a secret, never shown: only "secret": true is added to a shape's column`);
         }
       }
+    }
+
+    // The original of an issued row is handed to whom it was issued to, and the app says who that is.
+    // One made for an Adminium before the word cannot say it, and installs as it always did: its originals stay with the office.
+    const hasDocument = (app.documents ?? []).some((one) => one.table === table.ref && one.statement === undefined) || (shape.documentProfiles ?? []).some((one) => one.part === table.part && one.statement === undefined);
+    if (table.part === ISSUED_PART && shape.books !== undefined && hasDocument && knowsIssuedTo && issuedToOf(app, table.ref) === null) {
+      mismatch(at('part'), `the rows of "${table.ref}" are issued to somebody, and nothing says to whom, so nobody but the office could open their documents: name the column that holds the customer or their address in "issuedTo" of one of its "documents"`);
     }
 
     if (part.states !== undefined || table.states !== undefined) {

@@ -48,6 +48,7 @@ import { columnHistorySchema, removalIssues, removalSchema } from './removal.ts'
 import { rowHistoryIssues } from './row-history.ts';
 import { capacityIssues, capacitySchema, isLegacyCapacity, kindOf, rulesOf, viaIndexIssues, type Capacity } from './capacity.ts';
 import { appDocumentIssues, appDocumentSchema, mappingIssues, type AppDocument } from './documents.ts';
+import { issuedToIssues } from './issued-to.ts';
 import { formulaColumns, formulaExprSchema, tableFormulaIssues } from './formula.ts';
 import { lookUpIssues, lookUpSchema, type LookUp, type LookUpTable } from './look-up.ts';
 import { pageBoardIssues } from './page-board.ts';
@@ -102,7 +103,7 @@ import { keepSchema, peopleIssues, peopleSchema, publicConsentIssues, textConsen
 import { shippingIssues, shippingSchema } from './shipping.ts';
 import { pointsIssues, pointsSchema } from './points.ts';
 import { LEGAL_EDIT_GRANT, LEGAL_VERSION_ID_LENGTH, LEGAL_VERSION_WRITTEN_ALONE, legalIssues, legalSchema, legalVersionColumns, legalVersionEntryIssues, legalVersionRuleSchema } from './legal.ts';
-import { fromTemplateIssues, fromTemplateSchema, type FromTemplate } from './from-template.ts';
+import { fromTemplateIssues, fromTemplateWordSchema, type FromTemplateWord } from './from-template.ts';
 import { expiryNoticeIssues, expiryNoticeSchema, type ExpiryNotice } from './expiry-notice.ts';
 import { recordClassIssues, recordClassesSchema, type RecordClassDocument } from './record-classes.ts';
 import { issueIssues, issuesSchema, type Issue } from './issues.ts';
@@ -1501,7 +1502,7 @@ export const requiredTableSchema = z
     /** What the law protects most: one narrow, logged read, in nothing that is made from rows, and deleted for good (see `special.ts`). */
     special: specialSchema.optional(),
     /** A row made with a template gets the template's tasks as its own rows, in the same write (see `from-template.ts`). */
-    fromTemplate: fromTemplateSchema.optional(),
+    fromTemplate: fromTemplateWordSchema.optional(),
     /** Each morning its holders are told how many rows run out within `days`, and the first date: a read-logged table only (see `expiry-notice.ts`). */
     expiryNotice: expiryNoticeSchema.optional(),
     /** An add-on's table: the most an app's role may be given of it (see `app-grants.ts`). */
@@ -3843,6 +3844,10 @@ export function appReferenceIssues(
           ),
         unlisted: (table, column) => unlistedColumn(m, table, column),
       }),
+      ...issuedToIssues(m.documents, {
+        index,
+        people: new Set([...((m as { people?: readonly { table: string }[] }).people ?? []).map((one) => one.table), ...(m.publicAccess ?? []).flatMap((entry) => (entry.claimedBy === undefined ? [] : [entry.claimedBy.table]))]),
+      }),
     );
   }
   out.push(...givenDecidedIssues(m.requiredSchema?.tables ?? [], (table, column) => decided.get(table)?.has(column) === true));
@@ -4479,7 +4484,7 @@ export interface RequiredTableShape {
   history?: 'named' | undefined;
   readLog?: { subject: string } | undefined;
   special?: Special | undefined;
-  fromTemplate?: FromTemplate | undefined;
+  fromTemplate?: FromTemplateWord | undefined;
   expiryNotice?: ExpiryNotice | undefined;
   module?: string | undefined;
   /** Sets of columns unique together. */

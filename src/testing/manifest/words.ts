@@ -311,6 +311,14 @@ export const BOOKS_RATES_FLOOR = '0.4.25';
 export const REFUSED_RANGE_FLOOR = '0.4.25';
 /** The first Adminium that takes up to ten reads an action of an add-on's ledger, and a chain of four. The release round sets the real version here, in this one edit. */
 export const LEDGER_READS_FLOOR = '0.4.25';
+/** The first Adminium that takes up to sixty-four rules of one app (`automations`). The release round sets the real version here, in this one edit. */
+export const RULES_ROOM_FLOOR = '0.4.29';
+/** The first Adminium that gives a row made from a template several lists at once (`table.fromTemplate` as a list). The release round sets the real version here, in this one edit. */
+export const TEMPLATE_LISTS_FLOOR = '0.4.29';
+/** The first Adminium that opens a document to a customer only while its row stands right (`publicAccess[].documents[].when`). The release round sets the real version here, in this one edit. */
+export const DOCUMENTS_WHEN_FLOOR = '0.4.29';
+/** The first Adminium that is told whom an issued row is for (`documents[].issuedTo`). The release round sets the real version here, in this one edit. */
+export const ISSUED_TO_FLOOR = '0.4.29';
 
 /** How many reads deep an action's longest chain is: a read is one deeper than the deepest read it takes a key from (raw). */
 function readsDeep(reads: readonly unknown[]): number {
@@ -622,6 +630,8 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'roles.history',
   'table.readLog',
   'table.fromTemplate',
+  // Several lists from one template (TEMPLATE_LISTS_FLOOR).
+  'table.fromTemplate.lists',
   'table.expiryNotice',
   'belongs.throughPrivate',
   // A listing counted around the day of a moment it holds.
@@ -726,8 +736,12 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'table.keep',
   // A consent tick a stranger gives on a public entry, with the sentence shown and its version.
   'publicAccess.consent',
+  // A document that is a customer's only while its row stands right (DOCUMENTS_WHEN_FLOOR).
+  'publicAccess.documents.when',
   // More rules than a manifest could ship before (twenty-four).
   'automations.more',
+  // More than thirty-two (RULES_ROOM_FLOOR).
+  'automations.upTo64',
   // More suggested add-ons than an app could name before (eight).
   'addOns.manySuggested',
   // An add-on's forms: the tables that hold its forms, answers, invitations and files.
@@ -873,6 +887,8 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'documents.options',
   'documents.trigger',
   'documents.deliver',
+  // Whom an issued row is for (ISSUED_TO_FLOOR).
+  'documents.issuedTo',
   // What only a file made on an Adminium carries: its report documents, invoice layouts, scheduled reports and payments.
   'reports',
   'invoiceLayouts',
@@ -1456,8 +1472,10 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'table.keep': '0.3.38',
   // A stranger's consent tick on a public entry: the row's bool, its purpose, the sentence shown and its version.
   'publicAccess.consent': '0.3.38',
+  'publicAccess.documents.when': DOCUMENTS_WHEN_FLOOR,
   // More rules than a manifest could ship before (twenty-four, now thirty-two).
   'automations.more': '0.3.38',
+  'automations.upTo64': RULES_ROOM_FLOOR,
   // A release before refuses the manifest: eight was the most.
   'addOns.manySuggested': MANY_SUGGESTED_FLOOR,
   // An add-on's forms, which the engine draws and takes answers for, and a table an app opens to them.
@@ -1576,6 +1594,7 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'documents.options': '0.3.49',
   'documents.trigger': '0.3.49',
   'documents.deliver': '0.3.49',
+  'documents.issuedTo': ISSUED_TO_FLOOR,
   // A file's reports, invoice layouts, scheduled reports and payments: a release before refuses the blocks.
   'reports': '0.3.49',
   'invoiceLayouts': '0.3.49',
@@ -1697,6 +1716,7 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'stamp.follows': LEAVE_MIN,
   // A row made from a template gets the template's tasks, in the same write (a joiner's checklist).
   'table.fromTemplate': LEAVE_MIN,
+  'table.fromTemplate.lists': TEMPLATE_LISTS_FLOOR,
   // A read-logged table's holders told each morning how many rows run out soon, and the first date (a confidential document's expiry).
   'table.expiryNotice': LEAVE_MIN,
   'addOn.reviews': '0.3.68',
@@ -2196,6 +2216,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
     if (table['history'] !== undefined) out.push({ word: 'table.history', path: `${at}.history` });
     if (table['readLog'] !== undefined) out.push({ word: 'table.readLog', path: `${at}.readLog` });
     if (table['fromTemplate'] !== undefined) out.push({ word: 'table.fromTemplate', path: `${at}.fromTemplate` });
+    if (Array.isArray(table['fromTemplate'])) out.push({ word: 'table.fromTemplate.lists', path: `${at}.fromTemplate` });
     if (table['expiryNotice'] !== undefined) out.push({ word: 'table.expiryNotice', path: `${at}.expiryNotice` });
     list(table['belongs']).forEach((way, w) => {
       if (!isDoc(way) || typeof way['column'] !== 'string' || way['person'] === undefined) return;
@@ -2552,6 +2573,13 @@ export function installFloorWords(document: unknown): ManifestWord[] {
   // More rules than a manifest could ship before.
   if (list(document['automations']).length > 12) out.push({ word: 'automations.many', path: 'automations' });
   if (list(document['automations']).length > 24) out.push({ word: 'automations.more', path: 'automations' });
+  list(document['publicAccess']).forEach((entry, e) => {
+    if (!isDoc(entry)) return;
+    list(entry['documents']).forEach((one, d) => {
+      if (isDoc(one)) out.push({ word: 'publicAccess.documents.when', path: `publicAccess.${String(e)}.documents.${String(d)}.when` });
+    });
+  });
+  if (list(document['automations']).length > 32) out.push({ word: 'automations.upTo64', path: 'automations' });
   if (isDoc(document['addOns']) && list(document['addOns']['suggests']).length > SUGGESTS_EARLIER_MAX) out.push({ word: 'addOns.manySuggested', path: 'addOns.suggests' });
   // A rule that uses a step an add-on gives.
   list(document['automations']).forEach((rule, r) => {
@@ -2614,7 +2642,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
     if (names.some((name) => name.endsWith('.name') && name.split('.').length >= 3 && staffRefs.has(name.split('.').at(-2) ?? ''))) out.push({ word: 'outbox.staffName', path: `emailTemplates.${String(t)}` });
   });
   list(document['documents']).forEach((entry, d) => {
-    for (const key of ['options', 'trigger', 'deliver'] as const) {
+    for (const key of ['options', 'trigger', 'deliver', 'issuedTo'] as const) {
       if (isDoc(entry) && entry[key] !== undefined) out.push({ word: `documents.${key}`, path: `documents.${String(d)}.${key}` });
     }
     for (const [slot, source] of Object.entries(isDoc(entry) && isDoc(entry['mapping']) ? entry['mapping'] : {})) {

@@ -44,11 +44,13 @@ import { bcp47TagSchema, refSchema, type ReferenceIssue } from './refs.ts';
 import { settledUntold, settledUntoldMessage } from './settled.ts';
 
 /** The most rules one manifest ships, and the most steps one rule holds. */
-export const MANIFEST_AUTOMATIONS_MAX = 32;
+export const MANIFEST_AUTOMATIONS_MAX = 64;
 /** How many a manifest could ship before: one with more says so, so a server that reads only these refuses it by its version. */
 export const MANIFEST_AUTOMATIONS_FIRST_MAX = 12;
 /** How many it could ship until Adminium 0.3.38: one with more says so the same way. */
 export const MANIFEST_AUTOMATIONS_SECOND_MAX = 24;
+/** How many it could ship until Adminium 0.4.29 (`RULES_ROOM_FLOOR`): one with more says so the same way. */
+export const MANIFEST_AUTOMATIONS_THIRD_MAX = 32;
 export const AUTOMATION_NODES_MAX = 40;
 
 /** One text, or the same text in several languages (US English always among them). */
