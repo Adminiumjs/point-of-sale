@@ -135,7 +135,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           const plan = ok(await s.staff.post<{ plan: Plan }>('/api/v1/apps/plan', { key: app.key, version: app.version, connectionId: s.connectionId })).plan;
           expect([plan.installable, plan.problems, plan.tables.flatMap((table) => table.blocked)]).toEqual([true, [], []]);
           expect(plan.tables.flatMap((table) => table.edits.filter((edit) => edit.kind !== 'add-column').map((edit) => [table.ref, edit.kind, edit.column]))).toEqual([]);
-          const reply = await s.staff.post<{ from: string; to: string; app: { rules?: { skipped: unknown[] } } }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true });
+          const reply = await s.staff.post<{ from: string; to: string; app: { rules?: { skipped: unknown[] } } }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleTables: true });
           expect(reply.status, JSON.stringify(reply.body).slice(0, 2000)).toBe(200);
           expect([reply.body.from, reply.body.to, reply.body.app.rules?.skipped ?? []]).toEqual([FROM, TO, []]);
           await s.refreshIds();

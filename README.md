@@ -289,6 +289,8 @@ every total and every open ticket; a shift may stay open, and so may anybody's e
 after the update.**
 
 - **Working hours can be kept in Staff rota,** as described above. Until a manager switches, the till's clock stays as it was.
+  The update asks to let the till's roles read from Staff rota: people's short names, whether they are in, and since when.
+  It asks whether you have that add-on or not, and needs a yes; without the add-on there is nothing to read.
 - **Hours have no Undo any more.** Adminium no longer offers to undo a change or a deletion under **Working hours**,
   whether you use Staff rota or not. An entry deleted by mistake is written in again; once the hours are kept in Staff
   rota, an administrator imports it from a file.

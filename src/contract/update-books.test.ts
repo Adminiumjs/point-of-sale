@@ -86,7 +86,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with days its books could not take
         expect([200, 201], JSON.stringify(staged.body).slice(0, 800)).toContain(staged.status);
         const { plan } = ok(await s.staff.post<{ plan: { installable: boolean; checksum: string; problems: unknown[] } }>('/api/v1/apps/plan', { key: app.key, version: app.version, connectionId: s.connectionId }));
         expect([plan.installable, plan.problems]).toEqual([true, []]);
-        const reply = await s.staff.post<{ from: string; to: string }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true });
+        const reply = await s.staff.post<{ from: string; to: string }>('/api/v1/apps/pos/update', { planChecksum: plan.checksum, publicAccess: true, roleTables: true });
         expect([reply.status, reply.body.from, reply.body.to], JSON.stringify(reply.body).slice(0, 2000)).toEqual([200, FROM, TO]);
         await s.refreshIds();
 
