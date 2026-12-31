@@ -93,7 +93,7 @@ describe.skipIf(why !== null)(`Staff rota 1.0.68 and Point of Sale ${FROM}${why 
       it('the other is updated: who is in, and since when', async () => {
         await (order === 'the till first' ? updateRota() : updateTill());
         if (order === 'the rota first') {
-          expect(states).toEqual(['ready']);
+          expect(states).toEqual(['attached']);
           const desk = await till0('manager');
           await desk.s().loadRota();
           expect([await desk.s().linkRota(String(ids['mia']), String(ids['member'])), await desk.s().moveClock('rota')]).toEqual([true, true]);
