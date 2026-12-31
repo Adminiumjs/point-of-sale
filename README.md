@@ -270,9 +270,10 @@ clock** add-on (1.0.69 or later) can keep the hours there instead: people clock 
   and then presses **Keep hours in Staff rota from now on**. From that moment Adminium takes no new entry in the till's
   own clock, from any till or page. (An administrator can still import older hours from a file.) A new shop saves its
   **Settings** with its tax rate first; until then the till asks for that and changes nothing.
-- **The till shows who is in and since when,** and who is on a break. It reads short names and nothing else from the rota:
-  no shifts, no hours, no absences. It shows them whatever the rota's own setting for its shared clock says. **Clock in** opens the rota's shared clock, which is connected once with a code from
-  Staff rota.
+- **The till shows who is in and since when,** and who is on a break. From the rota it reads
+  people's short names, whether they are in, since when, and whether somebody still works there: no shifts, no hours, no
+  absences. It shows who is in whatever the rota's own setting for its shared clock says. **Clock in** opens the rota's
+  shared clock, which is connected once with a code from Staff rota.
 - **Whoever is still clocked in at the till stays so** until somebody presses **Clock out at the till**. Nobody is clocked
   out by the change. Old entries stay to read; they can be corrected at the till for two weeks, and in Adminium after that.
 - **A till that was offline** and sends a clock-in after the change is told that it wasn't kept, and shows who, from
@@ -289,8 +290,8 @@ every total and every open ticket; a shift may stay open, and so may anybody's e
 after the update.**
 
 - **Working hours can be kept in Staff rota,** as described above. Until a manager switches, the till's clock stays as it was.
-  The update asks to let the till's roles read from Staff rota: people's short names, whether they are in, and since when.
-  It asks whether you have that add-on or not, and needs a yes; without the add-on there is nothing to read.
+  The update asks to let the till's roles read from Staff rota: people's short names, whether they are in, since
+  when, and whether somebody still works there. It asks whether you have that add-on or not, and needs a yes; without the add-on there is nothing to read.
 - **Hours have no Undo any more.** Adminium no longer offers to undo a change or a deletion under **Working hours**,
   whether you use Staff rota or not. An entry deleted by mistake is written in again; once the hours are kept in Staff
   rota, an administrator imports it from a file.
