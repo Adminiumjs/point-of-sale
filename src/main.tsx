@@ -405,6 +405,7 @@ async function boot(): Promise<void> {
       addOnTables: addOnTables(staffConfig?.addOns),
       cardsMoved: snap.cardsMoved,
       pointsMoved: snap.pointsMoved,
+      clockInRota: snap.clockInRota,
       ownCards: snap.ownCards,
       guestLook: snap.guestLook,
       // Whether the till takes payments through Adminium, and what this person may do with them.

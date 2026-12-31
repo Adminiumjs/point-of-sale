@@ -43,6 +43,8 @@ export interface Staff {
   role: string;
   pin: string;
   email?: string | null;
+  /** Who they are in Staff rota (`staff.rota_member_id`), once a manager has linked them. */
+  rotaMember?: string | null;
 }
 
 /** Someone clocked in and not out yet: the open `time_clock` row. */

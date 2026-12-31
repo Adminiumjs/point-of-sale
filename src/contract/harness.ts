@@ -31,7 +31,7 @@ export const ADD_ONS_REPO = process.env['ADD_ONS_REPO'] ?? join(REPO, '..', 'add
 const E2E_SERVER = join(ADMINIUM_REPO, 'apps', 'e2e', 'scripts', 'e2e-server.mjs');
 
 /** The add-ons the manifest suggests, by key → their package folder. */
-export const ADD_ON_DIRS: Readonly<Record<string, string>> = { invoices: 'invoices', 'barcode-labels': 'barcode-labels', inventory: 'inventory', offers: 'offers' };
+export const ADD_ON_DIRS: Readonly<Record<string, string>> = { invoices: 'invoices', 'barcode-labels': 'barcode-labels', inventory: 'inventory', offers: 'offers', 'staff-rota': 'staff-rota' };
 const dirOf = (key: string, repo = ADD_ONS_REPO) => join(repo, 'packages', ADD_ON_DIRS[key]!);
 
 /** A built add-ons checkout from before Offers kept points (a shop that has the app's update and not yet Offers'). Its proofs are skipped without one. */

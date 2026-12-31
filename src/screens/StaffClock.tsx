@@ -4,6 +4,8 @@ import { roleName } from '../state/calc';
 import { useI18n, useT } from '../i18n';
 import { Icon } from '../components/Icon';
 import { AskHours } from '../components/AskHours';
+import { memberOf, openRotaClock, RotaHours, RotaLink, useKeepsHours, useRotaRead } from '../components/RotaHours';
+import { clockPlaceOf } from '../state/rotaClock';
 import { AuxHeader } from '../components/AuxHeader';
 import { css } from '../components/css';
 
@@ -17,6 +19,10 @@ const rowBtn =
  * Staff & time clock (comp 785-800): who works here, who is on
  * shift, clock in and out, add and deactivate. There is no PIN sign-in yet, so
  * "PINs" is not in the title and "Reset PIN" is not drawn.
+ *
+ * Once a manager has moved the hours into Staff rota, who is in is the rota's
+ * to say, "Clock in" opens its clock, and only an entry still open here can be
+ * ended here (`state/rotaClock.ts`).
  */
 export function StaffClock() {
   const s = usePos();
@@ -32,7 +38,14 @@ export function StaffClock() {
     return () => clearTimeout(timer);
   }, [confirming]);
   const time = (ms: number) => date(new Date(ms), { hour: 'numeric', minute: '2-digit' });
-  const onShift = s.roster.filter((p) => s.clock.some((c) => c.staffId === p.id)).length;
+  useRotaRead();
+  const place = clockPlaceOf(s.features['rota-clock'], s.clockInRota);
+  const elsewhere = place === 'rota' || place === 'gone';
+  const manages = useKeepsHours();
+  const [who, setWho] = useState(false);
+  const onShift = s.roster.filter((p) => (elsewhere ? (memberOf(p, s.rotaMembers)?.state ?? 'out') !== 'out' : s.clock.some((c) => c.staffId === p.id))).length;
+  // The till's own entries can be put right for two weeks; after that there is nothing of its own left to correct.
+  const askable = !elsewhere || Date.now() - new Date(s.clockInRota ?? 0).getTime() < 14 * 86_400_000;
 
   return (
     <div style={css('flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);')}>
@@ -47,13 +60,17 @@ export function StaffClock() {
         </button>
       </AuxHeader>
       <div className="pos-scroll" style={css('flex:1;min-height:0;overflow-y:auto;padding:20px 24px;')}>
+        <RotaHours who={who} onWho={() => setWho(!who)} />
         <ul style={css('list-style:none;margin:0 auto;padding:0;max-width:680px;display:flex;flex-direction:column;gap:11px;')}>
           {s.roster.length === 0 && <li style={css('text-align:center;padding:36px 20px;font-size:14px;font-weight:600;color:var(--fg-muted);border:1.5px dashed var(--border-strong);border-radius:16px;')}>{t('staff.empty')}</li>}
           {s.roster.map((p) => {
             const entry = s.clock.find((c) => c.staffId === p.id);
-            const on = entry !== undefined;
+            const member = elsewhere ? memberOf(p, s.rotaMembers) : null;
+            const on = elsewhere ? member !== null && member.state !== 'out' : entry !== undefined;
             const out = s.clockedOutAt[p.id];
-            const last = on ? t('staff.since', { time: time(entry.since) }) : out !== undefined ? t('staff.outAt', { time: time(out) }) : t('staff.clockedOut');
+            const when = (ms: number) => (Date.now() - ms < 12 * 3_600_000 ? time(ms) : date(new Date(ms), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }));
+            const theirs = member === null ? (place === 'rota' && s.rotaMembers !== null ? t('rota.notLinked') : null) : member.state !== 'out' && member.since !== null ? t(member.state === 'break' ? 'rota.breakSince' : 'rota.inSince', { time: when(member.since) }) : null;
+            const last = elsewhere ? theirs : entry !== undefined ? t('staff.since', { time: time(entry.since) }) : out !== undefined ? t('staff.outAt', { time: time(out) }) : t('staff.clockedOut');
             const confirm = confirming === p.id;
             return (
               <li key={p.id} className="staff-row" style={css('display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:15px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--border);')}>
@@ -63,24 +80,33 @@ export function StaffClock() {
                 <div style={css('flex:1;min-width:160px;')}>
                   <div style={css('display:flex;align-items:center;gap:9px;flex-wrap:wrap;')}>
                     <span style={css('font-size:16px;font-weight:700;')}>{p.name}</span>
-                    <span style={css('display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:20px;background:' + (on ? 'var(--pos-soft)' : 'var(--surface-3)') + ';color:' + (on ? 'var(--pos)' : 'var(--fg-muted)') + ';')}>
+                    {(!elsewhere || member !== null) && <span style={css('display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:20px;background:' + (on ? 'var(--pos-soft)' : 'var(--surface-3)') + ';color:' + (on ? 'var(--pos)' : 'var(--fg-muted)') + ';')}>
                       <span style={css('width:7px;height:7px;border-radius:50%;background:' + (on ? 'var(--pos)' : 'var(--fg-subtle)') + ';')} />
-                      {t(on ? 'staff.statusOn' : 'staff.statusOff')}
-                    </span>
+                      {t(member?.state === 'break' ? 'rota.break' : on ? 'staff.statusOn' : 'staff.statusOff')}
+                    </span>}
                   </div>
                   <div style={css('font-size:13px;color:var(--fg-muted);margin-top:2px;')}>{[p.role === '' ? null : roleName(p.role), last].filter(Boolean).join(' · ')}</div>
+                  {elsewhere && entry !== undefined && <div data-still-open="" style={css('font-size:13px;font-weight:700;margin-top:4px;')}>{t('rota.oldOpen', { time: when(entry.since) })}</div>}
                 </div>
                 <div style={css('display:flex;flex-wrap:wrap;gap:8px;')}>
-                  {s.connected && (
+                  {s.connected && askable && (
                     <button className="pos-press" data-ask-hours="" onClick={() => setAsking(p.id)} aria-label={t('staff.askTitle', { name: p.name })} style={css(rowBtn + 'background:var(--surface);color:var(--fg);')}>
                       <Icon name="clock" size={16} />
-                      {t('staff.ask')}
+                      {t(elsewhere ? 'rota.older' : 'staff.ask')}
                     </button>
                   )}
-                  <button className="pos-press" onClick={() => (on ? s.clockOut(p.id) : s.clockIn(p.id))} style={css(rowBtn + 'background:var(--surface-2);color:var(--fg);')}>
-                    <Icon name={on ? 'log-out' : 'log-in'} size={16} />
-                    {t(on ? 'staff.clockOut' : 'staff.clockIn')}
-                  </button>
+                  {(!elsewhere || entry !== undefined) && (
+                    <button className="pos-press" onClick={() => (entry !== undefined ? s.clockOut(p.id) : s.clockIn(p.id))} style={css(rowBtn + 'background:var(--surface-2);color:var(--fg);')}>
+                      <Icon name={entry !== undefined ? 'log-out' : 'log-in'} size={16} />
+                      {t(elsewhere ? 'rota.outHere' : entry !== undefined ? 'staff.clockOut' : 'staff.clockIn')}
+                    </button>
+                  )}
+                  {place === 'rota' && (
+                    <button className="pos-press" data-rota-open="" onClick={openRotaClock} style={css(rowBtn + 'background:var(--surface-2);color:var(--fg);')}>
+                      <Icon name={on ? 'log-out' : 'log-in'} size={16} />
+                      {t(on ? 'staff.clockOut' : 'staff.clockIn')}
+                    </button>
+                  )}
                   <button
                     className="pos-press"
                     onClick={() => {
@@ -96,6 +122,7 @@ export function StaffClock() {
                     {t(confirm ? 'staff.confirmDeactivate' : 'staff.deactivate')}
                   </button>
                 </div>
+                {manages && s.connected && (place === 'offer' || place === 'rota') && (who || (place === 'rota' && member === null)) && <RotaLink person={p} />}
               </li>
             );
           })}

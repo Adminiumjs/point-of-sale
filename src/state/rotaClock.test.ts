@@ -1,0 +1,138 @@
+/** THE HOURS KEPT IN STAFF ROTA: who is who, the one save that changes it, and what the till no longer writes. */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import manifest from '../../manifest.json';
+import { setDesk, type Desk } from '../data/desk';
+import { memorySink, SinkError, type MemorySink, type SinkRow } from '../data/sink';
+import type { Staff } from '../data/types';
+import { NO_FEATURES } from '../features';
+import { choicesFor, clockPlaceOf, likely, memberIn, peopleOf, readRota } from './rotaClock';
+import { usePos } from './store';
+import { outbox, setSink } from './writes';
+
+const member = (id: number, person: number, name: string, state = 'out', since: string | null = null) => ({ id, person_id: person, short_name: name, active: true, clock_state: state, since });
+const person = (id: string, name: string, rotaMember: string | null = null): Staff => ({ id, name, initials: '', role: '', pin: '', rotaMember });
+const MEMBERS = [member(1, 11, 'Mia K.', 'in', '2026-12-31T08:00:00Z'), member(2, 12, 'Ali'), member(3, 11, 'Mia K.', 'in', '2026-12-31T08:00:00Z'), member(4, 13, 'Ali B.')].map(memberIn);
+
+const INITIAL = usePos.getState();
+let sink: MemorySink;
+let tables: Record<string, SinkRow[]>;
+let patched: [string, unknown, SinkRow][];
+const door = (over: Partial<Desk> = {}): Desk =>
+  ({
+    rows: (ref: string) => (tables[ref] === undefined ? Promise.reject(new SinkError('off', 'refused', 409, 'ADD_ON_OFF')) : Promise.resolve(tables[ref])),
+    patch: (ref: string, id: unknown, values: SinkRow) => {
+      patched.push([ref, id, values]);
+      const row = (tables[ref] ?? []).find((one) => String(one['id']) === String(id)) ?? {};
+      Object.assign(row, values);
+      return Promise.resolve({ data: row });
+    },
+    ...over,
+  }) as unknown as Desk;
+
+const settled = async () => {
+  for (let i = 0; i < 20; i += 1) {
+    await outbox().idle();
+    await Promise.resolve();
+  }
+};
+
+beforeEach(() => {
+  const kept = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+  sink = memorySink({ firstNumber: 2001 });
+  setSink(sink);
+  patched = [];
+  tables = {
+    settings: [{ id: 1, clock_in_rota: null }],
+    staff: [{ id: 1, rota_member_id: null }, { id: 2, rota_member_id: null }],
+    time_clock: [{ id: 70, staff_id: 2, clock_in: '2026-12-30T09:00:00Z', clock_out: null }],
+    'staff-rota:members': [member(1, 11, 'Mia K.', 'in', '2026-12-31T08:00:00Z'), { ...member(9, 19, 'Gone'), active: false }],
+  };
+  usePos.setState({ ...INITIAL, connected: true, features: { ...NO_FEATURES, 'rota-clock': true }, roster: [person('1', 'Mia Kowalska'), person('2', 'Ali Demir')], clock: [], clockLost: [], clockInRota: null }, true);
+  setDesk(door());
+});
+
+describe('who is who', () => {
+  it('somebody at two places is one person, and nobody is offered twice', () => {
+    expect(peopleOf(MEMBERS).map((one) => one.name)).toEqual(['Ali', 'Ali B.', 'Mia K.']);
+    const roster = [person('1', 'Mia Kowalska', '3'), person('2', 'Ali Demir')];
+    expect(choicesFor('2', roster, MEMBERS).map((one) => one.name)).toEqual(['Ali', 'Ali B.']);
+    expect(choicesFor('1', roster, MEMBERS)).toHaveLength(3);
+  });
+
+  it('the likely one is offered only when there is one', () => {
+    expect(likely('Mia Kowalska', peopleOf(MEMBERS))?.name).toBe('Mia K.');
+    expect(likely('Ali Demir', peopleOf(MEMBERS))?.name).toBe('Ali');
+    expect(likely('Ali', peopleOf(MEMBERS))).toBeNull();
+    expect(likely('Ümit', peopleOf(MEMBERS))).toBeNull();
+    expect(likely('', peopleOf(MEMBERS))).toBeNull();
+  });
+});
+
+describe('where the hours are kept', () => {
+  it('the add-on alone changes nothing: a person does', () => {
+    expect([clockPlaceOf(false, null), clockPlaceOf(true, null), clockPlaceOf(true, 'x'), clockPlaceOf(false, 'x')]).toEqual(['own', 'offer', 'rota', 'gone']);
+  });
+
+  it('Adminium refuses a new row of the till’s own clock from then on, and nothing else of it', () => {
+    const table = manifest.requiredSchema.tables.find((one) => one.ref === 'time_clock') as unknown as { states: Record<string, unknown> };
+    expect(table.states['create']).toEqual({ requires: { setting: [{ table: 'settings', column: 'clock_shut', eq: 0 }] } });
+    expect(table.states['lock']).toBeUndefined();
+  });
+
+  it('only a manager and the owner may switch, link people, or turn it back', () => {
+    const roles = manifest.roles as unknown as { key: string; permissions: string[]; limits?: Record<string, { writable: string[]; creatable: string[] }> }[];
+    const cashier = roles.find((one) => one.key === 'cashier')!;
+    expect(cashier.permissions).not.toContain('table:@settings:update');
+    expect(cashier.permissions).not.toContain('table:@staff:update');
+    for (const key of ['manager', 'owner']) {
+      expect(roles.find((one) => one.key === key)!.limits!['settings']!.writable).toContain('clock_in_rota');
+      expect(roles.find((one) => one.key === key)!.limits!['settings']!.creatable).not.toContain('clock_in_rota');
+    }
+  });
+
+  it('is read whole: the moment, the people, the links, and the till’s open rows', async () => {
+    const read = await readRota(door(), true);
+    expect(read.members?.map((one) => [one.name, one.state])).toEqual([['Mia K.', 'in']]);
+    expect(read.open).toEqual([{ staffId: '2', rid: '70', since: Date.parse('2026-12-30T09:00:00Z') }]);
+    delete tables['staff-rota:members'];
+    expect((await readRota(door(), true)).members).toBeNull();
+  });
+
+  it('a manager links and switches; the open row stays open and no new one is written', async () => {
+    const s = usePos.getState;
+    expect(await s().linkRota('1', '1')).toBe(true);
+    expect(await s().moveClock('rota')).toBe(true);
+    expect(patched.map(([ref, id]) => [ref, id])).toEqual([['staff', 1], ['settings', 1]]);
+    expect(s().clockInRota).not.toBeNull();
+    expect(s().roster[0]!.rotaMember).toBe('1');
+    expect(s().clock.map((one) => one.rid)).toEqual(['70']);
+    s().clockIn('1');
+    await settled();
+    expect(sink.calls).toEqual([]);
+    expect(await s().moveClock('till')).toBe(true);
+    expect(s().clockInRota).toBeNull();
+    expect(patched.at(-1)![2]).toEqual({ clock_in_rota: null });
+  });
+
+  it('without an answer nothing has changed, and the till says so', async () => {
+    setDesk(door({ patch: () => Promise.reject(new SinkError('no answer', 'offline', 0, 'NETWORK')) }));
+    expect(await usePos.getState().moveClock('rota')).toBe(false);
+    expect(usePos.getState().clockInRota).toBeNull();
+    expect(usePos.getState().toast).not.toBeNull();
+  });
+
+  it('a clock-in that came too late stays in sight until somebody has seen to it', async () => {
+    sink.failNext(new SinkError('shut', 'refused', 409, 'STATE_MOVE_REFUSED', null, { column: 'clock_shut' }));
+    usePos.getState().clockIn('2');
+    await settled();
+    const { clock, clockLost } = usePos.getState();
+    expect(clock.filter((one) => one.rid !== '70')).toEqual([]);
+    expect(clockLost.map((one) => one.name)).toEqual(['Ali Demir']);
+    expect(localStorage.getItem('pos-clock-in-not-kept')).toContain('Ali Demir');
+    usePos.getState().clearLost(clockLost[0]!);
+    expect(usePos.getState().clockLost).toEqual([]);
+    expect(localStorage.getItem('pos-clock-in-not-kept')).toBeNull();
+  });
+});

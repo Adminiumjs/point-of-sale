@@ -97,6 +97,7 @@ interface WireStaff {
   role: string | null;
   email: string | null;
   active: boolean | number;
+  rota_member_id: Key | null;
 }
 interface WireCategory {
   id: Key;
@@ -270,7 +271,7 @@ interface WireReservation {
 export const REQUIRED = {
   settings: ['id', 'venue_name', 'venue_mark', 'address', 'phone', 'tax_rate_bp', 'tax_rate_2_bp', 'tax_rate_3_bp', 'tax_mode', 'tip_presets', 'discount_max', 'receipt_footer', 'tagline', 'accent', 'accent_dark', 'look'],
   bookingRules: ['id', 'opens', 'closes', 'slot_minutes', 'covers_per_slot', 'days_ahead', 'max_party', 'hold_minutes', 'cancel_hours', 'occasions'],
-  staff: ['id', 'name', 'initials', 'role', 'email', 'active'],
+  staff: ['id', 'name', 'initials', 'role', 'email', 'active', 'rota_member_id'],
   menuCategories: ['id', 'slug', 'name', 'position', 'icon', 'tint', 'tax_class'],
   menuItems: ['id', 'category_id', 'slug', 'name', 'price', 'image', 'available', 'featured', 'position', 'barcode', 'tax_class', 'tax_class_away'],
   modifierGroups: ['id', 'item_id', 'slug', 'name', 'kind', 'min', 'max', 'position'],
@@ -321,6 +322,8 @@ export interface Snapshot {
   cardsMoved: boolean;
   /** When the guests' points were moved into Offers & gift cards (`settings.points_in_offers`); null while the till keeps its own. */
   pointsMoved: string | null;
+  /** When the working hours were moved into Staff rota (`settings.clock_in_rota`); null while the till keeps its own. */
+  clockInRota: string | null;
   /** How the guests' pages look (`settings`: the line under the name, the accent pair, the look), with the row's key. */
   guestLook: GuestLook | null;
   /**
@@ -502,7 +505,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
 
     const staff: Staff[] = staffRows
       .filter((row) => yes(row.active))
-      .map((row) => ({ id: key(row.id), name: row.name, initials: row.initials ?? initialsOf(row.name), role: row.role ?? '', pin: '', email: row.email }));
+      .map((row) => ({ id: key(row.id), name: row.name, initials: row.initials ?? initialsOf(row.name), role: row.role ?? '', pin: '', email: row.email, rotaMember: row.rota_member_id === null || row.rota_member_id === undefined ? null : key(row.rota_member_id) }));
     const onRoster = new Set(staff.map((x) => x.id));
     const clock: ClockEntry[] = clockRows
       .filter((row) => onRoster.has(key(row.staff_id)))
@@ -789,6 +792,7 @@ export async function loadSnapshot(client: SnapshotPort): Promise<Snapshot | nul
       tax: settings === undefined ? NO_TAX : taxOfRow(settings as unknown as Record<string, unknown>),
       cardsMoved: settings !== undefined && yes((settings as unknown as { cards_moved?: boolean | number | null }).cards_moved ?? false),
       pointsMoved: (settings as unknown as { points_in_offers?: string | null } | undefined)?.points_in_offers ?? null,
+      clockInRota: (settings as unknown as { clock_in_rota?: string | null } | undefined)?.clock_in_rota ?? null,
       guestLook: settings === undefined ? null : guestLookOf(settings as unknown as Record<string, unknown>),
       ownCards,
       discountMax: settings?.discount_max === null || settings?.discount_max === undefined ? null : num(settings.discount_max),

@@ -1,4 +1,7 @@
 {
+  "rota.movedToast": "Les heures sont désormais tenues dans le planning",
+  "rota.backToast": "Les heures sont à nouveau tenues à la caisse",
+  "rota.lostToast": "Arrivée non enregistrée : {name}. Les heures sont maintenant dans le planning.",
   "unsure.title": "La carte a peut-être déjà été débitée",
   "unsure.marked": "Marqué comme vérifié dans Adminium. Il reste {amount} à payer.",
   "unsure.alreadyPaid": "Ce ticket était déjà payé. Si vous avez aussi encaissé de l’argent, rendez-le.",

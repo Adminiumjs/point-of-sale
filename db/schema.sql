@@ -100,7 +100,8 @@ CREATE TABLE pos_staff (
   initials VARCHAR(4),
   role VARCHAR(40),
   email VARCHAR(254),
-  active BOOLEAN NOT NULL DEFAULT TRUE
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  rota_member_id INTEGER
 );
 
 CREATE TABLE pos_time_clock (
@@ -115,7 +116,8 @@ CREATE TABLE pos_time_clock (
   ended INTEGER NOT NULL DEFAULT 0,
   corrected INTEGER,
   looked_at BOOLEAN NOT NULL DEFAULT FALSE,
-  to_check INTEGER NOT NULL DEFAULT 0
+  to_check INTEGER NOT NULL DEFAULT 0,
+  kept_in TEXT NOT NULL DEFAULT 'till' CHECK (kept_in IN ('till'))
 );
 
 CREATE TABLE pos_clock_asks (
@@ -678,7 +680,9 @@ CREATE TABLE pos_settings (
   look TEXT CHECK (look IN ('cafe', 'editorial', 'corner')),
   points_in_offers TIMESTAMPTZ,
   points_shut INTEGER NOT NULL DEFAULT 0,
-  points_checked BOOLEAN NOT NULL DEFAULT FALSE
+  points_checked BOOLEAN NOT NULL DEFAULT FALSE,
+  clock_in_rota TIMESTAMPTZ,
+  clock_shut INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE pos_messages (

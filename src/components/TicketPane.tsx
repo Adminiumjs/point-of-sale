@@ -336,7 +336,7 @@ export function TicketPane() {
         )}
       </div>
 
-      <div style={css('flex-shrink:0;border-top:1px solid var(--border);padding:16px 18px;background:var(--surface);')}>
+      <div className="ticket-foot" style={css('flex-shrink:0;border-top:1px solid var(--border);padding:16px 18px;background:var(--surface);')}>
         <div style={css('display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px;')}>
           <span style={css('color:var(--fg-muted);font-weight:600;')}>{t('common.subtotal')}</span>
           <span style={css(MONO + 'font-weight:600;')}>{money(subtotal(s))}</span>
@@ -417,7 +417,7 @@ export function TicketPane() {
             )}
           </form>
         )}
-        <div style={css('display:flex;gap:10px;margin-top:16px;')}>
+        <div className="ticket-keys" style={css('display:flex;gap:10px;margin-top:16px;')}>
           <button className="pos-press" onClick={s.hold} style={css('flex:0 0 auto;width:104px;height:60px;border-radius:15px;border:1.5px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;')}>
             <Icon name="pause" size={18} />
             {t('ticket.hold')}
@@ -445,7 +445,7 @@ export function TicketPane() {
         </div>
         <button
           data-pay=""
-          className="pos-press"
+          className="pos-press ticket-keys"
           onClick={s.openPay}
           disabled={rateless}
           style={css('width:100%;height:66px;margin-top:10px;border-radius:16px;border:none;background:' + (canPay ? 'var(--accent)' : 'var(--surface-3)') + ';color:' + (canPay ? 'var(--accent-fg)' : 'var(--fg-subtle)') + ';font-size:19px;font-weight:800;cursor:' + (canPay ? 'pointer' : 'not-allowed') + ';display:flex;align-items:center;justify-content:center;gap:14px;')}

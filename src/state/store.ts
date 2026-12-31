@@ -64,6 +64,7 @@ import { pointsFor, pointsLeft } from './points';
 import { matches as matchesMember } from '../data/loyalty';
 import { demoCards, giftCards, normaliseCode } from '../data/giftCards';
 import { cardPrints, dropCardPrint, keepCardPrint, markCardsPaid, type CardPrint } from './cardPrints';
+import { clockPlaceOf, keepHoursIn, keepLost, linkTo, lostClockIns, readRota, type ClockPlace, type LostClockIn, type RotaMember } from './rotaClock';
 import { isManager, isOwner, mayIssueCards, mayRunCardMove, mayRunPointsMove } from './may';
 import { printOnly } from '../components/print';
 import { SESSION_STAFF_ID } from '../data/sessionOperator';
@@ -622,6 +623,20 @@ export interface PosState {
 
   clockIn: (staffId: string) => void;
   clockOut: (staffId: string) => void;
+  /** When a manager moved the working hours into Staff rota (`settings.clock_in_rota`); null while the till keeps its own. */
+  clockInRota: string | null;
+  /** The people of Staff rota, as it last told; null while it hasn't, or isn't there. */
+  rotaMembers: RotaMember[] | null;
+  /** A read of Staff rota that failed: what is shown may be old. */
+  rotaStale: boolean;
+  /** Clock-ins of this till that Adminium no longer took, until somebody has seen to them. */
+  clockLost: LostClockIn[];
+  /** Read who is in, whom each person is linked to, and the till's own open rows. */
+  loadRota: () => Promise<void>;
+  linkRota: (staffId: string, memberId: string | null) => Promise<boolean>;
+  /** A manager's one press: the hours are kept in Staff rota from now on, or at the till again. */
+  moveClock: (where: 'rota' | 'till') => Promise<boolean>;
+  clearLost: (one: LostClockIn) => void;
   /** Ask a manager to put an entry of the time clock right; null when it was sent, else why not. */
   askHours: (ask: { clockId: string; from: number; to: number | null; reason: string }) => Promise<string | null>;
   /** The tip of a paid ticket, as it should be, all together; null when it was saved, else why not. */
@@ -2270,6 +2285,10 @@ export const usePos = create<PosState>()((set, get) => {
     roster: source.roster(),
     clock: source.timeClock(),
     clockedOutAt: {},
+    clockInRota: null,
+    rotaMembers: null,
+    rotaStale: false,
+    clockLost: lostClockIns(),
 
     closeCount: 0,
 
@@ -3586,6 +3605,8 @@ export const usePos = create<PosState>()((set, get) => {
     // ---- staff & time clock ----
     clockIn: (staffId) => {
       if (get().clock.some((c) => c.staffId === staffId)) return;
+      // The hours are Staff rota's: this clock takes nothing new.
+      if (get().clockInRota !== null) return;
       const rid = outbox().temp();
       const since = Date.now();
       set((s) => ({ clock: [...s.clock, { staffId, rid, since }] }));
@@ -3593,7 +3614,17 @@ export const usePos = create<PosState>()((set, get) => {
         temp: rid,
         onRefused: (error) => {
           set((s) => ({ clock: s.clock.filter((c) => c.rid !== rid) }));
-          refused(error);
+          if (error.details['column'] !== 'clock_shut') {
+            refused(error);
+            return;
+          }
+          // The hours moved into Staff rota before this one arrived. They are somebody's hours, so it stays in sight.
+          const name = get().roster.find((p) => p.id === staffId)?.name ?? '';
+          const clockLost = [...get().clockLost, { staffId, name, at: since }];
+          keepLost(clockLost);
+          set({ clockLost });
+          get().showToast(t('rota.lostToast', { name }), 'error');
+          void get().loadRota();
         },
       });
       get().showToast(t('staff.toastIn', { name: get().roster.find((p) => p.id === staffId)?.name ?? '' }), 'success');
@@ -3612,6 +3643,54 @@ export const usePos = create<PosState>()((set, get) => {
         });
       }
       get().showToast(t('staff.toastOut', { name: get().roster.find((p) => p.id === staffId)?.name ?? '' }));
+    },
+    loadRota: async () => {
+      const d = desk();
+      if (d === null) return;
+      try {
+        const read = await readRota(d, get().features['rota-clock']);
+        set((s) => ({
+          clockInRota: read.since,
+          rotaMembers: read.members,
+          rotaStale: s.features['rota-clock'] && read.members === null,
+          roster: s.roster.map((p) => (read.links[p.id] === undefined ? p : { ...p, rotaMember: read.links[p.id] })),
+          // Once the hours are elsewhere no till adds a row here, so what the server says is open is all there is.
+          ...(read.since === null ? {} : { clock: read.open.filter((c) => s.roster.some((p) => p.id === c.staffId)) }),
+        }));
+      } catch {
+        set((s) => ({ rotaStale: s.features['rota-clock'] || s.clockInRota !== null }));
+      }
+    },
+    linkRota: async (staffId, memberId) => {
+      const d = desk();
+      if (d === null) return false;
+      try {
+        await linkTo(d, staffId, memberId);
+      } catch (raw) {
+        refused(asSinkError(raw));
+        return false;
+      }
+      set((s) => ({ roster: s.roster.map((p) => (p.id === staffId ? { ...p, rotaMember: memberId } : p)) }));
+      return true;
+    },
+    moveClock: async (where) => {
+      const d = desk();
+      if (d === null) return false;
+      try {
+        set({ clockInRota: await keepHoursIn(d, where) });
+      } catch (raw) {
+        const error = asSinkError(raw);
+        get().showToast(error.kind === 'offline' ? t('staff.askOffline') : t('toast.notSaved'), 'error');
+        return false;
+      }
+      get().showToast(t(where === 'rota' ? 'rota.movedToast' : 'rota.backToast'), 'success');
+      await get().loadRota();
+      return true;
+    },
+    clearLost: (one) => {
+      const clockLost = get().clockLost.filter((each) => each !== one);
+      keepLost(clockLost);
+      set({ clockLost });
     },
     askHours: async ({ clockId, from, to, reason }) => {
       const d = desk();

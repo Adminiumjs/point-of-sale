@@ -141,14 +141,20 @@ export const FROM_0313: Readonly<Record<string, readonly string[]>> = {
 export const FROM_0314: Readonly<Record<string, readonly string[]>> = {
   tickets: ['books_rate_1', 'books_rate_2', 'books_rate_3'],
 };
+/** What 0.3.16 adds: who somebody is in Staff rota, and since when the hours are kept there. */
+export const FROM_0316: Readonly<Record<string, readonly string[]>> = {
+  staff: ['rota_member_id'],
+  time_clock: ['kept_in'],
+  settings: ['clock_in_rota', 'clock_shut'],
+};
 const joined = (...lists: Readonly<Record<string, readonly string[]>>[]): Record<string, string[]> =>
   Object.fromEntries([...new Set(lists.flatMap((list) => Object.keys(list)))].map((ref) => [ref, lists.flatMap((list) => list[ref] ?? []).sort()]));
 /** Everything Adminium works out at an update to this build, from a version before 0.3.10. */
-export const WORKED_OUT: Readonly<Record<string, readonly string[]>> = joined(FROM_0310, FROM_0312, FROM_0313, FROM_0314);
+export const WORKED_OUT: Readonly<Record<string, readonly string[]>> = joined(FROM_0310, FROM_0312, FROM_0313, FROM_0314, FROM_0316);
 /** The columns of an earlier update, with those of 0.3.10 and later. */
-export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> => joined(columns, FROM_0310, FROM_0312, FROM_0313, FROM_0314);
+export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> => joined(columns, FROM_0310, FROM_0312, FROM_0313, FROM_0314, FROM_0316);
 /** What an update from 0.3.10 adds. */
-export const SINCE_0310: Readonly<Record<string, readonly string[]>> = joined(FROM_0311, FROM_0312, FROM_0313, FROM_0314);
+export const SINCE_0310: Readonly<Record<string, readonly string[]>> = joined(FROM_0311, FROM_0312, FROM_0313, FROM_0314, FROM_0316);
 
 export interface StandOptions extends BootOptions {
   /** The add-ons ticked at the install. */

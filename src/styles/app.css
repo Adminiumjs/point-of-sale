@@ -332,6 +332,24 @@ a:hover {
   }
 }
 
+/* A tablet held upright: the search field keeps its room and never lies over the ticket's own button. */
+.topbar-ticket {
+  min-width: 58px !important;
+}
+@media (max-width: 1000px) {
+  .topbar-label {
+    display: none;
+  }
+}
+
+/* Upright, the ticket lies along the foot of the page, and Adminium's assistant button stands above its last row
+   of keys, at the end of the line: where the amounts are. They make room when the button is there. */
+@media (max-width: 860px) {
+  html:has([data-milo-host]) .ticket-foot > :not(.ticket-keys) {
+    padding-inline-end: 68px;
+  }
+}
+
 /* ---- the Guests pages (book a table, manage my booking) ---- */
 .guest-col {
   width: 100%;

@@ -55,7 +55,7 @@ export function TopBar() {
       )}
     >
       <button
-        className="pos-press"
+        className="pos-press topbar-ticket"
         onClick={onFloor}
         aria-label={t('topbar.viewFloor')}
         style={css('display:flex;align-items:center;gap:12px;min-width:0;flex-shrink:1;background:none;border:none;cursor:pointer;padding:8px 10px 8px 6px;border-radius:14px;')}
@@ -99,11 +99,12 @@ export function TopBar() {
         {!retail && (
           <button
             className="pos-press topbar-resv"
+            aria-label={t('topbar.reservations')}
             onClick={() => s.go('reservations')}
             style={css('display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:14px;font-weight:700;cursor:pointer;')}
           >
             <Icon name="calendar-days" size={16} color="var(--fg-muted)" />
-            {t('topbar.reservations')}
+            <span className="topbar-label">{t('topbar.reservations')}</span>
             <span style={css('min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--surface-3);color:var(--fg-muted);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;' + MONO)}>
               {liveOn(s.reservations, bookingDays(source.bookingRules(), Date.now(), tenantZone()), 0, tenantZone()).length}
             </span>
@@ -111,11 +112,12 @@ export function TopBar() {
         )}
         <button
           className="pos-press"
+          aria-label={t('topbar.held')}
           onClick={s.openHeld}
           style={css('position:relative;display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:13px;border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:14px;font-weight:700;cursor:pointer;')}
         >
           <Icon name="pause" size={16} color="var(--fg-muted)" />
-          {t('topbar.held')}
+          <span className="topbar-label">{t('topbar.held')}</span>
           {s.held.length > 0 && (
             <span style={css('min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;' + MONO)}>
               {s.held.length}

@@ -1,4 +1,7 @@
 {
+  "rota.movedToast": "工时从现在起记录在排班表中",
+  "rota.backToast": "工时重新在收银台记录",
+  "rota.lostToast": "上班打卡未保存：{name}。工时现在记录在排班表中。",
   "unsure.title": "这张卡可能已经扣款",
   "unsure.marked": "已在 Adminium 中标记为已核查。还需支付 {amount}。",
   "unsure.alreadyPaid": "这张账单之前已经付过款。如果您也收了钱，请退还。",

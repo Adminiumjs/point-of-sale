@@ -145,6 +145,8 @@ function applyNow(frame: LiveFrame, id: string, deps: ApplyDeps): void {
     case 'settings':
       // The owner moved the points into Offers, or turned it back: from this moment this till follows.
       if (frame.row !== undefined && frame.row !== null && 'points_in_offers' in frame.row) usePos.setState({ pointsMoved: text(frame.row['points_in_offers']) });
+      // A manager moved the working hours into Staff rota, or back.
+      if (frame.row !== undefined && frame.row !== null && 'clock_in_rota' in frame.row) usePos.setState({ clockInRota: text(frame.row['clock_in_rota']) });
       return;
     default:
       return;
@@ -408,5 +410,6 @@ export function resync(snap: Snapshot): void {
     pickups: snap.pickups,
     unavail: snap.menu.filter((m) => m.available === false).map((m) => m.id),
     pointsMoved: snap.pointsMoved,
+    clockInRota: snap.clockInRota,
   });
 }

@@ -107,6 +107,9 @@ describe.skipIf(why !== null)(`retail stock, and the add-ons away, on a built Ad
         expect(await stock()).toBe(before - 2);
         const receipts = (await s.rows('inventory_postings')).filter((row) => row['source_table'] === 'pos:tickets' && String(row['source_row']) === String(ticket.id) && row['posting'] === 'sale');
         expect(receipts.filter((row) => Number(row['rows']) > 0)).toHaveLength(1);
+        // The movement names the ticket's line it is for, so that a batch called back leads to it.
+        const moved = (await s.rows('inventory_movements')).filter((row) => row['source_table'] === 'pos:ticket_items');
+        expect(moved.map((row) => [row['by_app'], String(row['source_row'])])).toContainEqual(['pos', String(ticket.lines[0]!['id'])]);
       }, 120_000);
 
       it('at zero the sale still goes through at the till, and is marked short', async () => {

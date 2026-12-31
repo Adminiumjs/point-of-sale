@@ -33,7 +33,7 @@ describe('the manifest and the till name the same features', () => {
 
   it('requires no add-on: each is suggested, and only switches its own feature on', () => {
     expect(addOns.requires).toBeUndefined();
-    expect(addOns.suggests.map((s) => s.key).sort()).toEqual(['barcode-labels', 'inventory', 'invoices', 'offers']);
+    expect(addOns.suggests.map((s) => s.key).sort()).toEqual(['barcode-labels', 'inventory', 'invoices', 'offers', 'staff-rota']);
     for (const feature of addOns.features) for (const key of feature.requires) expect(addOns.suggests.map((s) => s.key)).toContain(key);
   });
 
@@ -104,6 +104,6 @@ describe('which features the attached add-ons switch on', () => {
   it('starts a hosted till with everything off, and the demo with everything its own shop can answer', () => {
     expect(Object.values(NO_FEATURES).every((on) => !on)).toBe(true);
     // The demo's own shop answers codes, offers, gift cards and stock from memory; it has no Adminium to draw a label sheet with.
-    expect(DEMO_FEATURES).toEqual({ 'emailed-receipts': true, 'shelf-labels': false, stock: true, offers: true, 'gift-cards': true, points: false });
+    expect(DEMO_FEATURES).toEqual({ 'emailed-receipts': true, 'shelf-labels': false, stock: true, offers: true, 'gift-cards': true, points: false, 'rota-clock': false });
   });
 });

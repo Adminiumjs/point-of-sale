@@ -1,4 +1,7 @@
 {
+  "rota.movedToast": "Timerne føres nu i vagtplanen",
+  "rota.backToast": "Timerne føres ved kassen igen",
+  "rota.lostToast": "Indstempling ikke gemt: {name}. Timerne føres nu i vagtplanen.",
   "unsure.title": "Kortet er måske allerede trukket",
   "unsure.marked": "Markeret som tjekket i Adminium. Der mangler stadig {amount}.",
   "unsure.alreadyPaid": "Denne bon var allerede betalt. Hvis du også har taget imod penge for den, så giv dem tilbage.",

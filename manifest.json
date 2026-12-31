@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "key": "pos",
   "name": "Point of Sale",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "publisher": {
     "id": "adminium",
     "name": "Adminium",
@@ -1233,6 +1233,28 @@
               "zh-CN": "在职",
               "zh-TW": "在職"
             }
+          },
+          {
+            "ref": "rota_member_id",
+            "type": "int",
+            "nullable": true,
+            "hidden": true,
+            "label": {
+              "en-US": "In Staff rota",
+              "de-DE": "Im Dienstplan",
+              "fr-FR": "Dans le planning",
+              "da-DK": "I vagtplanen",
+              "cs-CZ": "V rozpisu směn",
+              "ar-EG": "في جدول الورديات",
+              "zh-CN": "在排班表中",
+              "zh-TW": "在班表中"
+            },
+            "rules": {
+              "addOnLink": {
+                "addOn": "staff-rota",
+                "table": "members"
+              }
+            }
           }
         ],
         "label": {
@@ -1584,6 +1606,41 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "kept_in",
+            "type": "enum",
+            "enum": [
+              "till"
+            ],
+            "default": "till",
+            "hidden": true,
+            "label": {
+              "en-US": "Clock",
+              "de-DE": "Zeiterfassung",
+              "fr-FR": "Pointeuse",
+              "da-DK": "Stempelur",
+              "cs-CZ": "Docházka",
+              "ar-EG": "سجل الحضور",
+              "zh-CN": "打卡",
+              "zh-TW": "打卡"
+            },
+            "rules": {
+              "enumLabels": {
+                "labels": {
+                  "till": {
+                    "en-US": "Point of Sale",
+                    "de-DE": "Kasse",
+                    "fr-FR": "Caisse",
+                    "da-DK": "Kasse",
+                    "cs-CZ": "Pokladna",
+                    "ar-EG": "نقطة البيع",
+                    "zh-CN": "收银台",
+                    "zh-TW": "收銀台"
+                  }
+                }
+              }
+            }
           }
         ],
         "label": {
@@ -1605,6 +1662,24 @@
           "ar-EG": "سجل الحضور",
           "zh-CN": "打卡",
           "zh-TW": "打卡"
+        },
+        "states": {
+          "column": "kept_in",
+          "initial": "till",
+          "moves": {
+            "till": []
+          },
+          "create": {
+            "requires": {
+              "setting": [
+                {
+                  "table": "settings",
+                  "column": "clock_shut",
+                  "eq": 0
+                }
+              ]
+            }
+          }
         }
       },
       {
@@ -7468,6 +7543,9 @@
               "quantity": "qty",
               "kind": {
                 "value": "sold"
+              },
+              "paper": {
+                "value": true
               }
             },
             "unlessSet": "voided_at",
@@ -13041,7 +13119,10 @@
             "map": {
               "what": "menu_item_id",
               "quantity": "qty",
-              "to": "back_to"
+              "to": "back_to",
+              "paper": {
+                "value": true
+              }
             }
           }
         ]
@@ -18225,6 +18306,48 @@
               "zh-CN": "积分经核对后转移",
               "zh-TW": "點數經核對後轉移"
             }
+          },
+          {
+            "ref": "clock_in_rota",
+            "type": "timestamptz",
+            "nullable": true,
+            "label": {
+              "en-US": "Hours kept in Staff rota since",
+              "de-DE": "Arbeitszeiten im Dienstplan seit",
+              "fr-FR": "Heures tenues dans le planning depuis",
+              "da-DK": "Arbejdstid i vagtplanen siden",
+              "cs-CZ": "Pracovní doba v rozpisu směn od",
+              "ar-EG": "ساعات العمل في جدول الورديات منذ",
+              "zh-CN": "工时自此记录在排班表中",
+              "zh-TW": "工時自此記錄在班表中"
+            }
+          },
+          {
+            "ref": "clock_shut",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "The till's own clock is closed",
+              "de-DE": "Eigene Zeiterfassung der Kasse geschlossen",
+              "fr-FR": "Pointeuse de la caisse fermée",
+              "da-DK": "Kassens eget stempelur er lukket",
+              "cs-CZ": "Vlastní docházka pokladny je uzavřená",
+              "ar-EG": "سجل الحضور الخاص بنقطة البيع مغلق",
+              "zh-CN": "收银台自带打卡已关闭",
+              "zh-TW": "收銀台自帶打卡已關閉"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "isNull": "clock_in_rota"
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -22002,6 +22125,22 @@
               "at"
             ]
           }
+        },
+        {
+          "addOn": "staff-rota",
+          "table": "members",
+          "actions": [
+            "read"
+          ],
+          "limit": {
+            "readable": [
+              "id",
+              "short_name",
+              "active",
+              "clock_state",
+              "since"
+            ]
+          }
         }
       ]
     },
@@ -22384,7 +22523,8 @@
             "tax_rate_3_bp",
             "tax_mode",
             "tip_presets",
-            "receipt_footer"
+            "receipt_footer",
+            "clock_in_rota"
           ],
           "creatable": [
             "venue_name",
@@ -22730,6 +22870,22 @@
               "at"
             ]
           }
+        },
+        {
+          "addOn": "staff-rota",
+          "table": "members",
+          "actions": [
+            "read"
+          ],
+          "limit": {
+            "readable": [
+              "id",
+              "short_name",
+              "active",
+              "clock_state",
+              "since"
+            ]
+          }
         }
       ]
     },
@@ -22797,7 +22953,8 @@
             "receipt_footer",
             "points_in_offers",
             "points_checked",
-            "discount_max"
+            "discount_max",
+            "clock_in_rota"
           ],
           "creatable": [
             "venue_name",
@@ -23264,7 +23421,7 @@
       },
       {
         "key": "inventory",
-        "range": ">=1.0.10",
+        "range": ">=1.0.65",
         "reason": {
           "en-US": "Count retail stock: each sale takes it off the shelf, and a return puts it back.",
           "de-DE": "Warenbestand zählen: Jeder Verkauf nimmt ihn aus dem Regal, eine Rückgabe legt ihn zurück.",
@@ -23274,6 +23431,20 @@
           "ar-EG": "احسب مخزون المتجر: كل عملية بيع تخصم من الرف، والمرتجع يعيده إليه.",
           "zh-CN": "清点零售库存：每笔销售从货架扣减，退货则放回。",
           "zh-TW": "清點零售庫存：每筆銷售從貨架扣除，退貨則放回。"
+        }
+      },
+      {
+        "key": "staff-rota",
+        "range": ">=1.0.69",
+        "reason": {
+          "en-US": "Keep working hours in the staff rota: people clock in with their own PIN, and the till shows who is in.",
+          "de-DE": "Arbeitszeiten im Dienstplan führen: Alle stempeln mit ihrer eigenen PIN, und die Kasse zeigt, wer da ist.",
+          "fr-FR": "Tenir les heures dans le planning : chacun pointe avec son propre code PIN, et la caisse montre qui est là.",
+          "da-DK": "Før arbejdstiden i vagtplanen: alle stempler ind med deres egen pinkode, og kassen viser, hvem der er her.",
+          "cs-CZ": "Veďte pracovní dobu v rozpisu směn: každý se zapisuje vlastním PINem a pokladna ukazuje, kdo je v práci.",
+          "ar-EG": "احتفظ بساعات العمل في جدول الورديات: يسجّل كل شخص حضوره برقمه السري، وتعرض نقطة البيع من هو حاضر.",
+          "zh-CN": "在排班表中记录工时：每人用自己的 PIN 打卡，收银台显示谁在岗。",
+          "zh-TW": "在班表中記錄工時：每人用自己的 PIN 打卡，收銀台顯示誰在班。"
         }
       }
     ],
@@ -23372,6 +23543,22 @@
         },
         "requires": [
           "offers"
+        ]
+      },
+      {
+        "id": "rota-clock",
+        "label": {
+          "en-US": "Hours kept in Staff rota",
+          "de-DE": "Arbeitszeiten im Dienstplan",
+          "fr-FR": "Heures tenues dans le planning",
+          "da-DK": "Arbejdstid i vagtplanen",
+          "cs-CZ": "Pracovní doba v rozpisu směn",
+          "ar-EG": "ساعات العمل في جدول الورديات",
+          "zh-CN": "工时记录在排班表中",
+          "zh-TW": "工時記錄在班表中"
+        },
+        "requires": [
+          "staff-rota"
         ]
       }
     ]

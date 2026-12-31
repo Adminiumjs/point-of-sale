@@ -225,7 +225,7 @@ describe('what comes from the rows', () => {
     const { snap } = await load();
     const session = { id: 'session', name: 'Sam', initials: 'S', role: '', pin: '' };
     expect(snapshotSource(snap, session, 'SAM@daybreak.test').staff()).toEqual([
-      { id: '3', name: 'Sam Rivera', initials: 'SR', role: 'Barista', pin: '', email: 'sam@daybreak.test' },
+      { id: '3', name: 'Sam Rivera', initials: 'SR', role: 'Barista', rotaMember: null, pin: '', email: 'sam@daybreak.test' },
     ]);
     // No staff row carries this address: the session person, recorded against no row.
     expect(snapshotSource(snap, session, 'else@daybreak.test').staff()).toEqual([session]);
