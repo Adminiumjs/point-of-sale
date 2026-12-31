@@ -138,8 +138,8 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
       it('the till’s own clock takes nothing new from anybody; the open row is ended by a person, and old hours are still put right', async () => {
         const count = (await d.owner.rows('time_clock')).length;
         for (const doors of [d.cashier, d.manager, d.owner, s]) refusedShut(await doors.post('time_clock', { staff_id: staff['mia'], clock_in: ago(1) }));
-        const brought = await importRows(s.staff, s.connectionId, s.ids['time_clock']!, [{ staff_id: staff['mia'], clock_in: ago(1) }]);
-        expect(brought.text).not.toContain('"inserted":1');
+        // Nobody at the till brings a file in either. (Whoever may do everything still can: old hours are history, not a clock-in.)
+        for (const role of ['cashier', 'manager', 'owner'] as const) expect([role, (await importRows(who[role], s.connectionId, s.ids['time_clock']!, [{ staff_id: staff['mia'], clock_in: ago(1) }])).status]).toEqual([role, 403]);
         expect((await d.owner.rows('time_clock')).length).toBe(count);
         // Nothing was ended by the change.
         expect((await d.owner.one('time_clock', entry['open']))['clock_out']).toBeNull();
@@ -174,7 +174,8 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
 
       it('a clock-in made without a connection, before the till heard of the change, is refused and stays in sight', async () => {
         const till = await openTill(who.cashier);
-        till.usePos.setState({ clockInRota: null, clock: [] });
+        till.usePos.setState({ clockInRota: null });
+        expect(till.s().clock).toEqual([]);
         till.line.up = false;
         till.s().clockIn(String(staff['jon']));
         expect(till.s().clock).toHaveLength(1);

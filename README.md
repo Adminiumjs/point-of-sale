@@ -287,7 +287,8 @@ after the update.**
 
 - **Working hours can be kept in Staff rota,** as described above. Until a manager switches, the till's clock stays as it was.
 - **A stock movement names the ticket it is for,** so that a batch called back leads to its sales. This needs
-  **Inventory 1.0.65** or later: update Inventory first. Movements from before stay without it.
+  **Inventory 1.0.65** or later, and the plan of the update says so. Best update Inventory first; with an older one the till
+  sells on, and what it sold is counted once Inventory is up to date. Movements from before stay without a ticket.
 - **On a tablet held upright** the search field no longer lies over the shop's letter, and the assistant's button no longer
   covers the total.
 
