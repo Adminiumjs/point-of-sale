@@ -24854,6 +24854,54 @@
         }
       },
       {
+        "key": "legal-guarantee",
+        "rev": 1,
+        "ask": "lawyer",
+        "countries": [
+          "EU"
+        ],
+        "title": {
+          "en-US": "The EU's notice about the legal guarantee",
+          "de-DE": "Der EU-Hinweis zur Gewährleistung",
+          "fr-FR": "L’avis de l’UE sur la garantie légale",
+          "da-DK": "EU's meddelelse om reklamationsretten",
+          "cs-CZ": "Oznámení EU o zákonné záruce",
+          "ar-EG": "إشعار الاتحاد الأوروبي عن الضمان القانوني",
+          "zh-CN": "欧盟的法定保证告知",
+          "zh-TW": "歐盟的法定保證告知"
+        },
+        "does": {
+          "en-US": "The app neither shows nor prints the EU's own notice about the legal guarantee.",
+          "de-DE": "Die App zeigt und druckt den EU-Hinweis zur Gewährleistung nicht.",
+          "fr-FR": "L’application n’affiche pas et n’imprime pas l’avis de l’UE sur la garantie légale.",
+          "da-DK": "Appen hverken viser eller printer EU's meddelelse om reklamationsretten.",
+          "cs-CZ": "Aplikace oznámení EU o zákonné záruce neukazuje ani netiskne.",
+          "ar-EG": "لا يعرض التطبيق إشعار الاتحاد الأوروبي عن الضمان القانوني ولا يطبعه.",
+          "zh-CN": "应用不显示也不打印欧盟的法定保证告知。",
+          "zh-TW": "應用程式不顯示也不列印歐盟的法定保證告知。"
+        },
+        "why": {
+          "en-US": "Since 27 September 2026, shops that sell goods to consumers in the EU have to put up the EU's own notice, whose words and look are fixed. It has to be easy to see, for example beside the till, and at least A4 in size. In Germany, everyday purchases handed over at once are left out.",
+          "de-DE": "Seit dem 27. September 2026 müssen Läden, die Waren an Verbraucher in der EU verkaufen, den Hinweis der EU aushängen. Text und Aussehen sind vorgegeben. Er muss gut zu sehen sein, zum Beispiel neben der Kasse, und mindestens A4 groß. In Deutschland sind Alltagskäufe ausgenommen, bei denen die Ware sofort übergeben wird.",
+          "fr-FR": "Depuis le 27 septembre 2026, les magasins qui vendent des biens à des consommateurs dans l’UE doivent afficher l’avis de l’UE, dont le texte et l’aspect sont fixés. Il doit être bien visible, par exemple près de la caisse, et au moins au format A4. En Allemagne, les achats courants remis sur-le-champ ne sont pas concernés.",
+          "da-DK": "Siden 27. september 2026 skal butikker, der sælger varer til forbrugere i EU, hænge EU's egen meddelelse op, hvor ordlyd og udseende ligger fast. Den skal være let at se, for eksempel ved kassen, og mindst i A4. I Tyskland er hverdagskøb, der udleveres med det samme, undtaget.",
+          "cs-CZ": "Od 27. září 2026 musí prodejny, které prodávají zboží spotřebitelům v EU, vyvěsit oznámení EU s pevně daným textem i vzhledem. Musí být dobře vidět, třeba u pokladny, a mít velikost aspoň A4. V Německu se to netýká běžných nákupů, které si zákazník hned odnese.",
+          "ar-EG": "منذ 27 سبتمبر 2026 يجب على المتاجر التي تبيع السلع للمستهلكين في الاتحاد الأوروبي تعليق إشعار الاتحاد نفسه، بنص وشكل محددين. ويجب أن يكون واضحًا للعين، بجانب الصندوق مثلًا، وبمقاس A4 على الأقل. وفي ألمانيا تُستثنى المشتريات اليومية التي تُسلَّم فورًا.",
+          "zh-CN": "自 2026 年 9 月 27 日起，向欧盟消费者销售商品的实体店必须张贴欧盟统一的告知图，其文字和样式都是固定的。告知图应放在显眼处，例如收银台旁，尺寸至少为 A4。在德国，当场交付的日常购物不在此列。",
+          "zh-TW": "自 2026 年 9 月 27 日起，向歐盟消費者銷售商品的實體店必須張貼歐盟統一的告知圖，其文字和樣式都是固定的。告知圖應放在顯眼處，例如收銀台旁，尺寸至少為 A4。在德國，當場交付的日常購物不在此列。"
+        },
+        "choice": {
+          "en-US": "A screen at the till doesn't replace a notice on the wall, so we left it out. If you sell goods, print the notice from the European Commission's website, unchanged and at least A4, and hang it up. If you only serve food and drinks, ask whether you need it.",
+          "de-DE": "Ein Bildschirm an der Kasse ersetzt keinen Aushang, deshalb fehlt der Hinweis hier. Wenn Sie Waren verkaufen, drucken Sie ihn von der Website der Europäischen Kommission unverändert und mindestens in A4 aus und hängen ihn auf. Wenn Sie nur Speisen und Getränke servieren, fragen Sie, ob Sie ihn brauchen.",
+          "fr-FR": "Un écran de caisse ne remplace pas une affiche au mur, nous l’avons donc laissé de côté. Si vous vendez des biens, imprimez l’avis depuis le site de la Commission européenne, sans le modifier et au moins en A4, et affichez-le. Si vous servez seulement à manger et à boire, demandez si vous en avez besoin.",
+          "da-DK": "En skærm ved kassen erstatter ikke et opslag på væggen, så den er ikke med her. Sælger du varer, så print meddelelsen fra Europa-Kommissionens hjemmeside, uændret og mindst i A4, og hæng den op. Serverer du kun mad og drikke, så spørg, om du har brug for den.",
+          "cs-CZ": "Obrazovka u pokladny nenahradí oznámení na zdi, proto ho tu nemáme. Pokud prodáváte zboží, vytiskněte oznámení z webu Evropské komise beze změn a aspoň ve velikosti A4 a vyvěste ho. Pokud jen podáváte jídlo a pití, zeptejte se, zda ho potřebujete.",
+          "ar-EG": "لا تغني شاشة الصندوق عن إشعار معلّق على الحائط، لذلك لم نضفه هنا. إن كنت تبيع سلعًا فاطبع الإشعار من موقع المفوضية الأوروبية دون تغيير وبمقاس A4 على الأقل، وعلّقه. وإن كنت تقدّم الطعام والشراب فقط فاسأل إن كنت تحتاج إليه.",
+          "zh-CN": "收银屏幕不能代替墙上的告知，因此我们没有放入应用。如果您销售商品，请从欧盟委员会网站原样打印，尺寸至少为 A4，并张贴出来。如果您只提供餐饮，请咨询是否需要张贴。",
+          "zh-TW": "收銀螢幕不能代替牆上的告知，因此我們沒有放入應用程式。如果您銷售商品，請從歐盟執委會網站原樣列印，尺寸至少為 A4，並張貼出來。如果您只提供餐飲，請諮詢是否需要張貼。"
+        }
+      },
+      {
         "key": "allergens",
         "rev": 1,
         "ask": "lawyer",
