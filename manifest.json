@@ -24823,14 +24823,14 @@
           "zh-TW": "收銀台掌握的員工資訊"
         },
         "does": {
-          "en-US": "Sales, discounts, voided items, refunds, tips and shifts carry the name of the person who did them, and the time. Nothing is scored or ranked.",
-          "de-DE": "Verkäufe, Rabatte, Stornos, Erstattungen, Trinkgeld und Schichten tragen den Namen der Person und die Uhrzeit. Nichts wird bewertet oder in eine Rangliste gesetzt.",
-          "fr-FR": "Les ventes, remises, annulations, remboursements, pourboires et services portent le nom de la personne et l’heure. Rien n’est noté ni classé.",
-          "da-DK": "Salg, rabatter, annulleringer, refusioner, drikkepenge og vagter bærer navnet på den, der gjorde det, og tidspunktet. Intet får point eller rangeres.",
-          "cs-CZ": "Prodeje, slevy, storna, vrácení, spropitné a směny nesou jméno člověka a čas. Nic se neboduje ani neřadí.",
-          "ar-EG": "تحمل المبيعات والخصومات والأصناف الملغاة والاستردادات والبقشيش والورديات اسم من قام بها ووقتها. ولا يُقيَّم شيء ولا يُرتَّب.",
-          "zh-CN": "销售、折扣、作废、退款、小费和班次都带有操作人的姓名和时间。应用不会评分，也不会排名。",
-          "zh-TW": "銷售、折扣、作廢、退款、小費和班次都帶有操作人的姓名和時間。應用程式不會評分，也不會排名。"
+          "en-US": "Sales, discounts, voided items, refunds, tips and shifts carry the name of the person who did them, and the time. The page “To look at” lists discounts by hand, later tips and hours entered late for a manager. Nobody is scored or ranked.",
+          "de-DE": "Verkäufe, Rabatte, Stornos, Erstattungen, Trinkgeld und Schichten tragen den Namen der Person und die Uhrzeit. Die Seite „Zum Durchsehen“ zeigt der Leitung Rabatte von Hand, späteres Trinkgeld und spät eingetragene Stunden. Niemand wird bewertet oder in eine Rangliste gesetzt.",
+          "fr-FR": "Les ventes, remises, annulations, remboursements, pourboires et services portent le nom de la personne et l’heure. La page « À vérifier » liste pour un responsable les remises manuelles, les pourboires ajoutés après coup et les heures saisies en retard. Personne n’est noté ni classé.",
+          "da-DK": "Salg, rabatter, annulleringer, refusioner, drikkepenge og vagter bærer navnet på den, der gjorde det, og tidspunktet. Siden „Til gennemsyn“ viser en leder rabatter givet i hånden, senere drikkepenge og timer indtastet sent. Ingen får point eller rangeres.",
+          "cs-CZ": "Prodeje, slevy, storna, vrácení, spropitné a směny nesou jméno člověka a čas. Stránka „K prověření“ ukazuje vedoucímu ruční slevy, pozdější spropitné a pozdě zadané hodiny. Nikdo se neboduje ani neřadí.",
+          "ar-EG": "تحمل المبيعات والخصومات والأصناف الملغاة والاستردادات والبقشيش والورديات اسم من قام بها ووقتها. وتعرض صفحة «للمراجعة» للمدير الخصومات اليدوية والبقشيش اللاحق والساعات المُدخلة متأخرًا. ولا يُقيَّم أحد ولا يُرتَّب.",
+          "zh-CN": "销售、折扣、作废、退款、小费和班次都带有操作人的姓名和时间。“待查看”页面会为经理列出手动折扣、事后添加的小费和补录的工时。应用不会给任何人评分或排名。",
+          "zh-TW": "銷售、折扣、作廢、退款、小費和班次都帶有操作人的姓名和時間。「待查看」頁面會為經理列出手動折扣、事後加入的小費和補登的工時。應用程式不會給任何人評分或排名。"
         },
         "why": {
           "en-US": "In the EU and the United Kingdom your team must know what is kept about them and why. In Germany a works council has a say when a device can watch what people do.",
