@@ -8,6 +8,8 @@ The demo card beside it switches screens — the till, its tools and the guest b
 
 The demo also shows what the till does with **Offers & gift cards** and **Inventory** attached (see [Add-ons](#add-ons)) — an offer that applies by itself, a discount code, a staff discount held to a limit, a gift card paid from at Pay, and how many are left on a shelf. It has no server and calls no add-on: the demo café's own shop answers from memory ([`src/data/demoShop.ts`](src/data/demoShop.ts)) with the café's own figures, worked out by the till's own arithmetic. The card types the café's code and its gift card for you; a card's code is never shown, only its last four.
 
+**Not a certified till.** The app signs no sales, reports nothing to a tax office and comes with no certificate. Several countries, among them Germany, Austria, France, Italy and Denmark, have rules for tills, also for card payments. Ask before you take money with it there; **Points to check** in Adminium Studio says what we know and whom to ask.
+
 ---
 
 ## What's inside
@@ -261,6 +263,9 @@ sold at (from 0.3.14). Money given back at the payment service itself names no i
 A rate is written in hundredths of a percent: 7% is 700. From 0.3.14 Settings refuses 1 to 99, so a rate typed as "7"
 no longer counts as 0.07%. A rate of 0 stays possible.
 
+**A rate with three decimals doesn't fit,** like the 8.875% of New York City: the nearest the till can hold is 8.87% or
+8.88%, about half a cent off on 100 dollars. Ask whether you may use one of them before you take real sales.
+
 ### Working hours in Staff rota (from 0.3.16)
 
 Point of Sale has a small time clock of its own on **Staff & time clock**. A shop that also has the **Staff rota and time
@@ -284,6 +289,26 @@ till after updating Staff rota too:** a till reads which version you have when i
   **Keep hours at the till again**. Hours kept in Staff rota meanwhile stay there: they are not copied to the till. Before
   going back, let everybody clock out in the rota, or they are clocked in at both.
 - **The dashboard in Adminium** ("On shift") counts the till's own clock only. Who is in is on the till and in Staff rota.
+
+### Updating to the next version (unreleased)
+
+Needs Adminium **0.4.33** or later (0.3.16 needed 0.4.25). **Update Adminium first, then the app.** It updates an install
+on 0.3.16 in place and keeps every row, every total and every open ticket; a shift may stay open. **Reload each till after
+the update.**
+
+- **Points to check** are new in Adminium, in Studio beside your legal texts: where the law or the tax office may ask
+  something of a shop like yours, what the app does, and whom to ask. Nothing is blocked while one is open. Start with the
+  rules for tills.
+- **Save the settings with your tax rate first.** Until somebody has, the till says so on Pay and when a gift card is
+  sold, instead of failing with a message nobody understands.
+- **A refund that could not be sent gives the guest's points back.** The points it had taken, and those it had returned
+  for a reward, count as they did before the refund. This holds for refunds from before the update too, so a member's
+  points may change with it.
+- **Going back to the till's own clock** now names who is still clocked in at Staff rota, so that nobody is in at both. A
+  Staff rota too old for this is named, with the version it needs. The dashboard's "On shift" is called "Clocked in at the
+  till".
+- **The booking page no longer gives allergies as an example** of a special request, nor do the till's notes: health is
+  specially protected, and a note is the wrong place for it. What guests wrote stays.
 
 ### Updating to 0.3.16
 
