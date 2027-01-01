@@ -49,6 +49,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
         }
         const sold: Record<string, Sale> = {};
         const old: Record<string, Row> = {};
+        let member: unknown;
 
         beforeAll(async () => {
           s = await standUp(engine as Engine, port, database, { app: taggedBundle(FROM)!, addOns: [offers ? 'offers' : 'invoices'], reader: true });
@@ -60,8 +61,8 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           await s?.server.stop();
         });
 
-        const sell = async (lines: readonly [string, number][], more: readonly Row[] = []): Promise<Sale> => {
-          const id = (await cashier.insert('tickets', { guests: 1, status: 'open' }))['id'];
+        const sell = async (lines: readonly [string, number][], more: readonly Row[] = [], of: Row = {}): Promise<Sale> => {
+          const id = (await cashier.insert('tickets', { guests: 1, status: 'open', ...of }))['id'];
           for (const [name, qty] of lines) await cashier.insert('ticket_items', { ticket_id: id, menu_item_id: item[name]!['id'], name, qty, unit_price: item[name]!['price'] });
           for (const row of more) await cashier.insert('ticket_items', { ticket_id: id, qty: 1, ...row });
           const payment = (await cashier.insert('payments', { id: randomUUID(), ticket_id: id, method: 'cash', amount: cents((await cashier.one('tickets', id))['due']) / 100 }))['id'];
@@ -69,6 +70,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           const rows = (await s.rows('ticket_items')).filter((one) => String(one['ticket_id']) === String(id));
           return { id, payment, total: cents(row['total']), tax: cents(row['tax']), line: (name) => rows.find((one) => one['name'] === name)!['id'] };
         };
+        const points = async () => { const row = await s.one('customers', member); return [Number(row['points']), Number(row['lifetime_points'])]; };
         const back = (as: Doors, sale: Sale, payment: unknown, lines: readonly [string, number][], method = 'cash') =>
           as.post(
             'refunds',
@@ -97,10 +99,14 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
             sold['over'] = await sell([['Stew', 1], ['Latte', 1]]);
             old['over'] = made(await back(cashier, sold['over'], null, [['Latte', 3]]));
           }
-          sold['lost'] = await sell([['Stew', 1], ['Latte', 2]]);
+          // A member's sale: 23 points, 13 of them taken by the refund that never left.
+          member = (await cashier.insert('customers', { name: 'Dana Whitfield', mobile: '(415) 555-0132' }))['id'];
+          sold['lost'] = await sell([['Stew', 1], ['Latte', 2]], [], { customer_id: member });
+          for (const [kind, points, visit] of [['earn', 23, 1], ['refund', -13, 0]] as const) await cashier.insert('loyalty_ledger', { id: randomUUID(), customer_id: member, ticket_id: sold['lost'].id, kind, points, visit });
           const lost = made(await back(manager, sold['lost'], sold['lost'].payment, [['Stew', 1]], 'online'));
           await until(async () => ((await s.one('refunds', lost['id']))['refund_state'] === 'not-sent' ? true : undefined), 'the refund to be stamped', 120_000);
           old['lost'] = await s.one('refunds', lost['id']);
+          expect(await points()).toEqual([10, 10]);
 
           // Refunds to the card, on their way at the update, that the new rules would refuse: each is the manager's, and the service has not answered.
           const paidIn = await sell([['Stew', 3]]);
@@ -143,11 +149,14 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
           for (const [name, was] of Object.entries(before)) {
             const fresh = [FROM_0313, FROM_0314, FROM_0316, FROM_0317].flatMap((list) => list[name.replace(/^pos_/, '')] ?? []);
-            const kept = (row: Record<string, string | null>) => Object.fromEntries(Object.entries(row).filter(([column]) => !fresh.includes(column)));
+            // The member's points are the one thing the update puts right (below).
+            const righted = name === 'pos_customers' ? ['points', 'lifetime_points', 'points_good', 'ever_good'] : [];
+            const kept = (row: Record<string, string | null>) => Object.fromEntries(Object.entries(row).filter(([column]) => !fresh.includes(column) && !righted.includes(column)));
             const now = after[name]!;
             expect([name, Object.keys(now.columns).filter((column) => !(column in was.columns)).sort()]).toEqual([name, [...fresh].sort()]);
-            expect(now.rows.map(kept), `the rows of ${name}`).toEqual(was.rows);
+            expect(now.rows.map(kept), `the rows of ${name}`).toEqual(was.rows.map(kept));
           }
+          expect(await points()).toEqual([23, 23]);
           const ticket = async (name: string) => s.one('tickets', sold[name]!.id);
           expect([cents((await ticket('part'))['tax_back']), Number((await ticket('lost'))['unsent_qty'])]).toEqual([cents(old['part']!['tax']), 1]);
           const line = async (name: string, of: string) => { const row = await s.one('ticket_items', sold[name]!.line(of)); return [Number(row['returned']), Number(row['again'])]; };
