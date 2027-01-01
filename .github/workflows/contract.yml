@@ -42,9 +42,14 @@ env:
 
 jobs:
   contract:
-    name: three-engine contract
+    # In four parts side by side, each on all three engines: in one piece it came close to the time limit.
+    name: three-engine contract (${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
 
     services:
       postgres:
@@ -176,4 +181,4 @@ jobs:
           CONTRACT_LAST_TARBALL: ${{ runner.temp }}/pos-last.tgz
           TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
           TEST_MYSQL_URL: mysql://root@127.0.0.1:3306
-        run: npx vitest run src/contract --no-file-parallelism
+        run: npx vitest run src/contract --no-file-parallelism --shard=${{ matrix.part }}/4
