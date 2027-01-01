@@ -50,8 +50,8 @@ const SAMPLE: Record<string, string> = {
 const filled = (body: string) => body.replace(/\{\{([^}]+)\}\}/g, (_whole, name: string) => SAMPLE[name.trim()] ?? `<${name}>`);
 
 describe("the shop's texts", () => {
-  it('need Adminium 0.3.78 at least (texts from 0.3.76; the till’s own roles on /texts and a widened outbox kind from 0.3.77; Offers’ entries on the till’s key from 0.3.78): the floor is 0.4.25, which puts a ticket with several tax rates into the books', () => {
-    expect(m.compatibility.minAdminiumVersion).toBe('0.4.25');
+  it('need Adminium 0.3.78 at least (texts from 0.3.76; the till’s own roles on /texts and a widened outbox kind from 0.3.77; Offers’ entries on the till’s key from 0.3.78): the floor is 0.4.33, the one this version is proved on', () => {
+    expect(m.compatibility.minAdminiumVersion).toBe('0.4.33');
     expect(validateManifest(m as never)).toMatchObject({ ok: true });
   });
 

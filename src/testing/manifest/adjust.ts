@@ -31,7 +31,7 @@
  */
 import { z } from 'zod';
 
-import { ledgerReadSchema, postingMappingSchema, readFromSchema, type Posting } from './ledgers.ts';
+import { LEDGER_READ_ROWS, ledgerReadSchema, postingMappingSchema, readFromSchema, type Posting } from './ledgers.ts';
 import { refSchema, scalarSchema, type ReferenceIssue } from './refs.ts';
 
 const addOnKey = z.string().regex(/^[a-z][a-z0-9-]{1,79}$/, 'an add-on key');
@@ -137,8 +137,8 @@ export type Adjust = z.infer<typeof adjustSchema>;
 
 /** A read of the adjuster's own tables: a ledger read, whose keys may also be the moment (`now`) or the typed codes (`input.codes`). */
 export const adjusterReadSchema = ledgerReadSchema
-  .omit({ by: true })
-  .extend({ by: z.array(z.object({ column: refSchema, from: z.union([readFromSchema, z.literal('now'), z.array(z.union([readFromSchema, z.literal('now')])).min(1).max(3)]) }).strict()).max(3) })
+  .omit({ by: true, columns: true })
+  .extend({ limit: z.number().int().min(1).max(LEDGER_READ_ROWS).optional(), by: z.array(z.object({ column: refSchema, from: z.union([readFromSchema, z.literal('now'), z.array(z.union([readFromSchema, z.literal('now')])).min(1).max(3)]) }).strict()).max(3) })
   .strict();
 
 const whereSchema = z.object({ column: refSchema, eq: scalarSchema.optional(), in: z.array(scalarSchema).min(1).max(16).optional() }).strict();

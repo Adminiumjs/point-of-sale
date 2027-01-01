@@ -945,6 +945,13 @@ export const columnRulesSchema = z
         latest: z.object({ of: refSchema, by: refSchema, row: refSchema.optional() }).strict().optional(),
         /** Multiplied into `sum` per child row, e.g. `qty`. */
         times: refSchema.optional(),
+        /**
+         * The child's percentage column (a tax rate). The rows are put
+         * together by it, each percentage's `sum` is multiplied by it and
+         * rounded once, and those are added up: the tax of an invoice by its
+         * rates. An empty percentage or `sum` adds nothing.
+         */
+        percentBy: refSchema.optional(),
         /** A child row whose column holds a value is left out — a voided line (`voided_at`). */
         unlessSet: refSchema.optional(),
         /** Only child rows whose column equals the value are added up (`voided = false`). */
@@ -1128,6 +1135,12 @@ export const columnRulesSchema = z
      * state. Read as any column is, under the reader's grant.
      */
     secondFactor: z.object({ user: refSchema }).strict().optional(),
+    /**
+     * A column of a table one of the add-on's ledgers writes that only the
+     * ledger's own code may write: what anybody else sends for it is left
+     * out of the save, as a total is.
+     */
+    ledgerOnly: z.literal(true).optional(),
     /**
      * A foreign key that may name only a row meeting these conditions (a
      * price-list line still offered): judged when a new row names one and
@@ -2339,6 +2352,13 @@ function rollupCountIssues(r: NonNullable<ColumnRules['rollup']>, type: string, 
   if ([r.sum, r.count, r.latest].filter((kind) => kind !== undefined).length !== 1) {
     out.push({ path: here('rollup'), message: 'a total adds up `sum`, counts rows (`count: true`) or takes the newest row\'s value (`latest`): one of the three' });
   }
+  if (r.percentBy !== undefined) {
+    // What a cap judges and a balance starts from is added up row by row, and a share by rate is not.
+    if (r.sum === undefined || r.times !== undefined || r.balance !== undefined || r.cap !== undefined || r.capUnless !== undefined) {
+      out.push({ path: here('rollup', 'percentBy'), message: 'a share by rate is of a `sum`, and takes no `times`, `balance` or `cap`' });
+    }
+    if (type !== 'decimal' && type !== 'money') out.push({ path: here('rollup', 'percentBy'), message: 'a share by rate is kept in a `money` or `decimal` column' });
+  }
   if (r.latest !== undefined && (r.times !== undefined || r.balance !== undefined || r.cap !== undefined || r.capUnless !== undefined)) {
     out.push({ path: here('rollup', 'latest'), message: 'the newest row\'s value takes no `times`, `balance` or `cap`' });
   }
@@ -2396,7 +2416,7 @@ function rollupChainIssues(tables: readonly ShapeTable[]): ReferenceIssue[] {
     table.columns.forEach((column, c) => {
       const r = column.rules?.rollup;
       if (r === undefined) return;
-      const read = [r.sum, r.times, r.unlessSet, r.where?.column, r.within?.column, r.latest?.of, r.latest?.by].filter((ref): ref is string => ref !== undefined);
+      const read = [r.sum, r.times, r.percentBy, r.unlessSet, r.where?.column, r.within?.column, r.latest?.of, r.latest?.by].filter((ref): ref is string => ref !== undefined);
       const childTotals = totals.get(r.from) ?? new Map<string, Set<string>>();
       const reads = new Set<string>();
       for (const ref of read) for (const total of childTotals.get(ref) ?? []) reads.add(`${r.from}.${total}`);
@@ -2522,7 +2542,7 @@ function followIssues(
       const rollup = c.rules?.rollup;
       if (rollup?.from !== table.ref) return false;
       // The link a total groups its rows by counts too: a copy that moves a row to another parent moves it between that table's totals.
-      return [rollup.via, rollup.sum, rollup.times, rollup.unlessSet, rollup.where?.column, rollup.within?.column, rollup.latest?.of, rollup.latest?.by].some((ref) => ref !== undefined && written.has(ref));
+      return [rollup.via, rollup.sum, rollup.times, rollup.percentBy, rollup.unlessSet, rollup.where?.column, rollup.within?.column, rollup.latest?.of, rollup.latest?.by].some((ref) => ref !== undefined && written.has(ref));
     });
     if (reads) {
       out.push({ path: here('copy', 'follow'), message: `"${table.ref}" totals into "${other.ref}" too, so its copies cannot follow "${parent.ref}": a total "${other.ref}" keeps reads what the follow writes` });
@@ -2550,7 +2570,7 @@ function figureColumns(tables: readonly ShapeTable[]): (table: string) => Readon
       const rules = column.rules;
       if (rules?.formula !== undefined) for (const input of formulaColumns(rules.formula)) mark(table.ref, input);
       const r = rules?.rollup;
-      if (r !== undefined) for (const input of [r.sum, r.times, r.latest?.of]) if (input !== undefined) mark(r.from, input);
+      if (r !== undefined) for (const input of [r.sum, r.times, r.percentBy, r.latest?.of]) if (input !== undefined) mark(r.from, input);
     }
   }
   for (let changed = true; changed; ) {
@@ -3087,6 +3107,11 @@ export function appReferenceIssues(
           for (const name of [...(r.sum === undefined ? [] : [r.sum]), ...(r.times === undefined ? [] : [r.times]), ...(r.unlessSet === undefined ? [] : [r.unlessSet])]) {
             if (!has(r.from, name)) out.push({ path: here('rollup'), message: `"${r.from}" has no column "${name}"` });
           }
+          if (r.percentBy !== undefined) {
+            const percent = index.column(r.from, r.percentBy);
+            if (percent === undefined) out.push({ path: here('rollup', 'percentBy'), message: `"${r.from}" has no column "${r.percentBy}"` });
+            else if (!NUMERIC_TYPES.includes(percent.type)) out.push({ path: here('rollup', 'percentBy'), message: `"${r.from}.${r.percentBy}" is not a number of percent` });
+          }
           if (r.latest !== undefined) out.push(...rollupLatestIssues(index, table, column, r.from, r.latest, decide, here));
           // A kept total of a shared link's code would show it on the parent, to whoever reads the parent.
           if (r.latest !== undefined && linkCode(r.from, r.latest.of)) {
@@ -3471,6 +3496,21 @@ export function appReferenceIssues(
         if (others.length > 0) out.push({ path: here('secondFactor'), message: `a second factor is Adminium's to say, not also decided by ${others.join(', ')}` });
         decide(table.ref, column.ref);
       }
+      if (rules.ledgerOnly !== undefined) {
+        const scopes = (m.ledgers ?? []).flatMap((ledger) => ledger.writes[table.ref] ?? []);
+        if (!scopes.some((scope) => scope.insert?.includes(column.ref) === true || scope.update?.set.includes(column.ref) === true)) {
+          out.push({ path: here('ledgerOnly'), message: `no ledger of this add-on writes "${table.ref}.${column.ref}", so nobody could: name the column in the ledger's "writes"` });
+        }
+        const others = (['copy', 'sequence', 'code', 'rollup', 'stamp', 'formula', 'format', 'default', 'lookup', 'band', 'linkBy', 'perNight', 'customerKey', 'codeLast4', 'secondFactor', 'required', 'requiredWhen'] as const).filter((name) => rules[name] !== undefined);
+        if (others.length > 0) out.push({ path: here('ledgerOnly'), message: `a column only a ledger's code writes has no other rule that fills it or asks for it: take out ${others.join(', ')}` });
+        if (balances.has(column.ref)) out.push({ path: here('ledgerOnly'), message: `"${table.ref}.${column.ref}" is a balance Adminium keeps` });
+        if (table.states?.column === column.ref) out.push({ path: here('ledgerOnly'), message: `"${table.ref}.${column.ref}" is moved by its states: say "planned" on the move only the ledger makes` });
+        if ((column as { role?: string }).role === 'pk') out.push({ path: here('ledgerOnly'), message: `"${table.ref}.${column.ref}" is the table's key` });
+        else if (column.nullable !== true && (column as { default?: unknown }).default === undefined) {
+          out.push({ path: here('ledgerOnly'), message: `a row somebody adds leaves "${table.ref}.${column.ref}" out: let it be empty, or give it a default` });
+        }
+        decide(table.ref, column.ref);
+      }
     });
     if (table.columns.filter((column) => column.rules?.lookup !== undefined).length > 2) {
       out.push({ path: at('columns'), message: 'a table resolves at most two typed codes' });
@@ -3715,7 +3755,7 @@ export function appReferenceIssues(
     for (const column of table.columns) {
       const rules = column.rules;
       if (rules === undefined) continue;
-      if ((['copy', 'sequence', 'code', 'rollup', 'stamp', 'lookup', 'band', 'linkBy', 'perNight', 'customerKey', 'codeLast4', 'secondFactor'] as const).some((name) => rules[name] !== undefined)) filled.add(column.ref);
+      if ((['copy', 'sequence', 'code', 'rollup', 'stamp', 'lookup', 'band', 'linkBy', 'perNight', 'customerKey', 'codeLast4', 'secondFactor', 'ledgerOnly'] as const).some((name) => rules[name] !== undefined)) filled.add(column.ref);
       if (rules.rollup?.balance !== undefined) filled.add(rules.rollup.balance.column);
     }
     if (table.booking?.cancel?.flag !== undefined) filled.add(table.booking.cancel.flag);
@@ -4367,7 +4407,7 @@ function bandReadsItself(tableRef: string, link: string, value: string, tables: 
     const next: [string, string][] = [];
     if (rules.formula !== undefined) for (const name of formulaColumns(rules.formula)) next.push([t, name]);
     if (rules.rollup !== undefined) {
-      for (const name of [rules.rollup.sum, rules.rollup.times, rules.rollup.latest?.of]) if (name !== undefined) next.push([rules.rollup.from, name]);
+      for (const name of [rules.rollup.sum, rules.rollup.times, rules.rollup.percentBy, rules.rollup.latest?.of]) if (name !== undefined) next.push([rules.rollup.from, name]);
     }
     if (rules.copy !== undefined) {
       next.push([t, rules.copy.via]);
