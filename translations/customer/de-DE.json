@@ -49,7 +49,7 @@
   "guest.occasion": "Anlass",
   "guest.occasionNone": "Keiner",
   "guest.requests": "Besondere Wünsche",
-  "guest.requestsHint": "Allergien, Kinderstuhl, ruhige Ecke …",
+  "guest.requestsHint": "Kinderstuhl, ruhige Ecke, Geburtstag …",
   "guest.confirm": "Reservierung bestätigen",
   "guest.booking": "Wird reserviert …",
   "guest.noCard": "Keine Karte nötig. Kostenlos stornierbar bis {count} Stunde vorher.|Keine Karte nötig. Kostenlos stornierbar bis {count} Stunden vorher.",

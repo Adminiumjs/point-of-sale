@@ -49,7 +49,7 @@
   "guest.occasion": "Anledning",
   "guest.occasionNone": "Ingen",
   "guest.requests": "Særlige ønsker",
-  "guest.requestsHint": "Allergier, høj stol, et roligt hjørne …",
+  "guest.requestsHint": "Høj stol, et roligt hjørne, fødselsdag …",
   "guest.confirm": "Bekræft booking",
   "guest.booking": "Booker …",
   "guest.noCard": "Intet kort nødvendigt. Gratis afbestilling indtil {count} time før.|Intet kort nødvendigt. Gratis afbestilling indtil {count} timer før.",

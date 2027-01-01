@@ -49,7 +49,7 @@
   "guest.occasion": "Occasion",
   "guest.occasionNone": "Aucune",
   "guest.requests": "Demandes particulières",
-  "guest.requestsHint": "Allergies, chaise haute, coin calme…",
+  "guest.requestsHint": "Chaise haute, coin calme, anniversaire…",
   "guest.confirm": "Confirmer la réservation",
   "guest.booking": "Réservation…",
   "guest.noCard": "Aucune carte requise. Annulation gratuite jusqu’à {count} heure avant.|Aucune carte requise. Annulation gratuite jusqu’à {count} heures avant.|Aucune carte requise. Annulation gratuite jusqu’à {count} heures avant.",

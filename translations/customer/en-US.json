@@ -49,7 +49,7 @@
   "guest.occasion": "Occasion",
   "guest.occasionNone": "None",
   "guest.requests": "Special requests",
-  "guest.requestsHint": "Allergies, high chair, quiet corner…",
+  "guest.requestsHint": "High chair, quiet corner, birthday…",
   "guest.confirm": "Confirm booking",
   "guest.booking": "Booking…",
   "guest.noCard": "No card needed. Cancel free up to {count} hour before.|No card needed. Cancel free up to {count} hours before.",
