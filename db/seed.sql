@@ -256,10 +256,10 @@ INSERT INTO pos_reservations (id, code, name, mobile, email, party_size, starts_
   (9, 'MR-3R3J', 'Sofia Lindqvist', '+1 415 555 0118', 'sofia@example.com', 5, (current_date + 1 + time '19:00')::timestamptz, 'confirmed', 'online', 'birthday', NULL),
   (10, 'MR-WP6W', 'Omar Haddad', '+1 415 555 0119', 'omar@example.com', 2, (current_date + 1 + time '20:30')::timestamptz, 'confirmed', 'online', NULL, NULL);
 
-INSERT INTO pos_customers (id, name, mobile, email, joined_at, points, lifetime_points, visits, visits_before, points_good, ever_good) VALUES
-  (1, 'Dana Whitfield', '(415) 555-0132', 'dana.w@example.com', now() - interval '77760000 seconds', 1240, 1490, 38, 38, 1240, 1490),
-  (2, 'Luis Romano', '(415) 555-0781', NULL, now() - interval '36288000 seconds', 420, 420, 12, 12, 420, 420),
-  (3, 'Aisha Bello', '(628) 555-0244', 'aisha@example.com', now() - interval '112320000 seconds', 2110, 2710, 64, 64, 2110, 2710);
+INSERT INTO pos_customers (id, name, mobile, email, joined_at, points, points_own, lifetime_points, lifetime_own, visits, visits_before, points_good, points_good_own, ever_good, ever_good_own) VALUES
+  (1, 'Dana Whitfield', '(415) 555-0132', 'dana.w@example.com', now() - interval '77760000 seconds', 1240, 1240, 1490, 1490, 38, 38, 1240, 1240, 1490, 1490),
+  (2, 'Luis Romano', '(415) 555-0781', NULL, now() - interval '36288000 seconds', 420, 420, 420, 420, 12, 12, 420, 420, 420, 420),
+  (3, 'Aisha Bello', '(628) 555-0244', 'aisha@example.com', now() - interval '112320000 seconds', 2110, 2110, 2710, 2710, 64, 64, 2110, 2110, 2710, 2710);
 
 INSERT INTO pos_rewards (id, name, points, menu_item_id, icon, active, position) VALUES
   (1, 'Free latte', 250, 4, 'coffee', TRUE, 0),

@@ -9,7 +9,8 @@
  *
  *   - the guest gets the whole of what was paid;
  *   - the mug is on the shelf once, and nobody is asked where it goes;
- *   - the guest's points are taken once.
+ *   - the guest has the points again as soon as the money could not be sent,
+ *     and they are taken once.
  *
  * Every step at the till is its own code (`openTill`). The till keeps the
  * points itself here, with Offers & gift cards and without.
@@ -99,6 +100,12 @@ describe.skipIf(why !== null)(`cash for a refund that could not be sent${why ===
           const again = await find();
           expect([again.refunded, again.notSent, again.pointsAhead, again.lines.map((one) => [one.refunded, one.tookBack === true])]).toEqual([0, cents(first!['amount']) / 100, 14, [[0, true], [0, false]]]);
 
+          // A refund that was never sent keeps nobody's points, whether or not anybody gives the money back another way.
+          const earned = async () => Number((await s.one('customers', guest))['lifetime_points']);
+          expect([await points(), await earned()]).toEqual([32, 32]);
+          till.s().loyaltyPick(String(guest));
+          await vi.waitFor(() => expect(till.s().members[String(guest)]?.points).toBe(32), 10_000);
+
           // Both in cash.
           till.s().openRefund();
           till.s().pickRefundSale(again);
@@ -109,7 +116,8 @@ describe.skipIf(why !== null)(`cash for a refund that could not be sent${why ===
           expect([till.s().refundWords, till.s().refundConfirm]).toEqual([null, false]);
           const second = (await refunds()).find((row) => row['id'] !== first!['id'])!;
           expect([second['method'], cents(second['amount']), cents(second['tax'])]).toEqual(['cash', cents(paid['total']), cents(paid['tax'])]);
-          expect([await stock(), await points()]).toEqual([before, 0]);
+          expect([await stock(), await points(), await earned()]).toEqual([before, 0, 0]);
+          await vi.waitFor(() => expect(till.s().members[String(guest)]?.points).toBe(0), 10_000);
           const done = await find();
           expect([done.refunded, done.lines.map((one) => one.refunded)]).toEqual([Number(paid['total']), [1, 1]]);
           // Nothing is owed any more, and the day's report counts what was given back, once.

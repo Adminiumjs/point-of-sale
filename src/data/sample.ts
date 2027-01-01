@@ -547,6 +547,10 @@ export function buildSample(): SampleBundle {
       visits_before: mine.reduce((sum, h) => sum + h[3], 0),
       points_good: mine.reduce((sum, h) => sum + h[2], 0),
       ever_good: mine.filter((h) => h[4] === null).reduce((sum, h) => sum + h[2], 0),
+      points_own: mine.reduce((sum, h) => sum + h[2], 0),
+      lifetime_own: mine.filter((h) => h[4] === null).reduce((sum, h) => sum + h[2], 0),
+      points_good_own: mine.reduce((sum, h) => sum + h[2], 0),
+      ever_good_own: mine.filter((h) => h[4] === null).reduce((sum, h) => sum + h[2], 0),
     };
   };
   const customers = [

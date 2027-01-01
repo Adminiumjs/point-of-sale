@@ -435,6 +435,8 @@ async function readLateSales(door: PointsMoveDoor, movedAt: string, guests: Read
   const refunds = await door.rows('refunds', { column: 'refunded_at', op: 'gt', value: movedAt } as ListCondition);
   const back = new Map<string, { points: number; at: string }>();
   for (const refund of refunds) {
+    // Money that was never sent takes no points.
+    if (refund['refund_state'] === 'not-sent') continue;
     const was = back.get(String(refund['ticket_id'])) ?? { points: 0, at: '' };
     back.set(String(refund['ticket_id']), { points: was.points + pointsFor(num(refund['amount']) - num(refund['tax'])), at: String(refund['refunded_at']) });
   }

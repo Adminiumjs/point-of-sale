@@ -6067,6 +6067,119 @@
                 ]
               }
             }
+          },
+          {
+            "ref": "points_took",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points taken back at the till",
+              "de-DE": "An der Kasse zurückgenommene Punkte",
+              "fr-FR": "Points repris à la caisse",
+              "da-DK": "Point taget tilbage ved kassen",
+              "cs-CZ": "Body odebrané na pokladně",
+              "ar-EG": "النقاط المستردة عند نقطة البيع",
+              "zh-CN": "收银台扣回的积分",
+              "zh-TW": "收銀機扣回的點數"
+            },
+            "rules": {
+              "rollup": {
+                "from": "loyalty_ledger",
+                "via": "ticket_id",
+                "sum": "points",
+                "times": "counts",
+                "where": {
+                  "column": "kind",
+                  "eq": "refund"
+                }
+              }
+            }
+          },
+          {
+            "ref": "points_owed",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points its refunds take",
+              "de-DE": "Punkte, die ihre Erstattungen nehmen",
+              "fr-FR": "Points repris par ses remboursements",
+              "da-DK": "Point som dens refunderinger tager",
+              "cs-CZ": "Body, které odebírají její vratky",
+              "ar-EG": "النقاط التي تستردها مبالغها المعادة",
+              "zh-CN": "其退款扣回的积分",
+              "zh-TW": "其退款扣回的點數"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refunds",
+                "via": "ticket_id",
+                "sum": "points_due"
+              }
+            }
+          },
+          {
+            "ref": "points_unsent",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points of refunds that were not sent",
+              "de-DE": "Punkte nicht gesendeter Erstattungen",
+              "fr-FR": "Points de remboursements non envoyés",
+              "da-DK": "Point fra refunderinger der ikke blev sendt",
+              "cs-CZ": "Body z neodeslaných vratek",
+              "ar-EG": "نقاط مبالغ معادة لم تُرسل",
+              "zh-CN": "未发出退款的积分合计",
+              "zh-TW": "未送出退款的點數合計"
+            },
+            "rules": {
+              "rollup": {
+                "from": "refunds",
+                "via": "ticket_id",
+                "sum": "points_lost"
+              }
+            }
+          },
+          {
+            "ref": "points_ahead",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points the guest gets again",
+              "de-DE": "Punkte, die der Gast wiederbekommt",
+              "fr-FR": "Points rendus au client",
+              "da-DK": "Point som gæsten får igen",
+              "cs-CZ": "Body, které host dostane zpět",
+              "ar-EG": "النقاط التي تعود إلى الضيف",
+              "zh-CN": "退还给顾客的积分",
+              "zh-TW": "退還給顧客的點數"
+            },
+            "rules": {
+              "formula": {
+                "min": [
+                  "points_unsent",
+                  {
+                    "max": [
+                      0,
+                      {
+                        "sub": [
+                          {
+                            "sub": [
+                              0,
+                              "points_took"
+                            ]
+                          },
+                          "points_owed"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
           }
         ],
         "label": {
@@ -10171,6 +10284,132 @@
             }
           },
           {
+            "ref": "points_due",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points this refund takes",
+              "de-DE": "Punkte, die diese Erstattung nimmt",
+              "fr-FR": "Points repris par ce remboursement",
+              "da-DK": "Point som denne refundering tager",
+              "cs-CZ": "Body, které tato vratka odebírá",
+              "ar-EG": "النقاط التي يستردها هذا الاسترداد",
+              "zh-CN": "本次退款扣回的积分",
+              "zh-TW": "本次退款扣回的點數"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "sent_back",
+                      1
+                    ]
+                  },
+                  {
+                    "floor": {
+                      "max": [
+                        0,
+                        {
+                          "sub": [
+                            {
+                              "coalesce": [
+                                "amount",
+                                0
+                              ]
+                            },
+                            {
+                              "if": [
+                                {
+                                  "eq": [
+                                    "t_mode",
+                                    "included"
+                                  ]
+                                },
+                                0,
+                                {
+                                  "coalesce": [
+                                    "tax",
+                                    0
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  0
+                ]
+              }
+            }
+          },
+          {
+            "ref": "points_lost",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points of a refund that was not sent",
+              "de-DE": "Punkte einer nicht gesendeten Erstattung",
+              "fr-FR": "Points d’un remboursement non envoyé",
+              "da-DK": "Point fra en refundering der ikke blev sendt",
+              "cs-CZ": "Body z neodeslané vratky",
+              "ar-EG": "نقاط استرداد لم يُرسل",
+              "zh-CN": "未发出退款的积分",
+              "zh-TW": "未送出退款的點數"
+            },
+            "rules": {
+              "formula": {
+                "if": [
+                  {
+                    "eq": [
+                      "sent_back",
+                      1
+                    ]
+                  },
+                  0,
+                  {
+                    "floor": {
+                      "max": [
+                        0,
+                        {
+                          "sub": [
+                            {
+                              "coalesce": [
+                                "amount",
+                                0
+                              ]
+                            },
+                            {
+                              "if": [
+                                {
+                                  "eq": [
+                                    "t_mode",
+                                    "included"
+                                  ]
+                                },
+                                0,
+                                {
+                                  "coalesce": [
+                                    "tax",
+                                    0
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
             "ref": "t_mode",
             "type": "enum",
             "enum": [
@@ -14188,10 +14427,21 @@
             "type": "int",
             "default": 0,
             "rules": {
-              "rollup": {
-                "from": "loyalty_ledger",
-                "via": "customer_id",
-                "sum": "points"
+              "formula": {
+                "add": [
+                  {
+                    "coalesce": [
+                      "points_own",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "points_again",
+                      0
+                    ]
+                  }
+                ]
               }
             },
             "label": {
@@ -14206,15 +14456,71 @@
             }
           },
           {
-            "ref": "lifetime_points",
+            "ref": "points_own",
             "type": "int",
             "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points in the history",
+              "de-DE": "Punkte im Verlauf",
+              "fr-FR": "Points dans l’historique",
+              "da-DK": "Point i historikken",
+              "cs-CZ": "Body v historii",
+              "ar-EG": "النقاط في السجل",
+              "zh-CN": "积分记录中的积分",
+              "zh-TW": "點數記錄中的點數"
+            },
             "rules": {
               "rollup": {
                 "from": "loyalty_ledger",
                 "via": "customer_id",
-                "sum": "points",
-                "unlessSet": "reward_id"
+                "sum": "points"
+              }
+            }
+          },
+          {
+            "ref": "points_again",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points back from refunds that were not sent",
+              "de-DE": "Punkte zurück aus nicht gesendeten Erstattungen",
+              "fr-FR": "Points rendus pour remboursements non envoyés",
+              "da-DK": "Point tilbage fra refunderinger der ikke blev sendt",
+              "cs-CZ": "Body vrácené z neodeslaných vratek",
+              "ar-EG": "نقاط عادت من مبالغ معادة لم تُرسل",
+              "zh-CN": "因退款未发出而退还的积分",
+              "zh-TW": "因退款未送出而退還的點數"
+            },
+            "rules": {
+              "rollup": {
+                "from": "tickets",
+                "via": "customer_id",
+                "sum": "points_ahead"
+              }
+            }
+          },
+          {
+            "ref": "lifetime_points",
+            "type": "int",
+            "default": 0,
+            "rules": {
+              "formula": {
+                "add": [
+                  {
+                    "coalesce": [
+                      "lifetime_own",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "points_again",
+                      0
+                    ]
+                  }
+                ]
               }
             },
             "label": {
@@ -14226,6 +14532,30 @@
               "ar-EG": "النقاط المكتسبة",
               "zh-CN": "累计积分",
               "zh-TW": "累積點數"
+            }
+          },
+          {
+            "ref": "lifetime_own",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points earned in the history",
+              "de-DE": "Im Verlauf gesammelte Punkte",
+              "fr-FR": "Points gagnés dans l’historique",
+              "da-DK": "Point optjent i historikken",
+              "cs-CZ": "Body získané v historii",
+              "ar-EG": "النقاط المكتسبة في السجل",
+              "zh-CN": "积分记录中获得的积分",
+              "zh-TW": "點數記錄中獲得的點數"
+            },
+            "rules": {
+              "rollup": {
+                "from": "loyalty_ledger",
+                "via": "customer_id",
+                "sum": "points",
+                "unlessSet": "reward_id"
+              }
             }
           },
           {
@@ -14408,6 +14738,40 @@
               "zh-TW": "可轉移的點數"
             },
             "rules": {
+              "formula": {
+                "add": [
+                  {
+                    "coalesce": [
+                      "points_good_own",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "points_again",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "points_good_own",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Points in the history that may move",
+              "de-DE": "Punkte im Verlauf, die umziehen dürfen",
+              "fr-FR": "Points de l’historique à déplacer",
+              "da-DK": "Point i historikken der kan flyttes",
+              "cs-CZ": "Body v historii, které lze přesunout",
+              "ar-EG": "نقاط السجل التي يمكن نقلها",
+              "zh-CN": "积分记录中可转移的积分",
+              "zh-TW": "點數記錄中可轉移的點數"
+            },
+            "rules": {
               "rollup": {
                 "from": "loyalty_ledger",
                 "via": "customer_id",
@@ -14430,6 +14794,40 @@
               "ar-EG": "مجموع ما جُمع القابل للنقل",
               "zh-CN": "可转移的累计积分",
               "zh-TW": "可轉移的累計點數"
+            },
+            "rules": {
+              "formula": {
+                "add": [
+                  {
+                    "coalesce": [
+                      "ever_good_own",
+                      0
+                    ]
+                  },
+                  {
+                    "coalesce": [
+                      "points_again",
+                      0
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "ref": "ever_good_own",
+            "type": "int",
+            "default": 0,
+            "hidden": true,
+            "label": {
+              "en-US": "Ever collected in the points history, to move",
+              "de-DE": "Je gesammelt laut Punkteverlauf, zum Umzug",
+              "fr-FR": "Cumul de l’historique, à déplacer",
+              "da-DK": "Optjent i alt i pointhistorikken, til flytning",
+              "cs-CZ": "Celkem nasbíráno v historii, k přesunu",
+              "ar-EG": "مجموع ما كُسب في السجل، للنقل",
+              "zh-CN": "积分记录中累计获得，待转移",
+              "zh-TW": "點數記錄中累計獲得，待轉移"
             },
             "rules": {
               "rollup": {

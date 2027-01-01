@@ -3980,6 +3980,16 @@ export const usePos = create<PosState>()((set, get) => {
           };
         });
       }
+      // A refund that could not be sent had given its points back, and this one takes them: the sum is Adminium's to say.
+      if (memberId !== undefined && (sale.pointsAhead ?? 0) > 0 && get().members[memberId] !== undefined) {
+        void outbox()
+          .idle(saleRid ?? '')
+          .then(() => loyalty().member(memberId))
+          .then((member) => {
+            if (member !== null) set((st) => ({ members: { ...st.members, [memberId]: member } }));
+          })
+          .catch(() => undefined);
+      }
       // Money given back onto the gift card that paid: its history gets it back.
       // Only while the till keeps its own cards: once they are Offers', Adminium credits the card itself.
       if (cardState(s) <= 2 && s.refundMethod === 'gift_card' && sale.giftCardCode !== undefined && saleRid !== undefined) {

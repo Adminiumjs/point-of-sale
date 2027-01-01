@@ -183,7 +183,10 @@ CREATE TABLE pos_customers (
   email VARCHAR(254),
   joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   points INTEGER NOT NULL DEFAULT 0,
+  points_own INTEGER NOT NULL DEFAULT 0,
+  points_again INTEGER NOT NULL DEFAULT 0,
   lifetime_points INTEGER NOT NULL DEFAULT 0,
+  lifetime_own INTEGER NOT NULL DEFAULT 0,
   visits INTEGER NOT NULL DEFAULT 0,
   visits_before INTEGER NOT NULL DEFAULT 0,
   visits_since INTEGER NOT NULL DEFAULT 0,
@@ -192,7 +195,9 @@ CREATE TABLE pos_customers (
   kept_at TIMESTAMPTZ,
   points_said INTEGER,
   points_good INTEGER NOT NULL DEFAULT 0,
+  points_good_own INTEGER NOT NULL DEFAULT 0,
   ever_good INTEGER NOT NULL DEFAULT 0,
+  ever_good_own INTEGER NOT NULL DEFAULT 0,
   mobile_key VARCHAR(24),
   email_key VARCHAR(254),
   reach_at TIMESTAMPTZ,
@@ -316,7 +321,11 @@ CREATE TABLE pos_tickets (
   again_qty INTEGER,
   again_left INTEGER,
   loads_back INTEGER,
-  paper_subtotal NUMERIC(12, 2)
+  paper_subtotal NUMERIC(12, 2),
+  points_took INTEGER NOT NULL DEFAULT 0,
+  points_owed INTEGER NOT NULL DEFAULT 0,
+  points_unsent INTEGER NOT NULL DEFAULT 0,
+  points_ahead INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE pos_rewards (
@@ -473,6 +482,8 @@ CREATE TABLE pos_refunds (
   split_at TIMESTAMPTZ,
   is_split INTEGER,
   sent_back INTEGER,
+  points_due INTEGER NOT NULL DEFAULT 0,
+  points_lost INTEGER NOT NULL DEFAULT 0,
   t_mode TEXT CHECK (t_mode IN ('added', 'included')),
   t_only INTEGER,
   t_goods_1 NUMERIC(12, 2),

@@ -4735,7 +4735,11 @@
           "visits": 38,
           "visits_before": 38,
           "points_good": 1240,
-          "ever_good": 1490
+          "ever_good": 1490,
+          "points_own": 1240,
+          "lifetime_own": 1490,
+          "points_good_own": 1240,
+          "ever_good_own": 1490
         },
         {
           "@label": "customer:luis",
@@ -4750,7 +4754,11 @@
           "visits": 12,
           "visits_before": 12,
           "points_good": 420,
-          "ever_good": 420
+          "ever_good": 420,
+          "points_own": 420,
+          "lifetime_own": 420,
+          "points_good_own": 420,
+          "ever_good_own": 420
         },
         {
           "@label": "customer:aisha",
@@ -4765,7 +4773,11 @@
           "visits": 64,
           "visits_before": 64,
           "points_good": 2110,
-          "ever_good": 2710
+          "ever_good": 2710,
+          "points_own": 2110,
+          "lifetime_own": 2710,
+          "points_good_own": 2110,
+          "ever_good_own": 2710
         }
       ]
     },

@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { appBundle, ENGINES, missing, ok, rawTables, taggedBundle, versionAfter, type Engine, type RawTable } from './harness';
-import { cents, FROM_0312, FROM_0313, FROM_0314, FROM_0316, standUp, type Row, type Stand } from './stand';
+import { cents, FROM_0312, FROM_0313, FROM_0314, FROM_0316, FROM_0317, standUp, type Row, type Stand } from './stand';
 
 const FROM = '0.3.11';
 const why = missing() ?? (taggedBundle(FROM) === null ? `the tag v${FROM} is not in this clone` : null);
@@ -133,7 +133,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop updated to ${TO} during a shift${w
           expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
           for (const [name, was] of Object.entries(before)) {
             const now = after[name]!;
-            const fresh = [...(FROM_0312[plain(name)] ?? []), ...(FROM_0313[plain(name)] ?? []), ...(FROM_0314[plain(name)] ?? []), ...(FROM_0316[plain(name)] ?? [])];
+            const fresh = [...(FROM_0312[plain(name)] ?? []), ...(FROM_0313[plain(name)] ?? []), ...(FROM_0314[plain(name)] ?? []), ...(FROM_0316[plain(name)] ?? []), ...(FROM_0317[plain(name)] ?? [])];
             const old = (row: Record<string, string | null>) => Object.fromEntries(Object.entries(row).filter(([column]) => !fresh.includes(column)));
             expect([name, old(now.columns), Object.keys(now.columns).filter((column) => !(column in was.columns)).sort()]).toEqual([name, was.columns, [...fresh].sort()]);
             expect(now.rows.map(old), `the rows of ${name}`).toEqual(was.rows);

@@ -20,7 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { appBundle, ENGINES, missing, ok, rawTables, taggedBundle, until, versionAfter, type Caller, type Engine } from './harness';
 import { stampAs } from './service';
-import { cents, FROM_0313, FROM_0314, FROM_0316, standUp, type Row, type Stand } from './stand';
+import { cents, FROM_0313, FROM_0314, FROM_0316, FROM_0317, standUp, type Row, type Stand } from './stand';
 
 const FROM = '0.3.12';
 const why = missing() ?? (taggedBundle(FROM) === null ? `the tag v${FROM} is not in this clone` : null);
@@ -142,7 +142,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop with refunds updated to ${TO}${why
           const after = await raw();
           expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
           for (const [name, was] of Object.entries(before)) {
-            const fresh = [FROM_0313, FROM_0314, FROM_0316].flatMap((list) => list[name.replace(/^pos_/, '')] ?? []);
+            const fresh = [FROM_0313, FROM_0314, FROM_0316, FROM_0317].flatMap((list) => list[name.replace(/^pos_/, '')] ?? []);
             const kept = (row: Record<string, string | null>) => Object.fromEntries(Object.entries(row).filter(([column]) => !fresh.includes(column)));
             const now = after[name]!;
             expect([name, Object.keys(now.columns).filter((column) => !(column in was.columns)).sort()]).toEqual([name, [...fresh].sort()]);

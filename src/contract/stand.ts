@@ -147,14 +147,20 @@ export const FROM_0316: Readonly<Record<string, readonly string[]>> = {
   time_clock: ['kept_in', 'rota_since'],
   settings: ['clock_in_rota'],
 };
+/** What the version after 0.3.16 adds: the points of a refund that was never sent. All of it is worked out. */
+export const FROM_0317: Readonly<Record<string, readonly string[]>> = {
+  customers: ['ever_good_own', 'lifetime_own', 'points_again', 'points_good_own', 'points_own'],
+  refunds: ['points_due', 'points_lost'],
+  tickets: ['points_ahead', 'points_owed', 'points_took', 'points_unsent'],
+};
 const joined = (...lists: Readonly<Record<string, readonly string[]>>[]): Record<string, string[]> =>
   Object.fromEntries([...new Set(lists.flatMap((list) => Object.keys(list)))].map((ref) => [ref, lists.flatMap((list) => list[ref] ?? []).sort()]));
 /** Everything Adminium works out at an update to this build, from a version before 0.3.10. */
-export const WORKED_OUT: Readonly<Record<string, readonly string[]>> = joined(FROM_0310, FROM_0312, FROM_0313, FROM_0314, FROM_0316);
+export const WORKED_OUT: Readonly<Record<string, readonly string[]>> = joined(FROM_0310, FROM_0312, FROM_0313, FROM_0314, FROM_0316, FROM_0317);
 /** The columns of an earlier update, with those of 0.3.10 and later. */
-export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> => joined(columns, FROM_0310, FROM_0312, FROM_0313, FROM_0314, FROM_0316);
+export const with0310 = (columns: Readonly<Record<string, readonly string[]>>): Record<string, string[]> => joined(columns, FROM_0310, FROM_0312, FROM_0313, FROM_0314, FROM_0316, FROM_0317);
 /** What an update from 0.3.10 adds. */
-export const SINCE_0310: Readonly<Record<string, readonly string[]>> = joined(FROM_0311, FROM_0312, FROM_0313, FROM_0314, FROM_0316);
+export const SINCE_0310: Readonly<Record<string, readonly string[]>> = joined(FROM_0311, FROM_0312, FROM_0313, FROM_0314, FROM_0316, FROM_0317);
 
 export interface StandOptions extends BootOptions {
   /** The add-ons ticked at the install. */

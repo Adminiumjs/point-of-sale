@@ -250,6 +250,9 @@ describe('after the switch', () => {
     expect(tables['customers']![1]!['points_kept']).toBe(234);
     expect((await readAfter(door))!.sales).toEqual([]);
     // A second refund of the same ticket is a new one, and never more than the ticket gave.
+    // One that was never sent takes none.
+    tables['refunds']!.push({ id: 3, ticket_id: 11, amount: 12, tax: 0, refund_state: 'not-sent', refunded_at: '2027-03-02T12:00:00Z' });
+    expect((await readAfter(door))?.sales.filter((one) => one.why === 'refund')).toEqual([]);
     tables['refunds']!.push({ id: 2, ticket_id: 11, amount: 90, tax: 0, refunded_at: '2027-03-03T10:00:00Z' });
     expect((await readAfter(door))!.sales.map((one) => one.points)).toEqual([-30]);
   });

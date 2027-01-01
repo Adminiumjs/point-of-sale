@@ -17,7 +17,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { addOnBundle, appBundle, ENGINES, missing, ok, rawTables, taggedBundle, until, versionAfter, type Caller, type Engine } from './harness';
-import { FROM_0316, importRows, standUp, upload, type Row, type Stand } from './stand';
+import { FROM_0316, FROM_0317, importRows, standUp, upload, type Row, type Stand } from './stand';
 import { openTill } from './till';
 
 const FROM = '0.3.15';
@@ -96,7 +96,7 @@ describe.skipIf(why !== null)(`a ${FROM} shop that moves its hours into Staff ro
         await s.refreshIds();
         const after = await raw();
         for (const [name, was] of Object.entries(before)) {
-          const fresh = FROM_0316[name.replace(/^pos_/, '')] ?? [];
+          const fresh = [FROM_0316, FROM_0317].flatMap((list) => list[name.replace(/^pos_/, '')] ?? []);
           const kept = (row: Record<string, string | null>) => Object.fromEntries(Object.entries(row).filter(([column]) => !fresh.includes(column)));
           expect([name, Object.keys(after[name]!.columns).filter((column) => !(column in was.columns)).sort()]).toEqual([name, [...fresh].sort()]);
           expect(after[name]!.rows.map(kept), `the rows of ${name}`).toEqual(was.rows);

@@ -201,6 +201,15 @@ export function appBundle(version?: string): Bundle & { key: string; version: st
     walk(join(built, side));
   }
   if (manifest.sampleData !== undefined) files[manifest.sampleData.file] = readFileSync(join(REPO, manifest.sampleData.file));
+  // The pages' words, which a release packs too: Adminium refuses points to check that name words it can't find.
+  const words = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) words(path);
+      else files[relative(REPO, path).split('\\').join('/')] = readFileSync(path);
+    }
+  };
+  words(join(REPO, 'translations'));
   return { ...bundle(files), key: manifest.key, version: manifest.version, built: hasBuild };
 }
 
