@@ -92,3 +92,8 @@ export function featuresOf(addOns: Readonly<Record<string, AttachedAddOn>> | nul
   };
   return { 'emailed-receipts': on('emailed-receipts'), 'shelf-labels': on('shelf-labels'), stock: on('stock'), offers: on('offers'), 'gift-cards': on('gift-cards'), points: on('points'), 'rota-clock': on('rota-clock') };
 }
+
+/** Staff rota is attached, and older than the first version that tells a till its people's names: it wants an update, not a connection. */
+export function rotaTooOld(addOns: Readonly<Record<string, AttachedAddOn>> | null | undefined): boolean {
+  return addOns?.['staff-rota'] !== undefined && !featuresOf(addOns)['rota-clock'];
+}

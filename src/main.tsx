@@ -389,7 +389,7 @@ async function boot(): Promise<void> {
     // Gift cards are looked up by their code, on demand.
     const { setGiftCards, portGiftCards } = await import('./data/giftCards');
     setGiftCards(portGiftCards(client));
-    const [{ usePos }, { openInBusinessType }, { featuresOf }] = await Promise.all([
+    const [{ usePos }, { openInBusinessType }, { featuresOf, rotaTooOld }] = await Promise.all([
       import('./state/store'),
       import('./state/businessType'),
       import('./features'),
@@ -400,11 +400,12 @@ async function boot(): Promise<void> {
     // What the add-ons attached to this app switch on: an emailed receipt, shelf labels.
     usePos.setState({
       features: featuresOf(staffConfig?.addOns),
+      rotaOld: rotaTooOld(staffConfig?.addOns),
       // What this person may do, and whether the till's gift cards have moved to Offers.
       access: staffConfig?.access ?? null,
       addOnTables: addOnTables(staffConfig?.addOns),
-      cardsMoved: snap.cardsMoved,
       noSettings: snap.taxRate === null,
+      cardsMoved: snap.cardsMoved,
       pointsMoved: snap.pointsMoved,
       clockInRota: snap.clockInRota,
       ownCards: snap.ownCards,

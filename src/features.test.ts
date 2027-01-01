@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 
 import manifest from '../manifest.json';
-import { DEMO_FEATURES, FEATURES, NO_FEATURES, featuresOf } from './features';
+import { DEMO_FEATURES, FEATURES, NO_FEATURES, featuresOf, rotaTooOld } from './features';
 import { LOCALE_TAGS } from './i18n/locales';
 
 interface Need {
@@ -105,6 +105,9 @@ describe('which features the attached add-ons switch on', () => {
     const rota = (version: string | null) => featuresOf({ 'staff-rota': { version, settings: {}, tables: { members: 'staff_rota_members' } } })['rota-clock'];
     expect(['1.0.68', '1.0.7', '0.9.99', null].map(rota)).toEqual([false, false, false, false]);
     expect(['1.0.69', '1.0.70', '1.1.0', '2.0.0'].map(rota)).toEqual([true, true, true, true]);
+    // An older one that is there wants an update; none at all wants a connection.
+    const old = (version: string) => rotaTooOld({ 'staff-rota': { version, settings: {}, tables: { members: 'staff_rota_members' } } });
+    expect([old('1.0.68'), old('1.0.69'), rotaTooOld({}), rotaTooOld(null)]).toEqual([true, false, false, false]);
     expect(addOns.suggests.find((s) => s.key === 'staff-rota')).toMatchObject({ range: '>=1.0.69' });
   });
 

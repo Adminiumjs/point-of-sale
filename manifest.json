@@ -19354,16 +19354,16 @@
               "w": 4,
               "h": 8,
               "config": {
-                "title": "On shift",
+                "title": "Clocked in at the till",
                 "titles": {
-                  "en-US": "On shift",
-                  "de-DE": "Im Dienst",
-                  "fr-FR": "En service",
-                  "da-DK": "På vagt",
-                  "cs-CZ": "Na směně",
-                  "ar-EG": "في الوردية",
-                  "zh-CN": "在班",
-                  "zh-TW": "在班"
+                  "en-US": "Clocked in at the till",
+                  "de-DE": "An der Kasse eingestempelt",
+                  "fr-FR": "Pointés à la caisse",
+                  "da-DK": "Stemplet ind ved kassen",
+                  "cs-CZ": "Přihlášeni na pokladně",
+                  "ar-EG": "مسجلون حضورًا في نقطة البيع",
+                  "zh-CN": "已在收银台打卡上班",
+                  "zh-TW": "已在收銀台打卡上班"
                 },
                 "binding": {
                   "kind": "table-query",

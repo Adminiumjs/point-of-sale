@@ -44,15 +44,15 @@ export function useRotaRead(): void {
 }
 
 /** A press that is asked again: what it does holds for the whole shop. */
-function SureButton({ name, main, disabled, onSure }: { name: string; main: boolean; disabled: boolean; onSure: () => void }) {
+function SureButton({ name, main, disabled, warn, onSure }: { name: string; main: boolean; disabled: boolean; /** Said with the question. */ warn?: string | null; onSure: () => void }) {
   const t = useT();
   const [asked, setAsked] = useState(false);
   useEffect(() => {
     if (!asked) return;
-    const timer = setTimeout(() => setAsked(false), 5000);
+    const timer = setTimeout(() => setAsked(false), warn ? 20_000 : 5000);
     return () => clearTimeout(timer);
-  }, [asked]);
-  return (
+  }, [asked, warn]);
+  const button = (
     <button
       className="pos-press"
       disabled={disabled}
@@ -64,6 +64,13 @@ function SureButton({ name, main, disabled, onSure }: { name: string; main: bool
     >
       {asked ? t('rota.sure') : name}
     </button>
+  );
+  if (!warn) return button;
+  return (
+    <>
+      {asked && <p role="alert" data-rota-still-in="" style={css('flex-basis:100%;margin:0;font-size:14px;font-weight:700;line-height:1.5;')}>{warn}</p>}
+      {button}
+    </>
   );
 }
 
@@ -89,6 +96,8 @@ export function RotaHours({ who, onWho }: { who: boolean; onWho: () => void }) {
   const moment = (at: number) => date(new Date(at), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const names = (people: readonly Staff[]) => people.map((p) => p.name).join(comma);
   const open = s.roster.filter((p) => s.clock.some((c) => c.staffId === p.id));
+  // In at the rota now, or on a break there: keeping hours at the till again ends none of it.
+  const still = s.roster.filter((p) => (memberOf(p, s.rotaMembers)?.state ?? 'out') !== 'out');
   const unlinked = s.rotaMembers === null ? [] : s.roster.filter((p) => memberOf(p, s.rotaMembers) === null);
 
   return (
@@ -117,14 +126,14 @@ export function RotaHours({ who, onWho }: { who: boolean; onWho: () => void }) {
       )}
       {(place === 'rota' || place === 'gone') && (
         <section data-rota={place} style={css(box + 'background:' + (place === 'rota' ? 'var(--accent-soft)' : 'var(--surface-3)') + ';')}>
-          <div style={css('font-size:15px;font-weight:800;')}>{place === 'rota' ? t('rota.on', { date: date(new Date(s.clockInRota ?? 0), { dateStyle: 'medium' }) }) : t('rota.gone')}</div>
-          <p style={css('margin:6px 0 0;font-size:14px;line-height:1.5;')}>{t(place === 'rota' ? 'rota.onSub' : manages ? 'rota.goneManager' : 'rota.goneAsk')}</p>
+          <div style={css('font-size:15px;font-weight:800;')}>{place === 'rota' ? t('rota.on', { date: date(new Date(s.clockInRota ?? 0), { dateStyle: 'medium' }) }) : t(s.rotaOld ? 'rota.old' : 'rota.gone')}</div>
+          <p style={css('margin:6px 0 0;font-size:14px;line-height:1.5;')}>{t(place === 'rota' ? 'rota.onSub' : !manages ? 'rota.goneAsk' : s.rotaOld ? 'rota.oldManager' : 'rota.goneManager')}</p>
           {open.length > 0 && <p style={css('margin:8px 0 0;font-size:14px;font-weight:700;line-height:1.5;')}>{t('rota.openNow', { names: names(open) })}</p>}
           {place === 'rota' && s.rotaStale && <p role="status" style={css('margin:8px 0 0;font-size:14px;font-weight:700;')}>{t('rota.stale')}</p>}
           {manages && (
             <div style={css('display:flex;flex-wrap:wrap;gap:9px;margin-top:14px;')}>
               {place === 'rota' && <button className="pos-press" aria-expanded={who} onClick={onWho} style={css(plainKey + 'min-height:46px;')}>{t('rota.who')}</button>}
-              <SureButton name={t('rota.back')} main={false} disabled={busy} onSure={() => move('till')} />
+              <SureButton name={t('rota.back')} main={false} disabled={busy} warn={place === 'gone' ? t('rota.stillUnseen') : still.length > 0 ? t('rota.stillIn', { names: names(still) }) : null} onSure={() => move('till')} />
             </div>
           )}
         </section>

@@ -68,4 +68,13 @@ describe('staff & time clock', () => {
     expect(show({ ...gone, access: cashier })).toContain('Ask a manager.');
     expect(show({ ...gone, access: cashier })).not.toContain('Keep hours at the till again');
   });
+
+  it('a Staff rota too old to tell who is in asks for its update, not for a connection', () => {
+    const old = { features: { ...NO_FEATURES }, rotaMembers: null, rotaOld: true, clockInRota: new Date(now - 3_600_000).toISOString() };
+    const html = show(old);
+    expect(html).toContain('this Staff rota is too old');
+    expect(html).toContain('Update Staff rota in Adminium');
+    expect(html).not.toContain('connected');
+    expect(show({ ...old, access: cashier })).toContain('Ask a manager.');
+  });
 });

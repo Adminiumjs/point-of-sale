@@ -629,6 +629,8 @@ export interface PosState {
   clockInRota: string | null;
   /** The people of Staff rota, as it last told; null while it hasn't, or isn't there. */
   rotaMembers: RotaMember[] | null;
+  /** Staff rota is attached, in a version too old to tell the till who is in. */
+  rotaOld: boolean;
   /** A read of Staff rota that failed: what is shown may be old. */
   rotaStale: boolean;
   /** Clock-ins of this till that Adminium no longer took, until somebody has seen to them. */
@@ -2291,6 +2293,7 @@ export const usePos = create<PosState>()((set, get) => {
     clockInRota: null,
     noSettings: false,
     rotaMembers: null,
+    rotaOld: false,
     rotaStale: false,
     clockLost: lostClockIns(),
 

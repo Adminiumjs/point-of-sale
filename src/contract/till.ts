@@ -74,8 +74,8 @@ export async function openTill(caller: Caller, { takeUp = false }: { takeUp?: bo
   setHistory(past);
   const book = portLoyalty(transport.port);
   setLoyalty(book);
-  const [{ usePos, pointsState }, { featuresOf }, rewards] = await Promise.all([import('../state/store'), import('../features'), book.rewards().catch(() => [])]);
-  usePos.setState({ rewards, features: featuresOf(config.addOns as never), access: config.access ?? null, addOnTables: addOnTables(config.addOns), cardsMoved: snap.cardsMoved, pointsMoved: snap.pointsMoved, clockInRota: snap.clockInRota, ownCards: snap.ownCards });
+  const [{ usePos, pointsState }, { featuresOf, rotaTooOld }, rewards] = await Promise.all([import('../state/store'), import('../features'), book.rewards().catch(() => [])]);
+  usePos.setState({ rewards, features: featuresOf(config.addOns as never), rotaOld: rotaTooOld(config.addOns as never), access: config.access ?? null, addOnTables: addOnTables(config.addOns), noSettings: snap.taxRate === null, cardsMoved: snap.cardsMoved, pointsMoved: snap.pointsMoved, clockInRota: snap.clockInRota, ownCards: snap.ownCards });
   const tables = { ...WRITE_TABLES, ...(config.tables ?? {}) };
   setSink(sessionSink(transport, tables));
   setDesk(sessionDesk(transport, { ...tables, ...addOnTables(config.addOns) }));
