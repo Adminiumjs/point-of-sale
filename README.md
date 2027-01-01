@@ -292,7 +292,7 @@ till after updating Staff rota too:** a till reads which version you have when i
 
 ### Updating to 0.3.17
 
-Needs Adminium **0.4.33** or later (0.3.16 needed 0.4.25). **Update Adminium first, then the app.** It updates an install
+Needs Adminium **0.4.34** or later (0.3.16 needed 0.4.25). **Update Adminium first, then the app.** It updates an install
 on 0.3.16 in place and keeps every row, every total and every open ticket; a shift may stay open. **Reload each till after
 the update.**
 

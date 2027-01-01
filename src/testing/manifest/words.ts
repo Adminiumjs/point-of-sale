@@ -33,6 +33,7 @@ import { DESK_MIN } from './desk-shape.ts';
 import { MEMBERSHIPS_MIN, MEMBERSHIP_PEOPLE_FLOOR } from './memberships.ts';
 import { SUGGESTS_EARLIER_MAX } from './add-ons.ts';
 import { BEFORE_LEAD_MAX_EARLIER, OUTBOX_PRODUCERS_BEFORE, OUTBOX_PRODUCERS_EARLIER, OUTBOX_PRODUCERS_LATER } from './outbox.ts';
+import { followedTotals, type FollowTable } from './followed-totals.ts';
 import { placeholdersIn } from './placeholders.ts';
 import { compareSemver } from './semver.ts';
 import { SPECIAL_FLOOR } from './special.ts';
@@ -317,6 +318,10 @@ export const LEDGER_COLUMNS_FLOOR = '0.4.33';
 export const BOOKS_OWN_RATE_FLOOR = '0.4.33';
 /** The first Adminium that issues an app's own invoices as it does a shape's (`books.invoices`). The release round sets the real version here, in this one edit. */
 export const BOOKS_INVOICES_FLOOR = '0.4.33';
+/** The first Adminium whose copies follow a total of the row they copy from (`copy.follow` of a `rollup`, or of a formula over one). The release round sets the real version here, in this one edit. */
+export const FOLLOW_TOTALS_FLOOR = '0.4.34';
+/** The first Adminium that takes the seller's tax number and VAT ID from an app's settings (`legal.identity.taxNumber`, `vatId`). The release round sets the real version here, in this one edit. */
+export const SELLER_NUMBERS_FLOOR = '0.4.34';
 /** The first Adminium that refuses a range of numbers in the app's own words (`rules.validation.not`). The release round sets the real version here, in this one edit. */
 export const REFUSED_RANGE_FLOOR = '0.4.25';
 /** The first Adminium that takes up to ten reads an action of an add-on's ledger, and a chain of four. The release round sets the real version here, in this one edit. */
@@ -664,6 +669,8 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'roles.leaveReport',
   'changes.notLoop',
   'copy.clearsWithLink',
+  // A copy that follows a total (FOLLOW_TOTALS_FLOOR).
+  'copy.followsTotal',
   'stamp.follows',
   'shape.create',
   'table.appGrants',
@@ -819,6 +826,8 @@ export const INSTALL_FLOOR_WORD_NAMES = [
   'publicAccess.media',
   // The accessibility statement among an app's legal texts.
   'legal.accessibility',
+  // The tax number and the VAT ID a seller's documents name (SELLER_NUMBERS_FLOOR).
+  'legal.identity.numbers',
   // An add-on's link key opening its row as the row's own link, which may change it while it is in a state; an add-on's
   // read for a session the app's own sign-in opened; a copy of a person's other details (a design's words, in JSON).
   'publicAccess.ownLink',
@@ -1738,6 +1747,7 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'changes.notLoop': LEAVE_MIN,
   // A copy that names a person, emptied when its link is, so it never goes on naming them.
   'copy.clearsWithLink': LEAVE_MIN,
+  'copy.followsTotal': FOLLOW_TOTALS_FLOOR,
   // A date a followed copy moves, worked out again with it (a checklist task's due date, when its list's date moves).
   'stamp.follows': LEAVE_MIN,
   // A row made from a template gets the template's tasks, in the same write (a joiner's checklist).
@@ -1790,6 +1800,7 @@ export const WORD_FLOORS: Readonly<Partial<Record<ManifestWordName, string>>> = 
   'file.mediaLarge': MEDIA_LARGE_FLOOR,
   'publicAccess.media': GATED_MEDIA_FLOOR,
   'legal.accessibility': GATED_MEDIA_FLOOR,
+  'legal.identity.numbers': SELLER_NUMBERS_FLOOR,
   'memberships.periodPlan': '0.4.0-rc.14',
   'memberships.trialPeriods': '0.4.0-rc.14',
   'roles.texts': SMS_WORDS_FLOOR,
@@ -2211,6 +2222,8 @@ export function installFloorWords(document: unknown): ManifestWord[] {
     lengths(entry, `publicAccess.${String(e)}`);
   });
 
+  const named = (one: unknown): one is Record<string, unknown> & { ref: string } => isDoc(one) && typeof one['ref'] === 'string';
+  const followTables = list(schema['tables']).filter(named).map((one): FollowTable => ({ ref: one.ref, columns: list(one['columns']).filter(named) }));
   list(schema['tables']).forEach((table, t) => {
     if (!isDoc(table)) return;
     const at = `requiredSchema.tables.${String(t)}`;
@@ -2323,6 +2336,8 @@ export function installFloorWords(document: unknown): ManifestWord[] {
         if (isDoc(rule) && rule['waitsForPayment'] !== undefined) out.push({ word: 'states.waitsForPayment', path: `${at}.states.timed.${String(r)}.waitsForPayment` });
       });
     }
+    const own = followTables.find((one) => one.ref === table['ref']);
+    const followed = own === undefined ? [] : followedTotals(followTables, own);
     list(table['columns']).forEach((column, c) => {
       const rules = isDoc(column) && isDoc(column['rules']) ? column['rules'] : null;
       if (rules === null) return;
@@ -2377,6 +2392,8 @@ export function installFloorWords(document: unknown): ManifestWord[] {
       if (rules['band'] !== undefined) out.push({ word: 'column.band', path: `${here}.band` });
       if (list(rules['changes']).some((guard) => isDoc(guard) && guard['notLoop'] !== undefined)) out.push({ word: 'changes.notLoop', path: `${here}.changes` });
       if (isDoc(rules['copy']) && rules['copy']['clearsWithLink'] !== undefined) out.push({ word: 'copy.clearsWithLink', path: `${here}.copy.clearsWithLink` });
+      const total = followed.find((one) => isDoc(column) && one.column === column['ref']);
+      if (total !== undefined) out.push({ word: 'copy.followsTotal', path: `${here}.copy.follow` });
       if (isDoc(rules['stamp']) && rules['stamp']['follows'] !== undefined) out.push({ word: 'stamp.follows', path: `${here}.stamp.follows` });
       if (isDoc(rules['stamp']) && isDoc(rules['stamp']['set']) && rules['stamp']['set']['addWorkingDays'] !== undefined) {
         out.push({ word: 'stamp.addWorkingDays', path: `${here}.stamp.set.addWorkingDays` });
@@ -2395,6 +2412,7 @@ export function installFloorWords(document: unknown): ManifestWord[] {
     const named = [...list(legal['kinds']), ...list(legal['whenEu'])].includes('accessibility');
     const imported = isDoc(legal['import']) && [legal['import']['settings'], legal['import']['versions']].some((from) => isDoc(from) && isDoc(from['columns']) && from['columns']['accessibility'] !== undefined);
     if (named || imported) out.push({ word: 'legal.accessibility', path: 'legal.kinds' });
+    if (isDoc(legal['identity']) && (legal['identity']['taxNumber'] !== undefined || legal['identity']['vatId'] !== undefined)) out.push({ word: 'legal.identity.numbers', path: 'legal.identity' });
   }
   if (document['staffAccounts'] !== undefined) out.push({ word: 'staffAccounts', path: 'staffAccounts' });
   if (document['personImport'] !== undefined) out.push({ word: 'personImport', path: 'personImport' });
