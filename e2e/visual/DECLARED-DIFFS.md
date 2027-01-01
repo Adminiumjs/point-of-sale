@@ -68,3 +68,9 @@ No earlier state moved (the café's own look has no `data-look`).
 `till-guest-look` (1280, 390): the till's Guest pages screen (the line under the name, the accent pair with the
 colour drawn, the look, Save, Preview). `look-preview` (1280, 390): Corner with a typed accent, previewed in place in
 the demo under "Preview: not live". No earlier state moved.
+
+## 0.3.17 (the example of a special request)
+
+### §10 States that moved
+`book-details`, `book-filled`, `editorial-book-filled` and `corner-book-filled` (390, light and dark): the field's example reads "High chair,
+quiet corner, birthday…" and no longer names allergies. Nothing else moved.
