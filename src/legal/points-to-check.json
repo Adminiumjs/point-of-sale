@@ -324,14 +324,14 @@
         "zh-TW": "退款與更正的銷售"
       },
       "does": {
-        "en-US": "A paid sale is never changed. A refund is a record of its own, with its tax, a reason and who gave it. The till prints no slip for it. Money sent back at the payment service itself names no item, so its tax is shared over the rates of the sale.",
-        "de-DE": "Ein bezahlter Verkauf wird nie geändert. Eine Erstattung ist ein eigener Eintrag mit Steuer, Grund und Namen. Einen Beleg druckt die Kasse dafür nicht. Geld, das direkt beim Zahlungsdienst zurückgeht, nennt keinen Artikel, deshalb wird seine Steuer auf die Sätze des Verkaufs verteilt.",
-        "fr-FR": "Une vente payée n’est jamais modifiée. Un remboursement est une écriture à part, avec sa taxe, un motif et son auteur. La caisse n’imprime pas de ticket pour lui. Une somme rendue directement chez le service de paiement ne nomme aucun article ; sa taxe est donc répartie sur les taux de la vente.",
-        "da-DK": "Et betalt salg ændres aldrig. En refusion er sin egen post med moms, en årsag og hvem der gav den. Kassen udskriver ingen bon for den. Penge, der sendes tilbage direkte hos betalingstjenesten, nævner ingen vare, så momsen fordeles på salgets satser.",
-        "cs-CZ": "Zaplacený prodej se nikdy nemění. Vrácení peněz je samostatný záznam s daní, důvodem a jménem. Doklad k němu pokladna netiskne. Peníze vrácené přímo u platební služby neuvádějí položku, a tak se jejich daň rozdělí mezi sazby prodeje.",
-        "ar-EG": "لا تُغيَّر عملية بيع مدفوعة أبدًا. والاسترداد سجل مستقل فيه ضريبته وسببه ومن أجراه. ولا يطبع الصندوق إيصالًا له. والمال المُعاد مباشرة لدى خدمة الدفع لا يذكر صنفًا، فتُوزّع ضريبته على نسب البيع.",
-        "zh-CN": "已付款的销售绝不会被修改。退款是单独的记录，包含税额、原因和经手人。收银台不会为退款打印单据。直接在支付服务商处退回的款项没有对应商品，因此其税额会分摊到该笔销售的各税率。",
-        "zh-TW": "已付款的銷售絕不會被修改。退款是單獨的記錄，包含稅額、原因和經手人。收銀台不會為退款列印單據。直接在支付服務商處退回的款項沒有對應品項，因此其稅額會分攤到該筆銷售的各稅率。"
+        "en-US": "The items and prices of a paid sale are never changed; only its tip can be. A refund is a record of its own, with its tax and room for a reason and a name. The till prints no slip for it. Money sent back at the payment service itself names no item, so its tax is shared over the rates of the sale.",
+        "de-DE": "Artikel und Preise eines bezahlten Verkaufs werden nie geändert, nur das Trinkgeld kann es. Eine Erstattung ist ein eigener Eintrag mit Steuer und Platz für Grund und Namen. Einen Beleg druckt die Kasse dafür nicht. Geld, das direkt beim Zahlungsdienst zurückgeht, nennt keinen Artikel, deshalb wird seine Steuer auf die Sätze des Verkaufs verteilt.",
+        "fr-FR": "Les articles et les prix d’une vente payée ne sont jamais modifiés ; seul le pourboire peut l’être. Un remboursement est une écriture à part, avec sa taxe et la place pour un motif et un nom. La caisse n’imprime pas de ticket pour lui. Une somme rendue directement chez le service de paiement ne nomme aucun article ; sa taxe est donc répartie sur les taux de la vente.",
+        "da-DK": "Varer og priser i et betalt salg ændres aldrig; kun drikkepengene kan. En refusion er sin egen post med moms og plads til en årsag og et navn. Kassen udskriver ingen bon for den. Penge, der sendes tilbage direkte hos betalingstjenesten, nævner ingen vare, så momsen fordeles på salgets satser.",
+        "cs-CZ": "Položky a ceny zaplaceného prodeje se nikdy nemění, změnit lze jen spropitné. Vrácení peněz je samostatný záznam s daní a místem pro důvod a jméno. Doklad k němu pokladna netiskne. Peníze vrácené přímo u platební služby neuvádějí položku, a tak se jejich daň rozdělí mezi sazby prodeje.",
+        "ar-EG": "لا تتغير أصناف عملية بيع مدفوعة ولا أسعارها أبدًا، ولا يمكن تغيير سوى الإكرامية. والاسترداد سجل مستقل فيه ضريبته ومكان للسبب والاسم. ولا يطبع الصندوق إيصالًا له. والمال المُعاد مباشرة لدى خدمة الدفع لا يذكر صنفًا، فتُوزّع ضريبته على نسب البيع.",
+        "zh-CN": "已付款销售的商品和价格绝不会被修改，只有小费可以更改。退款是单独的记录，包含税额，并可填写原因和姓名。收银台不会为退款打印单据。直接在支付服务商处退回的款项没有对应商品，因此其税额会分摊到该笔销售的各税率。",
+        "zh-TW": "已付款銷售的品項和價格絕不會被修改，只有小費可以更改。退款是單獨的記錄，包含稅額，並可填寫原因和姓名。收銀台不會為退款列印單據。直接在支付服務商處退回的款項沒有對應品項，因此其稅額會分攤到該筆銷售的各稅率。"
       },
       "why": {
         "en-US": "You owe less tax once the money is given back, and you may have to show why. Where tills are regulated, a refund usually needs the same record and receipt as a sale.",

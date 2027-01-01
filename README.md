@@ -290,7 +290,7 @@ till after updating Staff rota too:** a till reads which version you have when i
   going back, let everybody clock out in the rota, or they are clocked in at both.
 - **The dashboard in Adminium** ("On shift") counts the till's own clock only. Who is in is on the till and in Staff rota.
 
-### Updating to the next version (unreleased)
+### Updating to 0.3.17
 
 Needs Adminium **0.4.33** or later (0.3.16 needed 0.4.25). **Update Adminium first, then the app.** It updates an install
 on 0.3.16 in place and keeps every row, every total and every open ticket; a shift may stay open. **Reload each till after
@@ -303,7 +303,7 @@ the update.**
   sold, instead of failing with a message nobody understands.
 - **A refund that could not be sent gives the guest's points back.** The points it had taken, and those it had returned
   for a reward, count as they did before the refund. This holds for refunds from before the update too, so a member's
-  points may change with it.
+  points may change with it. **If you gave such points back by hand, take them off again after the update.**
 - **Going back to the till's own clock** now names who is still clocked in at Staff rota, so that nobody is in at both. A
   Staff rota too old for this is named, with the version it needs. The dashboard's "On shift" is called "Clocked in at the
   till".
