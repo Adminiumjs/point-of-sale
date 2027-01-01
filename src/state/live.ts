@@ -147,6 +147,11 @@ function applyNow(frame: LiveFrame, id: string, deps: ApplyDeps): void {
       if (frame.row !== undefined && frame.row !== null && 'points_in_offers' in frame.row) usePos.setState({ pointsMoved: text(frame.row['points_in_offers']) });
       // A manager moved the working hours into Staff rota, or back.
       if (frame.row !== undefined && frame.row !== null && 'clock_in_rota' in frame.row) usePos.setState({ clockInRota: text(frame.row['clock_in_rota']) });
+      // The first save of the settings: the rate, the shop's name and the rest are read again.
+      if (frame.row !== undefined && frame.row !== null && usePos.getState().noSettings) {
+        usePos.setState({ noSettings: false });
+        deps.menuChanged?.();
+      }
       return;
     default:
       return;
@@ -411,5 +416,6 @@ export function resync(snap: Snapshot): void {
     unavail: snap.menu.filter((m) => m.available === false).map((m) => m.id),
     pointsMoved: snap.pointsMoved,
     clockInRota: snap.clockInRota,
+    noSettings: snap.taxRate === null,
   });
 }

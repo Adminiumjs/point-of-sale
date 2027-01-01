@@ -2,7 +2,7 @@
   "rota.movedToast": "Hodiny se odteď vedou v rozpisu směn",
   "rota.backToast": "Hodiny se znovu vedou na pokladně",
   "rota.lostToast": "Příchod se neuložil: {name}. Hodiny se teď vedou v rozpisu směn.",
-  "rota.noSettings": "Nejdřív v Adminiu uložte svá nastavení se svou sazbou daně.",
+  "till.noSettings": "Nejdřív v Adminiu uložte svá nastavení se svou sazbou daně.",
   "unsure.title": "Z karty už se možná platilo",
   "unsure.marked": "V Adminiu označeno jako zkontrolované. Zbývá zaplatit {amount}.",
   "unsure.alreadyPaid": "Tento účet už byl zaplacený. Pokud jste za něj také vzali peníze, vraťte je.",

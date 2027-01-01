@@ -315,6 +315,7 @@ export interface Snapshot {
   brand: string | null;
   /** The venue's address, phone and receipt footer. */
   venue: { address: string | null; phone: string | null; footer: string | null };
+  /** Null while nobody has saved the shop's settings. */
   taxRate: number | null;
   /** Every rate of the business, and whether its prices contain the tax. */
   tax: TaxSettings;

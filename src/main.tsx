@@ -404,6 +404,7 @@ async function boot(): Promise<void> {
       access: staffConfig?.access ?? null,
       addOnTables: addOnTables(staffConfig?.addOns),
       cardsMoved: snap.cardsMoved,
+      noSettings: snap.taxRate === null,
       pointsMoved: snap.pointsMoved,
       clockInRota: snap.clockInRota,
       ownCards: snap.ownCards,

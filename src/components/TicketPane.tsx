@@ -43,7 +43,7 @@ export function TicketPane() {
   const off = isOffline(s);
   // A ticket from before tickets kept their own tax rate can never be paid: its items move to a new one.
   const rateless = s.ticket.rateless === true;
-  const canPay = canAct && !rateless;
+  const canPay = canAct && !rateless && !s.noSettings;
   // What is typed and not applied is the store's: Pay applies it first, so it is never dropped.
   const code = s.codeDraft;
   const setCode = s.setCodeDraft;
@@ -168,7 +168,13 @@ export function TicketPane() {
           })}
         </div>
       )}
-      {rateless && <CarryStrip partPaid={s.ticket.partPaid === true || s.splits.length > 0} known={!partPaidBefore(s)} onCarry={s.carryOver} />}
+      {s.noSettings && s.ticket.items.length > 0 && (
+        <div role="alert" data-no-settings="" style={css('flex-shrink:0;display:flex;align-items:center;gap:10px;margin:10px 12px 0;padding:10px 12px;border-radius:13px;background:var(--warn-soft);color:var(--warn);font-size:13.5px;font-weight:700;')}>
+          <Icon name="alert-triangle" size={17} />
+          {t('till.noSettings')}
+        </div>
+      )}
+      {rateless && !s.noSettings && <CarryStrip partPaid={s.ticket.partPaid === true || s.splits.length > 0} known={!partPaidBefore(s)} onCarry={s.carryOver} />}
       {/* A code that is for a named customer: asked for here, and tried again once the ticket names one. */}
       {s.codeAsk !== null && (
         <div role="alert" style={css('flex-shrink:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 12px 0;padding:10px 12px;border-radius:13px;background:var(--accent-soft);color:var(--accent);font-size:13.5px;font-weight:700;')}>

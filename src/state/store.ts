@@ -623,6 +623,8 @@ export interface PosState {
 
   clockIn: (staffId: string) => void;
   clockOut: (staffId: string) => void;
+  /** Nobody has saved the shop's settings yet: no tax rate, so no ticket can be paid and no gift card sold. */
+  noSettings: boolean;
   /** When a manager moved the working hours into Staff rota (`settings.clock_in_rota`); null while the till keeps its own. */
   clockInRota: string | null;
   /** The people of Staff rota, as it last told; null while it hasn't, or isn't there. */
@@ -1254,7 +1256,8 @@ export const usePos = create<PosState>()((set, get) => {
     );
   /** A write to the till's own card tables, refused because they are closed: the cards have moved, and this till must reload. */
   const refusedCard = (error: SinkError) => {
-    if (error.code === 'RECORD_LOCKED' || error.code === 'STATE_MOVE_REFUSED') set({ mustReload: true });
+    if (get().noSettings) get().showToast(t('till.noSettings'), 'error');
+    else if (error.code === 'RECORD_LOCKED' || error.code === 'STATE_MOVE_REFUSED') set({ mustReload: true });
     else refused(error);
   };
   const offline = () => isOffline(get());
@@ -2096,7 +2099,7 @@ export const usePos = create<PosState>()((set, get) => {
     if (error.details['requires'] === 'tax_rate_bp') {
       set((st) => (st.ticket.rid === rid ? { ticket: { ...st.ticket, rateless: true }, view: 'register' } : {}));
       askPartPaid(rid);
-      get().showToast(t('ticket.carryStrip'), 'error');
+      get().showToast(t(get().noSettings ? 'till.noSettings' : 'ticket.carryStrip'), 'error');
       return;
     }
     // Read once the refused close has left the queue: what is owing is the server's to say.
@@ -2286,6 +2289,7 @@ export const usePos = create<PosState>()((set, get) => {
     clock: source.timeClock(),
     clockedOutAt: {},
     clockInRota: null,
+    noSettings: false,
     rotaMembers: null,
     rotaStale: false,
     clockLost: lostClockIns(),
@@ -3266,6 +3270,11 @@ export const usePos = create<PosState>()((set, get) => {
         get().showToast(t('toast.addItemsFirst'));
         return;
       }
+      // No settings, so no tax rate: Adminium closes no ticket until they are saved.
+      if (cur.noSettings) {
+        get().showToast(t('till.noSettings'), 'error');
+        return;
+      }
       // Opened before tickets kept a tax rate: Adminium will never close it. Its items move to a new one.
       if (cur.ticket.rateless === true) {
         get().showToast(t('ticket.carryStrip'), 'error');
@@ -3691,7 +3700,7 @@ export const usePos = create<PosState>()((set, get) => {
         set({ clockInRota: await keepHoursIn(d, where) });
       } catch (raw) {
         const error = asSinkError(raw);
-        get().showToast(error.kind === 'offline' ? t('staff.askOffline') : t(error.code === NO_SETTINGS ? 'rota.noSettings' : 'toast.notSaved'), 'error');
+        get().showToast(error.kind === 'offline' ? t('staff.askOffline') : t(error.code === NO_SETTINGS ? 'till.noSettings' : 'toast.notSaved'), 'error');
         return false;
       }
       get().showToast(t(where === 'rota' ? 'rota.movedToast' : 'rota.backToast'), 'success');
@@ -4522,6 +4531,11 @@ export const usePos = create<PosState>()((set, get) => {
       return true;
     },
     issueGiftCard: async () => {
+      // Adminium makes no card while there are no settings, and answers as if the cards had moved to Offers.
+      if (get().noSettings) {
+        get().showToast(t('till.noSettings'), 'error');
+        return false;
+      }
       const rid = outbox().temp();
       const draft: GiftCard = { id: rid, code: '', status: 'inactive', balance: 0, issuedAt: null };
       set((st) => ({ cards: { ...st.cards, [rid]: draft }, giftSel: rid, giftActivity: [] }));

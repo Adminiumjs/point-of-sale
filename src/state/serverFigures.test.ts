@@ -15,6 +15,7 @@ import { NO_FEATURES } from '../features';
 import type { PastSale } from '../data/types';
 import { isEstimate, payDue, regTotal, remaining, tipFor } from './calc';
 import { cardPrints, dropCardPrint } from './cardPrints';
+import { applyFrame } from './live';
 import { cardState, foldApplied, isOffline, nameOf, partPaidBefore, showsEstimate, usePos } from './store';
 import { outbox, setSink } from './writes';
 
@@ -303,6 +304,33 @@ describe('a ticket opened before the update', () => {
     expect(s().lastSale).toBeNull();
     expect(s().ticket.rateless).toBe(true);
     expect(s().view).toBe('register');
+  });
+});
+
+describe('a till whose settings nobody has saved', () => {
+  const SAY = 'Save your settings with your tax rate first, in Adminium.';
+
+  it('Pay says to save them, never that the ticket is old, and moves no items', async () => {
+    connect(standIn({}, () => ({ ...TICKET, tax_rate_bp: null })), undefined, { noSettings: true });
+    s().tapTile('croissant');
+    await settled();
+    s().openPay();
+    expect([s().view, s().toast?.msg]).toEqual(['register', SAY]);
+  });
+
+  it('a new gift card says the same, and nothing is sent: the cards have not moved anywhere', async () => {
+    connect(standIn(), undefined, { noSettings: true });
+    const before = sink.calls.length;
+    expect(await s().issueGiftCard()).toBe(false);
+    await settled();
+    expect([sink.calls.length, s().mustReload, s().toast?.msg]).toEqual([before, false, SAY]);
+  });
+
+  it('once they are saved the till reads them, and sells', () => {
+    usePos.setState({ noSettings: true });
+    let read = 0;
+    applyFrame({ kind: 'record.create', table: 'settings', id: '1', row: { id: 1, tax_rate_bp: 1900, points_in_offers: null, clock_in_rota: null } } as never, { fetchReservation: async () => null, menuChanged: () => (read += 1) });
+    expect([s().noSettings, read]).toEqual([false, 1]);
   });
 });
 
