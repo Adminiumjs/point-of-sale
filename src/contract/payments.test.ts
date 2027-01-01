@@ -302,6 +302,7 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
           await d.insert('payments', { id: randomUUID(), ticket_id: sale['id'], method: 'card', amount: 9.74, tip: 1 });
           await d.update('tickets', sale['id'], { status: 'paid', closed_at: new Date().toISOString(), tip: 1 });
           const before = { payments: await d.rows('payments'), refunds: await d.rows('refunds'), tickets: await d.rows('tickets') };
+          const ledger = (await d.rows('loyalty_ledger')).length;
           expect(before.payments.length).toBeGreaterThan(1);
 
           const app = appBundle();
@@ -340,8 +341,12 @@ describe.skipIf(why !== null)(`taking a card through Adminium${why === null ? ''
             const now = await d.rows(ref);
             const byId = (rows: Row[]) => [...rows].sort((a, b) => String(a['id']).localeCompare(String(b['id'])));
             expect(byId(now).map(old), `the rows of ${ref}`).toEqual(byId(before[ref]).map(old));
-            for (const row of now) for (const column of fresh) if (column in row) expect([ref, column, Number(row[column] ?? 0)]).toEqual([ref, column, 0]);
+            // What Adminium works out by itself is no new column left empty (a refund's own points_due).
+            const empty = fresh.filter((column) => !(WORKED_OUT[ref as keyof typeof WORKED_OUT] ?? []).includes(column));
+            for (const row of now) for (const column of empty) if (column in row) expect([ref, column, Number(row[column] ?? 0)]).toEqual([ref, column, 0]);
           }
+          // Old refunds are worked out again, and nobody gains or loses a point by it.
+          expect((await d.rows('loyalty_ledger')).length).toBe(ledger);
           const apps = ok(await staff.get<{ data: { apps: { appKey: string; enabled: boolean }[] } }>('/api/v1/payments/apps')).data.apps;
           expect(apps.filter((a) => a.appKey === 'pos').map((a) => a.enabled)).toEqual([false]);
         } finally {
