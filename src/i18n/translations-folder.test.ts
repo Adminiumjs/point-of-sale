@@ -106,7 +106,7 @@ describe('translations/', () => {
   it('keeps every label of the manifest in the folder, a word that differs where it sits keyed English#id, and nothing beside', async () => {
     const { folder } = await readTranslationsFolder(diskReader(ROOT));
     const english = folder!.words.get('manifest')!.get('en-US')!;
-    const labels = labelsOf(manifest, ['textConsent']) as { place: string; id: string; map: Record<string, string> }[];
+    const labels = labelsOf(manifest, config.manifest.skip) as { place: string; id: string; map: Record<string, string> }[];
     for (const { place, id, map } of labels) {
       const key = english.has(`${map['en-US']}#${id}`) ? `${map['en-US']}#${id}` : map['en-US']!;
       for (const tag of folder!.index.languages) expect([place, tag, folder!.words.get('manifest')!.get(tag)!.get(key)]).toEqual([place, tag, map[tag]]);

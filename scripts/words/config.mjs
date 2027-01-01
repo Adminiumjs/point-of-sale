@@ -46,9 +46,10 @@ export default {
   /**
    * The manifest's labels: written in `manifest.json` itself, every language beside the English (layout `inline`).
    * A label that needs another word where it stands is keyed `English#<id>` in the folder. The words of the
-   * booking page's texts box are not read: the consent log keeps them with each yes, as the guest read them.
+   * booking page's texts box are not read: the consent log keeps them with each yes, as the guest read them. The
+   * block `points` (points to check) is not read either: its words are in `src/legal/points-to-check.json`.
    */
-  manifest: { layout: 'inline', file: 'manifest.json', skip: ['textConsent'] },
+  manifest: { layout: 'inline', file: 'manifest.json', skip: ['textConsent', '/points'] },
 
   /**
    * The source files a key is looked for in, and those that name nothing: tests, the words' own modules, the

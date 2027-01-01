@@ -1,0 +1,1044 @@
+{
+  "repository": "https://github.com/Adminiumjs/point-of-sale",
+  "list": [
+    {
+      "key": "till-rules",
+      "rev": 1,
+      "ask": "tax",
+      "where": [
+        "words:staff:complete.printReceipt"
+      ],
+      "title": {
+        "en-US": "Your country's rules for tills",
+        "de-DE": "Die Kassenregeln Ihres Landes",
+        "fr-FR": "Les règles de votre pays sur les caisses",
+        "da-DK": "Dit lands regler for kasseapparater",
+        "cs-CZ": "Pravidla vaší země pro pokladny",
+        "ar-EG": "قواعد صناديق النقد في بلدك",
+        "zh-CN": "您所在国家的收银机规定",
+        "zh-TW": "您所在國家的收銀機規定"
+      },
+      "does": {
+        "en-US": "The app records every sale, refund and count of the drawer. It is not a certified till, it signs nothing, and it reports nothing to the tax office.",
+        "de-DE": "Die App hält jeden Verkauf, jede Erstattung und jede Zählung der Schublade fest. Sie ist keine zertifizierte Kasse, signiert nichts und meldet dem Finanzamt nichts.",
+        "fr-FR": "L’application enregistre chaque vente, chaque remboursement et chaque comptage du tiroir. Ce n’est pas une caisse certifiée : elle ne signe rien et ne transmet rien à l’administration fiscale.",
+        "da-DK": "Appen registrerer hvert salg, hver refusion og hver optælling af skuffen. Den er ikke et certificeret kasseapparat, den signerer intet, og den indberetter intet til skattemyndighederne.",
+        "cs-CZ": "Aplikace zaznamená každý prodej, každé vrácení peněz i každé spočítání zásuvky. Není to certifikovaná pokladna, nic nepodepisuje a nic nehlásí finančnímu úřadu.",
+        "ar-EG": "يسجّل التطبيق كل عملية بيع وكل استرداد وكل عدّ للدرج. وهو ليس صندوق نقد معتمدًا، ولا يوقّع شيئًا، ولا يبلّغ مصلحة الضرائب بشيء.",
+        "zh-CN": "应用会记录每笔销售、每笔退款和每次清点钱箱。它不是经过认证的收银机，不做任何签名，也不向税务机关上报任何内容。",
+        "zh-TW": "應用程式會記錄每筆銷售、每筆退款和每次清點錢箱。它不是經過認證的收銀機，不做任何簽章，也不向稅務機關申報任何內容。"
+      },
+      "why": {
+        "en-US": "Germany and Austria ask for a security device that signs each sale. Italy wants a till that reports its sales and is linked to the card terminal. France wants proof from a certifier or the maker of the till, and Denmark a digital sales system in cafés and restaurants.",
+        "de-DE": "Deutschland und Österreich verlangen eine Sicherheitseinrichtung, die jeden Verkauf signiert. Italien will eine Kasse, die ihre Umsätze meldet und mit dem Kartengerät verknüpft ist. Frankreich will einen Nachweis von einer Prüfstelle oder vom Hersteller, Dänemark ein digitales Kassensystem in Cafés und Restaurants.",
+        "fr-FR": "L’Allemagne et l’Autriche exigent un dispositif de sécurité qui signe chaque vente. L’Italie veut une caisse qui transmet ses ventes et qui est reliée au terminal de carte. La France demande un certificat ou une attestation de l’éditeur, et le Danemark un système numérique dans les cafés et restaurants.",
+        "da-DK": "Tyskland og Østrig kræver en sikkerhedsenhed, der signerer hvert salg. Italien vil have en kasse, der indberetter salget og er forbundet med kortterminalen. Frankrig vil have bevis fra et certificeringsorgan eller producenten, og Danmark kræver digital salgsregistrering på caféer og restauranter.",
+        "cs-CZ": "Německo a Rakousko vyžadují bezpečnostní zařízení, které každý prodej podepíše. Itálie chce pokladnu, která tržby hlásí a je propojená s platebním terminálem. Francie chce doklad od certifikačního orgánu nebo výrobce a Dánsko digitální evidenci prodeje v kavárnách a restauracích.",
+        "ar-EG": "تشترط ألمانيا والنمسا جهاز أمان يوقّع كل عملية بيع. وتريد إيطاليا صندوقًا يبلّغ عن مبيعاته ومرتبطًا بجهاز البطاقات. وتطلب فرنسا إثباتًا من جهة اعتماد أو من صانع البرنامج، وتطلب الدنمارك نظامًا رقميًا لتسجيل المبيعات في المقاهي والمطاعم.",
+        "zh-CN": "德国和奥地利要求使用为每笔销售签名的安全装置。意大利要求收银机上报销售额，并与刷卡终端关联。法国要求认证机构或软件开发者出具证明，丹麦则要求咖啡馆和餐厅使用数字销售登记系统。",
+        "zh-TW": "德國和奧地利要求使用為每筆銷售簽章的安全裝置。義大利要求收銀機申報銷售額，並與刷卡終端機連結。法國要求認證機構或軟體開發者出具證明，丹麥則要求咖啡館和餐廳使用數位銷售登記系統。"
+      },
+      "choice": {
+        "en-US": "We built none of this in, and we give no such proof. Ask before your first real sale, also if you take only cards. If your country wants such a till, take the money there and use the app for orders, tables and the kitchen.",
+        "de-DE": "Nichts davon ist eingebaut, und wir stellen keinen solchen Nachweis aus. Fragen Sie vor dem ersten echten Verkauf, auch wenn Sie nur Karten nehmen. Verlangt Ihr Land eine solche Kasse, kassieren Sie dort und nutzen die App für Bestellungen, Tische und Küche.",
+        "fr-FR": "Rien de tout cela n’est intégré, et nous ne fournissons pas de telle preuve. Renseignez-vous avant votre première vraie vente, même si vous n’acceptez que la carte. Si votre pays exige une telle caisse, encaissez sur celle-ci et gardez l’application pour les commandes, les tables et la cuisine.",
+        "da-DK": "Intet af det er bygget ind, og vi udsteder ikke den slags bevis. Spørg før dit første rigtige salg, også hvis du kun tager kort. Kræver dit land sådan en kasse, så tag imod pengene dér, og brug appen til bestillinger, borde og køkken.",
+        "cs-CZ": "Nic z toho v aplikaci není a takový doklad nevydáváme. Zeptejte se před prvním skutečným prodejem, i když berete jen karty. Pokud vaše země takovou pokladnu chce, přijímejte peníze na ní a aplikaci používejte na objednávky, stoly a kuchyň.",
+        "ar-EG": "لم نُضف شيئًا من ذلك، ولا نصدر مثل هذا الإثبات. اسأل قبل أول عملية بيع حقيقية، حتى لو كنت تقبل البطاقات فقط. وإذا كان بلدك يشترط صندوقًا كهذا، فاستلم المال عليه واستخدم التطبيق للطلبات والطاولات والمطبخ.",
+        "zh-CN": "以上功能我们都没有内置，也不出具此类证明。请在第一笔真实销售之前咨询，即使您只收银行卡。如果您所在的国家要求使用这样的收银机，请在那里收款，用本应用管理点单、餐桌和厨房。",
+        "zh-TW": "以上功能我們都沒有內建，也不出具此類證明。請在第一筆真實銷售之前諮詢，即使您只收銀行卡。如果您所在的國家要求使用這樣的收銀機，請在那裡收款，用本應用程式管理點餐、餐桌和廚房。"
+      }
+    },
+    {
+      "key": "receipt-each-sale",
+      "rev": 1,
+      "ask": "tax",
+      "where": [
+        "words:staff:complete.printReceipt",
+        "setting:settings.receipt_footer",
+        "email:pos-receipt"
+      ],
+      "title": {
+        "en-US": "A receipt for every sale",
+        "de-DE": "Ein Beleg für jeden Verkauf",
+        "fr-FR": "Un ticket pour chaque vente",
+        "da-DK": "En bon for hvert salg",
+        "cs-CZ": "Účtenka ke každému prodeji",
+        "ar-EG": "إيصال لكل عملية بيع",
+        "zh-CN": "每笔销售都给收据",
+        "zh-TW": "每筆銷售都給收據"
+      },
+      "does": {
+        "en-US": "A receipt is printed, e-mailed or sent as a text when somebody presses the button. It names the items, the total and the tax for each rate. It is not a full invoice.",
+        "de-DE": "Ein Beleg wird gedruckt, gemailt oder als SMS geschickt, wenn jemand den Knopf drückt. Er nennt die Artikel, die Summe und die Steuer je Satz. Eine vollständige Rechnung ist er nicht.",
+        "fr-FR": "Le ticket est imprimé, envoyé par e-mail ou par SMS quand quelqu’un appuie sur le bouton. Il indique les articles, le total et la taxe par taux. Ce n’est pas une facture complète.",
+        "da-DK": "En bon udskrives, mailes eller sendes som sms, når nogen trykker på knappen. Den viser varerne, totalen og momsen for hver sats. Den er ikke en fuld faktura.",
+        "cs-CZ": "Účtenka se vytiskne nebo pošle e-mailem či SMS, když někdo stiskne tlačítko. Uvádí položky, celkovou částku a daň pro každou sazbu. Není to úplná faktura.",
+        "ar-EG": "يُطبع الإيصال أو يُرسل بالبريد الإلكتروني أو برسالة نصية عندما يضغط أحدهم الزر. ويذكر الأصناف والمجموع والضريبة لكل نسبة. وهو ليس فاتورة كاملة.",
+        "zh-CN": "有人按下按钮时，收据才会打印、通过电子邮件或短信发送。收据列出商品、总额和每种税率的税额，但它不是完整的发票。",
+        "zh-TW": "有人按下按鈕時，收據才會列印、透過電子郵件或簡訊傳送。收據列出品項、總額和每種稅率的稅額，但它不是完整的發票。"
+      },
+      "why": {
+        "en-US": "Germany wants a receipt with every sale, with the time, a number and the data of the security device on it. Austria wants one offered even for small sums, and counts a card payment on the spot like cash. A business that eats with you can ask for an invoice.",
+        "de-DE": "Deutschland verlangt zu jedem Verkauf einen Beleg, mit Uhrzeit, Nummer und den Angaben der Sicherheitseinrichtung. In Österreich muss er auch bei kleinen Beträgen angeboten werden, und Kartenzahlung vor Ort zählt dort wie Bargeld. Geschäftliche Gäste können eine Rechnung verlangen.",
+        "fr-FR": "L’Allemagne veut un ticket à chaque vente, avec l’heure, un numéro et les données du dispositif de sécurité. L’Autriche veut qu’il soit proposé même pour de petites sommes, et y compte un paiement par carte sur place comme des espèces. Un client professionnel peut demander une facture.",
+        "da-DK": "Tyskland vil have en bon ved hvert salg med tidspunkt, nummer og sikkerhedsenhedens data. I Østrig skal den tilbydes selv ved små beløb, og en kortbetaling på stedet tæller dér som kontanter. En erhvervskunde kan bede om en faktura.",
+        "cs-CZ": "Německo chce doklad ke každému prodeji, s časem, číslem a údaji bezpečnostního zařízení. V Rakousku se musí nabídnout i u malých částek a platba kartou na místě se tam počítá jako hotovost. Firemní host si může říct o fakturu.",
+        "ar-EG": "تريد ألمانيا إيصالًا مع كل عملية بيع، عليه الوقت ورقم وبيانات جهاز الأمان. وتريد النمسا عرضه حتى للمبالغ الصغيرة، وتعدّ الدفع بالبطاقة في المكان مثل النقد. ويمكن للضيف من شركة أن يطلب فاتورة.",
+        "zh-CN": "德国要求每笔销售都给收据，并注明时间、编号和安全装置的数据。奥地利要求即使金额很小也要提供收据，并把现场刷卡视同现金。企业客人可以要求开具发票。",
+        "zh-TW": "德國要求每筆銷售都給收據，並註明時間、編號和安全裝置的資料。奧地利要求即使金額很小也要提供收據，並把現場刷卡視同現金。企業客人可以要求開立發票。"
+      },
+      "choice": {
+        "en-US": "We left it to one tap, because not every guest wants paper. Where it is a duty, offer one each time. When a guest needs an invoice, write it with the tool you use for that.",
+        "de-DE": "Wir haben es bei einem Fingertipp belassen, weil nicht jeder Gast Papier will. Wo es Pflicht ist, bieten Sie jedes Mal einen an. Braucht ein Gast eine Rechnung, schreiben Sie sie mit dem Programm, das Sie dafür nutzen.",
+        "fr-FR": "Nous nous en tenons à un simple appui, car tous les clients ne veulent pas de papier. Là où c’est obligatoire, proposez-le à chaque fois. Si un client a besoin d’une facture, établissez-la avec l’outil que vous utilisez pour cela.",
+        "da-DK": "Vi lod det være ét tryk, fordi ikke alle gæster vil have papir. Hvor det er et krav, så tilbyd en hver gang. Har en gæst brug for en faktura, så skriv den i det program, du bruger til det.",
+        "cs-CZ": "Nechali jsme to na jednom klepnutí, protože ne každý host chce papír. Kde je to povinné, nabídněte ji pokaždé. Když host potřebuje fakturu, vystavte ji v programu, který k tomu používáte.",
+        "ar-EG": "جعلناه بضغطة واحدة لأن بعض الضيوف لا يريدون ورقًا. وحيث يكون واجبًا، اعرضه في كل مرة. وإذا احتاج ضيف إلى فاتورة، فاكتبها بالأداة التي تستخدمها لذلك.",
+        "zh-CN": "并不是每位客人都想要纸质收据，所以我们让您按一下才出。在有此义务的地方，请每次都提供。客人需要发票时，请用您平时开票的工具开具。",
+        "zh-TW": "並不是每位客人都想要紙本收據，所以我們讓您按一下才出。在有此義務的地方，請每次都提供。客人需要發票時，請用您平時開票的工具開立。"
+      }
+    },
+    {
+      "key": "item-rates",
+      "rev": 1,
+      "ask": "tax",
+      "countries": [
+        "EU",
+        "GB"
+      ],
+      "where": [
+        "setting:menu_items.tax_class",
+        "setting:menu_items.tax_class_away",
+        "setting:settings.tax_rate_bp"
+      ],
+      "title": {
+        "en-US": "The tax rate of each item",
+        "de-DE": "Der Steuersatz jedes Artikels",
+        "fr-FR": "Le taux de TVA de chaque article",
+        "da-DK": "Momssatsen for hver vare",
+        "cs-CZ": "Sazba daně u každé položky",
+        "ar-EG": "نسبة الضريبة لكل صنف",
+        "zh-CN": "每个商品的税率",
+        "zh-TW": "每個品項的稅率"
+      },
+      "does": {
+        "en-US": "Each item takes one of your three rates, and another one for take-away if you choose it. An item without a choice takes the first rate. A new app starts with an example rate of 8.25 percent.",
+        "de-DE": "Jeder Artikel hat einen Ihrer drei Sätze, und auf Wunsch einen anderen zum Mitnehmen. Ohne Auswahl gilt der erste. Eine neue App beginnt mit einem Beispielsatz von 8,25 Prozent.",
+        "fr-FR": "Chaque article prend l’un de vos trois taux, et un autre à emporter si vous le choisissez. Sans choix, c’est le premier qui vaut. Une nouvelle application commence avec un taux d’exemple de 8,25 pour cent.",
+        "da-DK": "Hver vare har en af dine tre satser, og en anden til takeaway, hvis du vælger det. Uden et valg gælder den første. En ny app starter med en eksempelsats på 8,25 procent.",
+        "cs-CZ": "Každá položka má jednu z vašich tří sazeb a na přání jinou pro prodej s sebou. Bez volby platí první. Nová aplikace začíná s příkladem 8,25 procenta.",
+        "ar-EG": "يأخذ كل صنف إحدى نسبك الثلاث، ونسبة أخرى للطلبات الخارجية إن اخترتها. والصنف الذي لم تختر له شيئًا يأخذ النسبة الأولى. ويبدأ التطبيق الجديد بنسبة مثال هي 8.25 بالمئة.",
+        "zh-CN": "每个商品使用您三种税率中的一种，外带还可以另选一种。没有选择的商品使用第一种。新安装的应用以 8.25% 的示例税率开始。",
+        "zh-TW": "每個品項使用您三種稅率中的一種，外帶還可以另選一種。沒有選擇的品項使用第一種。新安裝的應用程式以 8.25% 的範例稅率開始。"
+      },
+      "why": {
+        "en-US": "Food and drinks, eating in and taking away are often taxed differently. In Germany food in a restaurant has 7 percent since 2026, and drinks have 19. In the United Kingdom everything eaten in and hot food to take away has the full rate, while most cold food to take away has none.",
+        "de-DE": "Essen und Getränke, hier essen und mitnehmen werden oft verschieden besteuert. In Deutschland gelten für Speisen im Restaurant seit 2026 7 Prozent, für Getränke 19. Im Vereinigten Königreich gilt für alles vor Ort und für heißes Essen zum Mitnehmen der volle Satz, für das meiste kalte Essen zum Mitnehmen keiner.",
+        "fr-FR": "Plats et boissons, sur place et à emporter sont souvent taxés différemment. En Allemagne, les plats au restaurant sont à 7 pour cent depuis 2026, les boissons à 19. Au Royaume-Uni, tout ce qui est consommé sur place et les plats chauds à emporter ont le taux plein, la plupart des plats froids à emporter n’ont pas de taxe.",
+        "da-DK": "Mad og drikke, spis her og takeaway beskattes ofte forskelligt. I Tyskland er mad på restaurant siden 2026 på 7 procent og drikkevarer på 19. I Storbritannien har alt, der spises på stedet, og varm takeaway fuld sats, mens det meste kolde takeaway ingen har.",
+        "cs-CZ": "Jídlo a nápoje, konzumace na místě a s sebou se často daní různě. V Německu má jídlo v restauraci od roku 2026 7 procent a nápoje 19. Ve Spojeném království má vše snědené na místě i teplé jídlo s sebou plnou sazbu, většina studeného jídla s sebou žádnou.",
+        "ar-EG": "كثيرًا ما تختلف ضريبة الطعام عن المشروبات، والأكل في المكان عن الطلب الخارجي. ففي ألمانيا نسبة الطعام في المطعم 7 بالمئة منذ 2026، والمشروبات 19. وفي المملكة المتحدة تسري النسبة الكاملة على كل ما يؤكل في المكان وعلى الطعام الساخن الخارجي، ولا ضريبة على معظم الطعام البارد الخارجي.",
+        "zh-CN": "食物与饮料、堂食与外带的税率往往不同。在德国，自 2026 年起餐厅的食物税率为 7%，饮料为 19%。在英国，所有堂食和热的外带食物按标准税率计税，大多数冷的外带食物则为零税率。",
+        "zh-TW": "食物與飲料、內用與外帶的稅率往往不同。在德國，自 2026 年起餐廳的食物稅率為 7%，飲料為 19%。在英國，所有內用和熱的外帶食物按標準稅率計稅，大多數冷的外帶食物則為零稅率。"
+      },
+      "choice": {
+        "en-US": "We know no rates for your country. Set yours before the first sale, and go through the menu with your adviser, above all drinks, hot food and a set menu with one price. If you charge no VAT because your business is small, set 0.",
+        "de-DE": "Wir kennen die Sätze Ihres Landes nicht. Tragen Sie Ihre vor dem ersten Verkauf ein und gehen Sie die Karte mit Ihrer Steuerberatung durch, vor allem Getränke, heißes Essen und Menüs zum Festpreis. Berechnen Sie als Kleinunternehmen keine Umsatzsteuer, tragen Sie 0 ein.",
+        "fr-FR": "Nous ne connaissons pas les taux de votre pays. Réglez les vôtres avant la première vente et parcourez la carte avec votre conseil, surtout les boissons, les plats chauds et les menus à prix unique. Si vous ne facturez pas de TVA parce que votre entreprise est petite, mettez 0.",
+        "da-DK": "Vi kender ikke satserne i dit land. Angiv dine før det første salg, og gå menuen igennem med din rådgiver, især drikkevarer, varm mad og menuer til én pris. Opkræver du ikke moms, fordi din virksomhed er lille, så skriv 0.",
+        "cs-CZ": "Sazby vaší země neznáme. Nastavte je před prvním prodejem a projděte nabídku se svým poradcem, hlavně nápoje, teplá jídla a menu za jednu cenu. Pokud jako malý podnik DPH neúčtujete, nastavte 0.",
+        "ar-EG": "لا نعرف نسب بلدك. حدّد نسبك قبل أول عملية بيع، وراجع القائمة مع مستشارك، وخاصة المشروبات والطعام الساخن والوجبات ذات السعر الواحد. وإذا كنت لا تحصّل ضريبة لأن نشاطك صغير، فاكتب 0.",
+        "zh-CN": "我们不掌握您所在国家的税率。请在第一笔销售前设好，并与您的顾问逐项核对菜单，尤其是饮料、热食和一口价套餐。如果您因规模较小而不收增值税，请设为 0。",
+        "zh-TW": "我們不掌握您所在國家的稅率。請在第一筆銷售前設好，並與您的顧問逐項核對菜單，尤其是飲料、熱食和單一價格的套餐。如果您因規模較小而不收增值稅，請設為 0。"
+      }
+    },
+    {
+      "key": "prices-with-tax",
+      "rev": 1,
+      "ask": "tax",
+      "countries": [
+        "EU",
+        "GB"
+      ],
+      "where": [
+        "setting:settings.tax_mode"
+      ],
+      "title": {
+        "en-US": "Prices with the tax in them",
+        "de-DE": "Preise mit Steuer darin",
+        "fr-FR": "Des prix taxe comprise",
+        "da-DK": "Priser med moms i",
+        "cs-CZ": "Ceny včetně daně",
+        "ar-EG": "أسعار تشمل الضريبة",
+        "zh-CN": "含税价格",
+        "zh-TW": "含稅價格"
+      },
+      "does": {
+        "en-US": "You choose in Settings whether your prices contain the tax or whether the till adds it on top. A new app starts with adding it.",
+        "de-DE": "Sie wählen in den Einstellungen, ob Ihre Preise die Steuer enthalten oder ob die Kasse sie aufschlägt. Eine neue App beginnt mit dem Aufschlagen.",
+        "fr-FR": "Vous choisissez dans les réglages si vos prix contiennent la taxe ou si la caisse l’ajoute. Une nouvelle application commence par l’ajouter.",
+        "da-DK": "Du vælger i indstillingerne, om dine priser indeholder momsen, eller om kassen lægger den til. En ny app starter med at lægge den til.",
+        "cs-CZ": "V nastavení volíte, zda vaše ceny daň obsahují, nebo ji pokladna připočte. Nová aplikace začíná s připočítáváním.",
+        "ar-EG": "تختار في الإعدادات هل تشمل أسعارك الضريبة أم يضيفها الصندوق فوقها. ويبدأ التطبيق الجديد بإضافتها.",
+        "zh-CN": "您可以在设置中选择价格是否含税，或由收银台另加。新安装的应用默认另加。",
+        "zh-TW": "您可以在設定中選擇價格是否含稅，或由收銀台另加。新安裝的應用程式預設另加。"
+      },
+      "why": {
+        "en-US": "Guests in the EU and the United Kingdom must see the full price, with the tax in it. Adding it at the till is usual in the United States.",
+        "de-DE": "Gäste in der EU und im Vereinigten Königreich müssen den ganzen Preis sehen, mit Steuer. An der Kasse aufzuschlagen ist in den USA üblich.",
+        "fr-FR": "Dans l’UE et au Royaume-Uni, le client doit voir le prix complet, taxe comprise. L’ajouter à la caisse est l’usage aux États-Unis.",
+        "da-DK": "Gæster i EU og Storbritannien skal se den fulde pris med moms. At lægge den til ved kassen er almindeligt i USA.",
+        "cs-CZ": "Hosté v EU a ve Spojeném království musí vidět celou cenu i s daní. Připočítávat ji až u pokladny je zvykem v USA.",
+        "ar-EG": "يجب أن يرى الضيوف في الاتحاد الأوروبي والمملكة المتحدة السعر الكامل شاملًا الضريبة. أما إضافتها عند الصندوق فمعتادة في الولايات المتحدة.",
+        "zh-CN": "在欧盟和英国，客人必须看到含税的完整价格。在收银台另加税是美国的习惯。",
+        "zh-TW": "在歐盟和英國，客人必須看到含稅的完整價格。在收銀台另加稅是美國的習慣。"
+      },
+      "choice": {
+        "en-US": "We can't know where your shop is, so the choice is yours. In Europe, take “Prices contain the tax” before your first sale.",
+        "de-DE": "Wir wissen nicht, wo Ihr Geschäft ist, deshalb wählen Sie. In Europa nehmen Sie vor dem ersten Verkauf „Preise enthalten die Steuer“.",
+        "fr-FR": "Nous ne savons pas où se trouve votre établissement, le choix vous revient donc. En Europe, prenez « Les prix contiennent la taxe » avant la première vente.",
+        "da-DK": "Vi ved ikke, hvor din forretning ligger, så valget er dit. I Europa skal du vælge „Priserne indeholder moms“ før det første salg.",
+        "cs-CZ": "Nevíme, kde váš podnik je, proto volíte vy. V Evropě zvolte „Ceny obsahují daň“ ještě před prvním prodejem.",
+        "ar-EG": "لا يمكننا معرفة مكان نشاطك، لذلك الاختيار لك. في أوروبا اختر «الأسعار تشمل الضريبة» قبل أول عملية بيع.",
+        "zh-CN": "我们无法知道您的店在哪里，所以由您选择。在欧洲，请在第一笔销售前选择“价格已含税”。",
+        "zh-TW": "我們無法知道您的店在哪裡，所以由您選擇。在歐洲，請在第一筆銷售前選擇「價格已含稅」。"
+      }
+    },
+    {
+      "key": "sales-tax",
+      "rev": 1,
+      "ask": "tax",
+      "countries": [
+        "US"
+      ],
+      "where": [
+        "setting:settings.tax_rate_bp",
+        "setting:menu_items.tax_class_away"
+      ],
+      "title": {
+        "en-US": "Sales tax in your state and city",
+        "de-DE": "Sales Tax in Ihrem Bundesstaat und Ihrer Stadt",
+        "fr-FR": "La sales tax de votre État et de votre ville",
+        "da-DK": "Sales tax i din delstat og by",
+        "cs-CZ": "Daň z prodeje ve vašem státě a městě",
+        "ar-EG": "ضريبة المبيعات في ولايتك ومدينتك",
+        "zh-CN": "您所在州和城市的销售税",
+        "zh-TW": "您所在州和城市的銷售稅"
+      },
+      "does": {
+        "en-US": "You write each rate in hundredths of a percent, for example 825 for 8.25 percent. A third decimal doesn't fit. The tax is rounded once for each rate on a ticket.",
+        "de-DE": "Sie schreiben jeden Satz in Hundertsteln eines Prozents, zum Beispiel 825 für 8,25 Prozent. Eine dritte Nachkommastelle passt nicht hinein. Gerundet wird je Bon einmal für jeden Satz.",
+        "fr-FR": "Vous écrivez chaque taux en centièmes de pour cent, par exemple 825 pour 8,25 pour cent. Une troisième décimale n’y entre pas. La taxe est arrondie une fois par taux sur chaque ticket.",
+        "da-DK": "Du skriver hver sats i hundrededele procent, for eksempel 825 for 8,25 procent. En tredje decimal er der ikke plads til. Afgiften afrundes én gang for hver sats på en bon.",
+        "cs-CZ": "Každou sazbu píšete v setinách procenta, například 825 pro 8,25 procenta. Třetí desetinné místo se nevejde. Daň se na účtu zaokrouhlí jednou za každou sazbu.",
+        "ar-EG": "تكتب كل نسبة بأجزاء المئة من الواحد بالمئة، مثل 825 لنسبة 8.25 بالمئة. ولا مكان لخانة عشرية ثالثة. وتُقرّب الضريبة مرة واحدة لكل نسبة في الطلب.",
+        "zh-CN": "您以万分之一为单位填写税率，例如 8.25% 填 825，无法填写第三位小数。每张单据上每种税率只四舍五入一次。",
+        "zh-TW": "您以萬分之一為單位填寫稅率，例如 8.25% 填 825，無法填寫第三位小數。每張單據上每種稅率只四捨五入一次。"
+      },
+      "why": {
+        "en-US": "States, counties and cities add their rates together, and some sums have three decimals, like 8.875 percent in New York City. They also decide what is taxed: in New York, food eaten in and heated food are, and some cold food to take away is not.",
+        "de-DE": "Bundesstaat, Bezirk und Stadt zählen ihre Sätze zusammen, und manche Summe hat drei Nachkommastellen, wie 8,875 Prozent in New York City. Sie bestimmen auch, was besteuert wird: in New York Essen vor Ort und warmes Essen, manches kalte Essen zum Mitnehmen nicht.",
+        "fr-FR": "L’État, le comté et la ville additionnent leurs taux, et certains totaux ont trois décimales, comme 8,875 pour cent à New York. Ils décident aussi de ce qui est taxé : à New York, ce qui est mangé sur place et les plats chauds, mais pas certains aliments froids à emporter.",
+        "da-DK": "Delstat, county og by lægger deres satser sammen, og nogle summer har tre decimaler, som 8,875 procent i New York City. De bestemmer også, hvad der beskattes: i New York mad spist på stedet og varm mad, men ikke al kold mad til takeaway.",
+        "cs-CZ": "Stát, okres a město své sazby sčítají a některé součty mají tři desetinná místa, třeba 8,875 procenta v New Yorku. Určují také, co se daní: v New Yorku jídlo snědené na místě a ohřáté jídlo, některé studené jídlo s sebou ne.",
+        "ar-EG": "تُجمع نسب الولاية والمقاطعة والمدينة، ولبعض المجاميع ثلاث خانات عشرية، مثل 8.875 بالمئة في مدينة نيويورك. وهي تقرر أيضًا ما يخضع للضريبة: ففي نيويورك يخضع ما يؤكل في المكان والطعام الساخن، ولا يخضع بعض الطعام البارد الخارجي.",
+        "zh-CN": "州、县和市的税率会相加，有些合计有三位小数，例如纽约市为 8.875%。征税范围也由它们决定：在纽约，堂食和加热的食物要征税，部分外带冷食则不用。",
+        "zh-TW": "州、郡和市的稅率會相加，有些合計有三位小數，例如紐約市為 8.875%。徵稅範圍也由它們決定：在紐約，內用和加熱的食物要徵稅，部分外帶冷食則不用。"
+      },
+      "choice": {
+        "en-US": "If your rate has three decimals, the till can only come close: about half a cent off on 100 dollars. Ask whether you may use the nearest rate, and if not, don't take real sales with this till yet.",
+        "de-DE": "Hat Ihr Satz drei Nachkommastellen, kommt die Kasse nur nahe heran: etwa einen halben Cent daneben auf 100 Dollar. Fragen Sie, ob der nächstliegende Satz erlaubt ist. Wenn nicht, kassieren Sie mit dieser Kasse noch nicht.",
+        "fr-FR": "Si votre taux a trois décimales, la caisse ne peut que s’en approcher : environ un demi-cent d’écart sur 100 dollars. Demandez si le taux le plus proche est permis. Sinon, n’encaissez pas encore de vraies ventes avec cette caisse.",
+        "da-DK": "Har din sats tre decimaler, kan kassen kun komme tæt på: cirka en halv cent ved siden af på 100 dollar. Spørg, om du må bruge den nærmeste sats. Hvis ikke, så tag endnu ikke rigtige salg på denne kasse.",
+        "cs-CZ": "Má-li vaše sazba tři desetinná místa, pokladna se jí jen přiblíží: asi o půl centu na 100 dolarů. Zeptejte se, zda smíte použít nejbližší sazbu. Pokud ne, skutečné prodeje na této pokladně zatím nedělejte.",
+        "ar-EG": "إذا كانت نسبتك بثلاث خانات عشرية، فلا يستطيع الصندوق إلا الاقتراب منها: فرق نحو نصف سنت في كل 100 دولار. اسأل هل يجوز استخدام أقرب نسبة، وإن لم يجز فلا تُجرِ مبيعات حقيقية بهذا الصندوق بعد.",
+        "zh-CN": "如果您的税率有三位小数，收银台只能取近似值：每 100 美元约差半美分。请咨询是否可以使用最接近的税率；如果不可以，请暂时不要用它进行真实销售。",
+        "zh-TW": "如果您的稅率有三位小數，收銀台只能取近似值：每 100 美元約差半美分。請諮詢是否可以使用最接近的稅率；如果不可以，請暫時不要用它進行真實銷售。"
+      }
+    },
+    {
+      "key": "tips-tax",
+      "rev": 1,
+      "ask": "tax",
+      "where": [
+        "setting:settings.tip_presets",
+        "words:staff:display.tipAsk"
+      ],
+      "title": {
+        "en-US": "Tax on tips",
+        "de-DE": "Steuer auf Trinkgeld",
+        "fr-FR": "La taxe sur les pourboires",
+        "da-DK": "Skat og moms på drikkepenge",
+        "cs-CZ": "Daň ze spropitného",
+        "ar-EG": "الضريبة على البقشيش",
+        "zh-CN": "小费的税",
+        "zh-TW": "小費的稅"
+      },
+      "does": {
+        "en-US": "The till suggests a tip and never adds one by itself; “No tip” is always a choice. No tax is counted on a tip, and your books get it apart from the sales.",
+        "de-DE": "Die Kasse schlägt ein Trinkgeld vor und rechnet nie von selbst eines dazu; „Kein Trinkgeld“ steht immer zur Wahl. Steuer wird darauf nicht gerechnet, und Ihre Bücher bekommen es getrennt vom Umsatz.",
+        "fr-FR": "La caisse propose un pourboire et n’en ajoute jamais d’elle-même ; on peut toujours ne rien donner. Aucune taxe n’est comptée dessus, et votre comptabilité le reçoit à part des ventes.",
+        "da-DK": "Kassen foreslår drikkepenge og lægger dem aldrig til af sig selv; man kan altid vælge ingen. Der regnes ikke moms af dem, og dit regnskab får dem adskilt fra salget.",
+        "cs-CZ": "Pokladna spropitné navrhuje a nikdy ho sama nepřičte; vždy lze zvolit žádné. Daň se z něj nepočítá a účetnictví ho dostává odděleně od tržeb.",
+        "ar-EG": "يقترح الصندوق بقشيشًا ولا يضيفه من تلقاء نفسه أبدًا، ويمكن دائمًا اختيار عدم الدفع. ولا تُحسب عليه ضريبة، ويصل إلى دفاترك منفصلًا عن المبيعات.",
+        "zh-CN": "收银台会建议小费，但绝不自行添加，客人始终可以选择不给。小费不计税，并与销售额分开进入您的账簿。",
+        "zh-TW": "收銀台會建議小費，但絕不自行加上，客人始終可以選擇不給。小費不計稅，並與銷售額分開進入您的帳簿。"
+      },
+      "why": {
+        "en-US": "That fits a free gift to your staff. In Germany a tip to the owner is income with VAT in it. In the United States a charge the guest must pay is no tip but part of the price or a wage, and tips your staff report to you go through payroll.",
+        "de-DE": "Das passt für ein freiwilliges Geschenk an Ihr Team. In Deutschland ist Trinkgeld an den Inhaber Einnahme mit Umsatzsteuer darin. In den USA ist ein Aufschlag, den der Gast zahlen muss, kein Trinkgeld, und gemeldetes Trinkgeld läuft durch die Lohnabrechnung.",
+        "fr-FR": "Cela convient à un don libre à votre équipe. En Allemagne, un pourboire au patron est une recette, TVA comprise. Aux États-Unis, un supplément obligatoire n’est pas un pourboire, et ceux que votre équipe vous déclare passent par la paie.",
+        "da-DK": "Det passer til en frivillig gave til dit personale. I Tyskland er drikkepenge til ejeren en indtægt med moms i. I USA er et tillæg, som gæsten skal betale, ikke drikkepenge, og dem, personalet oplyser dig om, skal med i lønnen.",
+        "cs-CZ": "To odpovídá dobrovolnému daru vašim lidem. V Německu je spropitné pro majitele příjmem včetně DPH. V USA povinná přirážka spropitným není a spropitné, které vám zaměstnanci nahlásí, jde přes mzdy.",
+        "ar-EG": "هذا يناسب هدية طوعية لفريقك. ففي ألمانيا يُعدّ البقشيش للمالك دخلًا تدخل فيه ضريبة القيمة المضافة. وفي الولايات المتحدة، الرسم الذي يجب على الضيف دفعه ليس بقشيشًا، والبقشيش الذي يبلّغك به الموظفون يمر عبر كشف الرواتب.",
+        "zh-CN": "这适用于客人自愿给员工的小费。在德国，给店主的小费属于含增值税的收入。在美国，客人必须支付的附加费不算小费，而员工向您申报的小费要计入工资核算。",
+        "zh-TW": "這適用於客人自願給員工的小費。在德國，給店主的小費屬於含增值稅的收入。在美國，客人必須支付的附加費不算小費，而員工向您申報的小費要計入薪資核算。"
+      },
+      "choice": {
+        "en-US": "We kept tips free and apart from sales. Ask how to book them if you serve guests yourself, or if you want to add a fixed service charge as an item.",
+        "de-DE": "Wir halten Trinkgeld freiwillig und getrennt vom Umsatz. Fragen Sie, wie es zu buchen ist, wenn Sie selbst bedienen oder einen festen Serviceaufschlag als Artikel berechnen wollen.",
+        "fr-FR": "Nous gardons les pourboires libres et séparés des ventes. Demandez comment les comptabiliser si vous servez vous-même, ou si vous voulez ajouter un service fixe comme article.",
+        "da-DK": "Vi holder drikkepenge frivillige og adskilt fra salget. Spørg, hvordan de skal bogføres, hvis du selv serverer, eller hvis du vil lægge et fast servicegebyr til som vare.",
+        "cs-CZ": "Spropitné necháváme dobrovolné a mimo tržby. Zeptejte se, jak ho účtovat, pokud obsluhujete sami nebo chcete přidat pevný servisní poplatek jako položku.",
+        "ar-EG": "أبقينا البقشيش طوعيًا ومنفصلًا عن المبيعات. اسأل كيف يُقيّد إذا كنت تخدم الضيوف بنفسك، أو إذا أردت إضافة رسم خدمة ثابت كصنف.",
+        "zh-CN": "我们让小费保持自愿，并与销售额分开。如果您亲自服务客人，或想把固定服务费作为商品加入，请咨询应如何入账。",
+        "zh-TW": "我們讓小費保持自願，並與銷售額分開。如果您親自服務客人，或想把固定服務費作為品項加入，請諮詢應如何入帳。"
+      }
+    },
+    {
+      "key": "refunds",
+      "rev": 1,
+      "ask": "tax",
+      "where": [
+        "words:staff:refund.title"
+      ],
+      "title": {
+        "en-US": "Refunds and corrected sales",
+        "de-DE": "Erstattungen und korrigierte Verkäufe",
+        "fr-FR": "Remboursements et ventes corrigées",
+        "da-DK": "Refusioner og rettede salg",
+        "cs-CZ": "Vrácení peněz a opravené prodeje",
+        "ar-EG": "الاستردادات والمبيعات المصحّحة",
+        "zh-CN": "退款与更正的销售",
+        "zh-TW": "退款與更正的銷售"
+      },
+      "does": {
+        "en-US": "A paid sale is never changed. A refund is a record of its own, with its tax, a reason and who gave it. The till prints no slip for it. Money sent back at the payment service itself names no item, so its tax is shared over the rates of the sale.",
+        "de-DE": "Ein bezahlter Verkauf wird nie geändert. Eine Erstattung ist ein eigener Eintrag mit Steuer, Grund und Namen. Einen Beleg druckt die Kasse dafür nicht. Geld, das direkt beim Zahlungsdienst zurückgeht, nennt keinen Artikel, deshalb wird seine Steuer auf die Sätze des Verkaufs verteilt.",
+        "fr-FR": "Une vente payée n’est jamais modifiée. Un remboursement est une écriture à part, avec sa taxe, un motif et son auteur. La caisse n’imprime pas de ticket pour lui. Une somme rendue directement chez le service de paiement ne nomme aucun article ; sa taxe est donc répartie sur les taux de la vente.",
+        "da-DK": "Et betalt salg ændres aldrig. En refusion er sin egen post med moms, en årsag og hvem der gav den. Kassen udskriver ingen bon for den. Penge, der sendes tilbage direkte hos betalingstjenesten, nævner ingen vare, så momsen fordeles på salgets satser.",
+        "cs-CZ": "Zaplacený prodej se nikdy nemění. Vrácení peněz je samostatný záznam s daní, důvodem a jménem. Doklad k němu pokladna netiskne. Peníze vrácené přímo u platební služby neuvádějí položku, a tak se jejich daň rozdělí mezi sazby prodeje.",
+        "ar-EG": "لا تُغيَّر عملية بيع مدفوعة أبدًا. والاسترداد سجل مستقل فيه ضريبته وسببه ومن أجراه. ولا يطبع الصندوق إيصالًا له. والمال المُعاد مباشرة لدى خدمة الدفع لا يذكر صنفًا، فتُوزّع ضريبته على نسب البيع.",
+        "zh-CN": "已付款的销售绝不会被修改。退款是单独的记录，包含税额、原因和经手人。收银台不会为退款打印单据。直接在支付服务商处退回的款项没有对应商品，因此其税额会分摊到该笔销售的各税率。",
+        "zh-TW": "已付款的銷售絕不會被修改。退款是單獨的記錄，包含稅額、原因和經手人。收銀台不會為退款列印單據。直接在支付服務商處退回的款項沒有對應品項，因此其稅額會分攤到該筆銷售的各稅率。"
+      },
+      "why": {
+        "en-US": "You owe less tax once the money is given back, and you may have to show why. Where tills are regulated, a refund usually needs the same record and receipt as a sale.",
+        "de-DE": "Sie schulden weniger Steuer, sobald das Geld zurückgegeben ist, und müssen den Grund vielleicht zeigen. Wo es Kassenregeln gibt, braucht eine Erstattung meist dieselbe Aufzeichnung und denselben Beleg wie ein Verkauf.",
+        "fr-FR": "Vous devez moins de taxe une fois l’argent rendu, et il faut parfois pouvoir montrer pourquoi. Là où les caisses sont réglementées, un remboursement demande en général la même écriture et le même ticket qu’une vente.",
+        "da-DK": "Du skylder mindre moms, når pengene er givet tilbage, og skal måske kunne vise hvorfor. Hvor der er regler for kasser, kræver en refusion som regel samme registrering og bon som et salg.",
+        "cs-CZ": "Jakmile peníze vrátíte, dlužíte nižší daň a možná budete muset ukázat proč. Kde platí pravidla pro pokladny, potřebuje vrácení obvykle stejný záznam a doklad jako prodej.",
+        "ar-EG": "تقل الضريبة المستحقة عليك بعد إعادة المال، وقد تحتاج إلى إثبات السبب. وحيث توجد قواعد للصناديق، يحتاج الاسترداد عادةً إلى السجل والإيصال نفسيهما كعملية البيع.",
+        "zh-CN": "款项退回后，您应缴的税会减少，并可能需要说明原因。在对收银机有规定的地方，退款通常需要与销售相同的记录和收据。",
+        "zh-TW": "款項退回後，您應繳的稅會減少，並可能需要說明原因。在對收銀機有規定的地方，退款通常需要與銷售相同的記錄和收據。"
+      },
+      "choice": {
+        "en-US": "We chose to keep both, the sale and the refund, so that nothing disappears. Refund at the till and item by item where you can. Write a slip by hand if the guest or your country wants one.",
+        "de-DE": "Wir behalten beides, Verkauf und Erstattung, damit nichts verschwindet. Erstatten Sie möglichst an der Kasse und Artikel für Artikel. Will der Gast oder Ihr Land einen Beleg, schreiben Sie ihn von Hand.",
+        "fr-FR": "Nous gardons les deux, la vente et le remboursement, pour que rien ne disparaisse. Remboursez si possible à la caisse et article par article. Si le client ou votre pays veut un justificatif, écrivez-le à la main.",
+        "da-DK": "Vi beholder begge dele, salget og refusionen, så intet forsvinder. Refundér helst ved kassen og vare for vare. Vil gæsten eller dit land have en bon, så skriv den i hånden.",
+        "cs-CZ": "Necháváme obojí, prodej i vrácení, aby nic nezmizelo. Vracejte pokud možno u pokladny a po položkách. Chce-li doklad host nebo vaše země, napište ho ručně.",
+        "ar-EG": "اخترنا الاحتفاظ بالاثنين، البيع والاسترداد، حتى لا يختفي شيء. أعد المال من الصندوق وصنفًا صنفًا متى أمكن. واكتب إيصالًا بخط اليد إذا أراده الضيف أو بلدك.",
+        "zh-CN": "我们同时保留销售和退款记录，不让任何内容消失。请尽量在收银台逐项退款。如果客人或您所在的国家需要单据，请手写一张。",
+        "zh-TW": "我們同時保留銷售和退款記錄，不讓任何內容消失。請盡量在收銀台逐項退款。如果客人或您所在的國家需要單據，請手寫一張。"
+      }
+    },
+    {
+      "key": "gift-card-tax",
+      "rev": 1,
+      "ask": "tax",
+      "countries": [
+        "EU",
+        "GB"
+      ],
+      "title": {
+        "en-US": "VAT on gift cards",
+        "de-DE": "Umsatzsteuer auf Geschenkkarten",
+        "fr-FR": "La TVA sur les cartes cadeaux",
+        "da-DK": "Moms på gavekort",
+        "cs-CZ": "DPH u dárkových karet",
+        "ar-EG": "ضريبة القيمة المضافة على بطاقات الهدايا",
+        "zh-CN": "礼品卡的增值税",
+        "zh-TW": "禮物卡的增值稅"
+      },
+      "does": {
+        "en-US": "A gift card is sold without VAT. The VAT is counted when somebody pays with it.",
+        "de-DE": "Ein Gutschein wird ohne Umsatzsteuer verkauft. Die Steuer zählt, wenn jemand damit bezahlt.",
+        "fr-FR": "Une carte cadeau est vendue sans TVA. La TVA est comptée quand quelqu’un paie avec.",
+        "da-DK": "Et gavekort sælges uden moms. Momsen tælles med, når nogen betaler med det.",
+        "cs-CZ": "Dárková karta se prodává bez DPH. DPH se počítá, až s ní někdo zaplatí.",
+        "ar-EG": "تُباع بطاقة الهدية دون ضريبة القيمة المضافة، وتُحسب الضريبة عندما يدفع بها أحدهم.",
+        "zh-CN": "礼品卡销售时不含增值税。有人用它付款时才计算增值税。",
+        "zh-TW": "禮品卡銷售時不含增值稅。有人用它付款時才計算增值稅。"
+      },
+      "why": {
+        "en-US": "If the rate and the country are already certain when a card is sold, the tax is due at that moment. If one of them is open, it is due when the card is used.",
+        "de-DE": "Stehen Steuersatz und Land schon beim Verkauf der Karte fest, ist die Steuer sofort fällig. Ist eines davon offen, wird sie erst beim Einlösen fällig.",
+        "fr-FR": "Si le taux et le pays sont déjà certains à la vente de la carte, la taxe est due à ce moment. Si l’un des deux reste ouvert, elle est due à l’utilisation.",
+        "da-DK": "Ligger sats og land fast, når kortet sælges, skal momsen betales med det samme. Er en af delene åben, skal den betales, når kortet bruges.",
+        "cs-CZ": "Pokud je sazba i země jistá už při prodeji karty, je daň splatná hned. Pokud je jedno z toho otevřené, je splatná až při použití.",
+        "ar-EG": "إذا كانت النسبة والبلد معروفين عند بيع البطاقة، تستحق الضريبة في تلك اللحظة. وإذا كان أحدهما غير محدد، تستحق عند استخدامها.",
+        "zh-CN": "如果售卡时税率和国家都已确定，则当时就应缴税。如果其中一项尚未确定，则在使用时缴税。",
+        "zh-TW": "如果售卡時稅率和國家都已確定，則當時就應繳稅。如果其中一項尚未確定，則在使用時繳稅。"
+      },
+      "choice": {
+        "en-US": "We took the second way, which fits a café whose food and drinks have different rates. If everything you sell has one rate, ask: the tax may be due when you sell the card.",
+        "de-DE": "Wir haben den zweiten Weg gewählt. Er passt zu einem Café, in dem Speisen und Getränke verschiedene Sätze haben. Hat alles bei Ihnen denselben Satz, fragen Sie nach: Die Steuer kann dann schon beim Verkauf des Gutscheins fällig sein.",
+        "fr-FR": "Nous avons pris la seconde voie, qui convient à un café dont les plats et les boissons ont des taux différents. Si tout ce que vous vendez a le même taux, renseignez-vous : la taxe peut être due dès la vente de la carte.",
+        "da-DK": "Vi valgte den anden vej, som passer til en café, hvor mad og drikke har forskellige satser. Har alt, du sælger, samme sats, så spørg: momsen kan skulle betales, når du sælger kortet.",
+        "cs-CZ": "Zvolili jsme druhou cestu, která se hodí pro kavárnu, kde mají jídlo a nápoje různé sazby. Má-li vše, co prodáváte, jednu sazbu, zeptejte se: daň může být splatná už při prodeji karty.",
+        "ar-EG": "اخترنا الطريقة الثانية، وهي تناسب مقهى تختلف فيه نسبة الطعام عن المشروبات. وإذا كان لكل ما تبيعه نسبة واحدة، فاسأل: قد تُستحق الضريبة عند بيع البطاقة.",
+        "zh-CN": "我们采用第二种方式，适合食物与饮料税率不同的咖啡馆。如果您销售的所有商品税率相同，请咨询：税款可能在售卡时就应缴纳。",
+        "zh-TW": "我們採用第二種方式，適合食物與飲料稅率不同的咖啡館。如果您銷售的所有品項稅率相同，請諮詢：稅款可能在售卡時就應繳納。"
+      }
+    },
+    {
+      "key": "sales-records",
+      "rev": 1,
+      "ask": "tax",
+      "where": [
+        "legal:privacy"
+      ],
+      "title": {
+        "en-US": "How long sales are kept",
+        "de-DE": "Wie lange Verkäufe aufbewahrt werden",
+        "fr-FR": "Combien de temps les ventes sont conservées",
+        "da-DK": "Hvor længe salg gemmes",
+        "cs-CZ": "Jak dlouho se uchovávají prodeje",
+        "ar-EG": "مدة الاحتفاظ بالمبيعات",
+        "zh-CN": "销售记录保留多久",
+        "zh-TW": "銷售紀錄保留多久"
+      },
+      "does": {
+        "en-US": "The app deletes no sale, payment, refund or shift by itself. An item taken off a ticket after it went to the kitchen stays on it as voided.",
+        "de-DE": "Die App löscht von sich aus keinen Verkauf, keine Zahlung, keine Erstattung und keine Schicht. Ein Artikel, der nach der Küche vom Bon genommen wird, bleibt dort als storniert stehen.",
+        "fr-FR": "L’application n’efface d’elle-même aucune vente, aucun paiement, aucun remboursement ni aucun service. Un article retiré du ticket après son envoi en cuisine y reste, marqué comme annulé.",
+        "da-DK": "Appen sletter ikke af sig selv noget salg, nogen betaling, refusion eller vagt. En vare, der tages af bonen, efter at den er sendt til køkkenet, bliver stående som annulleret.",
+        "cs-CZ": "Aplikace sama nemaže žádný prodej, platbu, vrácení ani směnu. Položka odebraná z účtu po odeslání do kuchyně na něm zůstává jako stornovaná.",
+        "ar-EG": "لا يحذف التطبيق من تلقاء نفسه أي بيع أو دفعة أو استرداد أو وردية. والصنف الذي يُزال من الطلب بعد إرساله إلى المطبخ يبقى فيه كملغى.",
+        "zh-CN": "应用不会自行删除任何销售、付款、退款或班次。送到厨房后才从单据上取消的商品会保留在单据上，并标为作废。",
+        "zh-TW": "應用程式不會自行刪除任何銷售、付款、退款或班次。送到廚房後才從單據上取消的品項會保留在單據上，並標為作廢。"
+      },
+      "why": {
+        "en-US": "Each country has its own time. Germany asks for eight years for receipts and ten for books, the United Kingdom for six. New York wants the details of each sale for three years, not only the day's totals. Privacy law asks you not to keep a person's details longer than you need them.",
+        "de-DE": "Jedes Land hat seine eigene Frist. Deutschland verlangt acht Jahre für Belege und zehn für Bücher, das Vereinigte Königreich sechs. New York will die Angaben zu jedem Verkauf drei Jahre lang sehen, nicht nur Tagessummen. Der Datenschutz verlangt, persönliche Angaben nicht länger als nötig zu behalten.",
+        "fr-FR": "Chaque pays a sa durée. L’Allemagne demande huit ans pour les justificatifs et dix pour les livres, le Royaume-Uni six. New York veut le détail de chaque vente pendant trois ans, pas seulement les totaux du jour. La protection des données demande de ne pas garder les informations d’une personne plus longtemps que nécessaire.",
+        "da-DK": "Hvert land har sin egen frist. Tyskland kræver otte år for bilag og ti for bøger, Storbritannien seks. New York vil have hvert salgs detaljer i tre år, ikke kun dagens totaler. Databeskyttelse kræver, at du ikke gemmer personers oplysninger længere end nødvendigt.",
+        "cs-CZ": "Každá země má svou lhůtu. Německo chce osm let u dokladů a deset u knih, Spojené království šest. New York chce podrobnosti každého prodeje po tři roky, ne jen denní součty. Ochrana údajů žádá, abyste osobní údaje nedrželi déle, než je potřeba.",
+        "ar-EG": "لكل بلد مدته. تطلب ألمانيا ثماني سنوات للإيصالات وعشرًا للدفاتر، والمملكة المتحدة ستًا. وتريد نيويورك تفاصيل كل عملية بيع لثلاث سنوات، لا مجاميع اليوم فقط. ويطلب قانون الخصوصية ألا تحتفظ ببيانات الأشخاص أكثر مما تحتاج.",
+        "zh-CN": "各国期限不同。德国要求凭证保存八年、账簿保存十年，英国为六年。纽约要求保存每笔销售的明细三年，而不只是当日合计。隐私法要求个人资料的保存时间不得超过所需。",
+        "zh-TW": "各國期限不同。德國要求憑證保存八年、帳簿保存十年，英國為六年。紐約要求保存每筆銷售的明細三年，而不只是當日合計。隱私法要求個人資料的保存時間不得超過所需。"
+      },
+      "choice": {
+        "en-US": "Everything stays until you decide. Keep your books outside the app, and name your country's time on your privacy page.",
+        "de-DE": "Alles bleibt, bis Sie entscheiden. Führen Sie Ihre Bücher außerhalb der App und nennen Sie die Frist Ihres Landes in Ihrer Datenschutzerklärung.",
+        "fr-FR": "Tout reste jusqu’à votre décision. Tenez vos livres hors de l’application et indiquez la durée de votre pays sur votre page de confidentialité.",
+        "da-DK": "Alt bliver, til du bestemmer dig. Før dit regnskab uden for appen, og skriv dit lands frist på din privatlivsside.",
+        "cs-CZ": "Vše zůstává, dokud nerozhodnete. Účetnictví veďte mimo aplikaci a lhůtu své země uveďte na stránce o ochraně údajů.",
+        "ar-EG": "يبقى كل شيء حتى تقرر. احتفظ بدفاترك خارج التطبيق واذكر مدة بلدك في صفحة الخصوصية.",
+        "zh-CN": "在您决定之前，一切都会保留。请在应用之外记账，并在隐私页面上写明本国期限。",
+        "zh-TW": "在您決定之前，一切都會保留。請在應用程式之外記帳，並在隱私頁面上寫明本國期限。"
+      }
+    },
+    {
+      "key": "tips-staff",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:settings.tip_presets",
+        "setting:tickets.tip_now"
+      ],
+      "title": {
+        "en-US": "Who gets the tips",
+        "de-DE": "Wer das Trinkgeld bekommt",
+        "fr-FR": "À qui vont les pourboires",
+        "da-DK": "Hvem der får drikkepengene",
+        "cs-CZ": "Komu patří spropitné",
+        "ar-EG": "لمن يذهب البقشيش",
+        "zh-CN": "小费归谁",
+        "zh-TW": "小費歸誰"
+      },
+      "does": {
+        "en-US": "The till notes the tip of each sale and who served. It doesn't share tips out, and it pays nobody.",
+        "de-DE": "Die Kasse hält das Trinkgeld jedes Verkaufs fest und wer bedient hat. Sie verteilt nichts und zahlt niemandem etwas aus.",
+        "fr-FR": "La caisse note le pourboire de chaque vente et qui a servi. Elle ne répartit rien et ne verse rien à personne.",
+        "da-DK": "Kassen noterer drikkepengene for hvert salg, og hvem der serverede. Den fordeler dem ikke og udbetaler intet.",
+        "cs-CZ": "Pokladna zaznamená spropitné u každého prodeje a kdo obsluhoval. Nic nerozděluje a nikomu nic nevyplácí.",
+        "ar-EG": "يسجّل الصندوق بقشيش كل عملية بيع ومن قدّم الخدمة. ولا يوزّعه ولا يدفع لأحد.",
+        "zh-CN": "收银台记录每笔销售的小费和服务人员，但不分配小费，也不向任何人付款。",
+        "zh-TW": "收銀台記錄每筆銷售的小費和服務人員，但不分配小費，也不向任何人付款。"
+      },
+      "why": {
+        "en-US": "In Great Britain all tips must reach the staff by the end of the next month, with a written policy and a record kept for three years. Since January 2027 you also ask your staff about that policy. In the United States the owner and managers may keep none of the staff's tips.",
+        "de-DE": "In Großbritannien muss alles Trinkgeld bis zum Ende des Folgemonats beim Team sein, mit schriftlicher Regelung und einer Liste, die drei Jahre aufbewahrt wird. Seit Januar 2027 fragen Sie dazu auch Ihr Team. In den USA dürfen Inhaber und Führungskräfte vom Trinkgeld des Teams nichts behalten.",
+        "fr-FR": "En Grande-Bretagne, tous les pourboires doivent revenir à l’équipe avant la fin du mois suivant, avec une règle écrite et un registre gardé trois ans. Depuis janvier 2027, vous consultez aussi l’équipe sur cette règle. Aux États-Unis, le patron et les responsables ne peuvent rien garder des pourboires de l’équipe.",
+        "da-DK": "I Storbritannien skal alle drikkepenge være hos personalet inden udgangen af næste måned, med en skriftlig politik og en liste, der gemmes i tre år. Siden januar 2027 skal du også spørge personalet om politikken. I USA må ejer og ledere ikke beholde noget af personalets drikkepenge.",
+        "cs-CZ": "Ve Velké Británii se musí všechno spropitné dostat k zaměstnancům do konce dalšího měsíce, s písemnými pravidly a záznamem na tři roky. Od ledna 2027 se k pravidlům ptáte i zaměstnanců. V USA si majitel ani vedoucí nesmějí ze spropitného zaměstnanců nic nechat.",
+        "ar-EG": "في بريطانيا العظمى يجب أن يصل كل البقشيش إلى الموظفين قبل نهاية الشهر التالي، مع سياسة مكتوبة وسجل يُحفظ ثلاث سنوات. ومنذ يناير 2027 تستشير موظفيك أيضًا في هذه السياسة. وفي الولايات المتحدة لا يجوز للمالك والمديرين الاحتفاظ بشيء من بقشيش الموظفين.",
+        "zh-CN": "在英国，所有小费必须在次月底前交到员工手中，并要有书面规定和保存三年的记录。自 2027 年 1 月起，您还须就该规定征询员工意见。在美国，店主和经理不得留下员工的任何小费。",
+        "zh-TW": "在英國，所有小費必須在次月底前交到員工手中，並要有書面規定和保存三年的記錄。自 2027 年 1 月起，您還須就該規定徵詢員工意見。在美國，店主和經理不得留下員工的任何小費。"
+      },
+      "choice": {
+        "en-US": "We leave the sharing to you, as no one rule fits everywhere. Agree it with your team in writing, keep a list of who got what, and pay out card tips in time.",
+        "de-DE": "Die Verteilung überlassen wir Ihnen, denn keine Regel passt überall. Vereinbaren Sie sie schriftlich mit Ihrem Team, führen Sie eine Liste, wer was bekam, und zahlen Sie Trinkgeld von Karten rechtzeitig aus.",
+        "fr-FR": "Nous vous laissons la répartition, car aucune règle ne convient partout. Fixez-la par écrit avec votre équipe, notez qui a reçu quoi et versez à temps les pourboires payés par carte.",
+        "da-DK": "Fordelingen overlader vi til dig, for ingen regel passer overalt. Aftal den skriftligt med dit personale, før en liste over, hvem der fik hvad, og udbetal drikkepenge fra kort til tiden.",
+        "cs-CZ": "Rozdělení necháváme na vás, protože jedno pravidlo nesedí všude. Dohodněte ho s lidmi písemně, veďte seznam, kdo co dostal, a spropitné z karet vyplácejte včas.",
+        "ar-EG": "نترك التوزيع لك، فلا قاعدة واحدة تناسب كل مكان. اتفق عليه كتابةً مع فريقك، واحتفظ بقائمة بمن حصل على ماذا، وادفع بقشيش البطاقات في وقته.",
+        "zh-CN": "没有一种规则适合所有地方，所以分配由您决定。请与团队书面约定，记录每人所得，并按时发放刷卡小费。",
+        "zh-TW": "沒有一種規則適合所有地方，所以分配由您決定。請與團隊書面約定，記錄每人所得，並按時發放刷卡小費。"
+      }
+    },
+    {
+      "key": "short-drawer",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:shifts.over_short"
+      ],
+      "title": {
+        "en-US": "When the drawer is short",
+        "de-DE": "Wenn in der Schublade Geld fehlt",
+        "fr-FR": "Quand il manque de l’argent dans le tiroir",
+        "da-DK": "Når der mangler penge i skuffen",
+        "cs-CZ": "Když v zásuvce chybí peníze",
+        "ar-EG": "عندما ينقص المال في الدرج",
+        "zh-CN": "钱箱短款时",
+        "zh-TW": "錢箱短款時"
+      },
+      "does": {
+        "en-US": "At the end of a shift the till compares the cash you counted with what should be there. The difference stays with the shift, with the names of who opened and closed it, and goes to your books.",
+        "de-DE": "Am Ende einer Schicht vergleicht die Kasse das gezählte Bargeld mit dem, was da sein müsste. Die Differenz bleibt bei der Schicht, mit den Namen, wer sie geöffnet und geschlossen hat, und geht in Ihre Bücher.",
+        "fr-FR": "À la fin d’un service, la caisse compare les espèces comptées avec ce qu’il devrait y avoir. L’écart reste avec le service, avec les noms de qui l’a ouvert et fermé, et part dans votre comptabilité.",
+        "da-DK": "Ved slutningen af en vagt sammenligner kassen de optalte kontanter med det, der burde være der. Forskellen bliver på vagten med navnene på, hvem der åbnede og lukkede den, og går til dit regnskab.",
+        "cs-CZ": "Na konci směny pokladna porovná spočítanou hotovost s tím, co by tam mělo být. Rozdíl zůstává u směny i se jmény, kdo ji otevřel a zavřel, a jde do účetnictví.",
+        "ar-EG": "في نهاية الوردية يقارن الصندوق النقد الذي عددته بما يجب أن يكون. ويبقى الفرق مع الوردية، مع اسمي من فتحها ومن أغلقها، وينتقل إلى دفاترك.",
+        "zh-CN": "班次结束时，收银台会将清点的现金与应有金额比较。差额与开班人、交班人的姓名一起保存在班次中，并进入您的账簿。",
+        "zh-TW": "班次結束時，收銀台會將清點的現金與應有金額比較。差額與開班人、交班人的姓名一起保存在班次中，並進入您的帳簿。"
+      },
+      "why": {
+        "en-US": "Taking missing money from somebody's pay is limited. In the United Kingdom it must be in the contract, and in shops it may be at most a tenth of the pay each time. In the United States it must not push pay below the minimum wage.",
+        "de-DE": "Fehlendes Geld vom Lohn abzuziehen ist nur begrenzt erlaubt. Im Vereinigten Königreich muss es im Vertrag stehen und darf im Einzelhandel je Zahlung höchstens ein Zehntel des Lohns sein. In den USA darf der Lohn dadurch nicht unter den Mindestlohn fallen.",
+        "fr-FR": "Retenir l’argent manquant sur un salaire est limité. Au Royaume-Uni, le contrat doit le prévoir et, dans le commerce, c’est au plus un dixième de chaque paie. Aux États-Unis, le salaire ne doit pas tomber sous le minimum.",
+        "da-DK": "Der er grænser for at trække manglende penge i løn. I Storbritannien skal det stå i kontrakten, og i detailhandel må det højst være en tiendedel af hver løn. I USA må lønnen ikke komme under mindstelønnen.",
+        "cs-CZ": "Strhnout chybějící peníze ze mzdy lze jen omezeně. Ve Spojeném království to musí být ve smlouvě a v obchodech nejvýš desetina každé výplaty. V USA nesmí mzda klesnout pod minimální.",
+        "ar-EG": "خصم المال الناقص من أجر أحدهم مقيّد. ففي المملكة المتحدة يجب أن ينص عليه العقد، وفي البيع بالتجزئة لا يتجاوز عُشر الأجر في كل مرة. وفي الولايات المتحدة يجب ألا ينزل الأجر بسببه عن الحد الأدنى.",
+        "zh-CN": "从员工工资中扣除短款受到限制。在英国，合同中必须有约定，零售业每次最多扣工资的十分之一。在美国，扣款不得使工资低于最低工资。",
+        "zh-TW": "從員工薪資中扣除短款受到限制。在英國，合約中必須有約定，零售業每次最多扣薪資的十分之一。在美國，扣款不得使薪資低於最低薪資。"
+      },
+      "choice": {
+        "en-US": "The app only shows the difference and blames nobody: several people may have used the drawer. Look for the reason first, and ask before you hold back any pay.",
+        "de-DE": "Die App zeigt nur die Differenz und gibt niemandem die Schuld: Vielleicht waren mehrere an der Schublade. Suchen Sie zuerst den Grund, und fragen Sie, bevor Sie Lohn einbehalten.",
+        "fr-FR": "L’application montre seulement l’écart et n’accuse personne : plusieurs personnes ont pu utiliser le tiroir. Cherchez d’abord la raison, et renseignez-vous avant de retenir un salaire.",
+        "da-DK": "Appen viser kun forskellen og giver ingen skylden: flere kan have brugt skuffen. Find først årsagen, og spørg, før du holder løn tilbage.",
+        "cs-CZ": "Aplikace jen ukazuje rozdíl a nikoho neviní: zásuvku mohlo používat víc lidí. Nejdřív hledejte důvod a zeptejte se, než něco strhnete ze mzdy.",
+        "ar-EG": "يعرض التطبيق الفرق فقط ولا يلوم أحدًا، فقد يكون عدة أشخاص استخدموا الدرج. ابحث عن السبب أولًا، واسأل قبل أن تقتطع من أي أجر.",
+        "zh-CN": "应用只显示差额，不归咎于任何人，因为可能有多人使用过钱箱。请先查找原因，扣工资之前先咨询。",
+        "zh-TW": "應用程式只顯示差額，不歸咎於任何人，因為可能有多人使用過錢箱。請先查找原因，扣薪資之前先諮詢。"
+      }
+    },
+    {
+      "key": "staff-times",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:time_clock.hours",
+        "words:staff:staff.clockIn"
+      ],
+      "title": {
+        "en-US": "Your team's working hours",
+        "de-DE": "Die Arbeitszeiten Ihres Teams",
+        "fr-FR": "Les heures de travail de votre équipe",
+        "da-DK": "Dit personales arbejdstid",
+        "cs-CZ": "Pracovní doba vašich lidí",
+        "ar-EG": "ساعات عمل فريقك",
+        "zh-CN": "团队的工作时间",
+        "zh-TW": "團隊的工作時間"
+      },
+      "does": {
+        "en-US": "People clock in and out at the till. Somebody can ask for a wrong time to be corrected, and a manager decides; both are kept. The till's own clock knows no breaks, and it warns of no longest day.",
+        "de-DE": "An der Kasse stempelt man ein und aus. Wer eine falsche Zeit sieht, bittet um Korrektur, und jemand aus der Leitung entscheidet; beides bleibt gespeichert. Pausen kennt die eigene Uhr der Kasse nicht, und sie warnt vor keinem zu langen Tag.",
+        "fr-FR": "On pointe son arrivée et son départ à la caisse. Chacun peut demander la correction d’une heure fausse, et un responsable décide ; les deux sont gardés. L’horloge de la caisse ne connaît pas les pauses et n’avertit d’aucune journée trop longue.",
+        "da-DK": "Man stempler ind og ud ved kassen. Man kan bede om at få en forkert tid rettet, og en leder afgør det; begge dele gemmes. Kassens eget ur kender ingen pauser og advarer ikke om for lange dage.",
+        "cs-CZ": "Příchod i odchod se značí u pokladny. Kdo vidí chybný čas, požádá o opravu a rozhodne vedoucí; obojí zůstává uložené. Vlastní hodiny pokladny neznají přestávky a na příliš dlouhý den neupozorní.",
+        "ar-EG": "يسجّل الموظفون حضورهم وانصرافهم على الصندوق. ويمكن لأي منهم طلب تصحيح وقت خاطئ ويقرر المدير، ويُحفظ الاثنان. ولا تعرف ساعة الصندوق الاستراحات، ولا تنبّه إلى يوم طويل أكثر من اللازم.",
+        "zh-CN": "员工在收银台打卡上下班。发现时间有误可以申请更正，由经理决定，两者都会保留。收银台自带的打卡功能不记录休息，也不会提醒工作时间过长。",
+        "zh-TW": "員工在收銀台打卡上下班。發現時間有誤可以申請更正，由經理決定，兩者都會保留。收銀台內建的打卡功能不記錄休息，也不會提醒工作時間過長。"
+      },
+      "why": {
+        "en-US": "In Germany cafés and restaurants must note the start, the end and the length of each day's work within seven days, and keep this for two years. The United States asks for the hours of each day and week. Many countries also want breaks and have a longest day.",
+        "de-DE": "In Deutschland müssen Cafés und Restaurants Beginn, Ende und Dauer der Arbeit jedes Tages innerhalb von sieben Tagen festhalten und das zwei Jahre aufbewahren. Die USA verlangen die Stunden jedes Tages und jeder Woche. Viele Länder schreiben außerdem Pausen und eine Höchstdauer vor.",
+        "fr-FR": "En Allemagne, les cafés et restaurants doivent noter le début, la fin et la durée du travail de chaque jour dans les sept jours, et garder cela deux ans. Les États-Unis demandent les heures de chaque jour et de chaque semaine. Beaucoup de pays imposent aussi des pauses et une durée maximale.",
+        "da-DK": "I Tyskland skal caféer og restauranter notere start, slut og varighed af hver dags arbejde inden syv dage og gemme det i to år. USA kræver timerne for hver dag og uge. Mange lande kræver også pauser og har en længste arbejdsdag.",
+        "cs-CZ": "V Německu musí kavárny a restaurace do sedmi dnů zapsat začátek, konec a délku práce každého dne a uchovat to dva roky. USA chtějí hodiny za každý den a týden. Mnoho zemí vyžaduje i přestávky a má nejdelší pracovní den.",
+        "ar-EG": "في ألمانيا يجب على المقاهي والمطاعم تدوين بداية العمل ونهايته ومدته لكل يوم خلال سبعة أيام، وحفظ ذلك سنتين. وتطلب الولايات المتحدة ساعات كل يوم وكل أسبوع. وتفرض بلدان كثيرة أيضًا استراحات وحدًا أقصى لليوم.",
+        "zh-CN": "在德国，咖啡馆和餐厅必须在七天内记录每天工作的开始、结束和时长，并保存两年。美国要求记录每天和每周的工时。许多国家还规定了休息时间和每日最长工时。",
+        "zh-TW": "在德國，咖啡館和餐廳必須在七天內記錄每天工作的開始、結束和時長，並保存兩年。美國要求記錄每天和每週的工時。許多國家還規定了休息時間和每日最長工時。"
+      },
+      "choice": {
+        "en-US": "We kept the clock simple: a start, an end and the hours between. Note breaks elsewhere, or keep the hours in Staff rota, which knows them. Look through the times each week.",
+        "de-DE": "Wir haben die Uhr einfach gehalten: Anfang, Ende und die Stunden dazwischen. Notieren Sie Pausen woanders, oder führen Sie die Stunden im Dienstplan, der sie kennt. Sehen Sie die Zeiten jede Woche durch.",
+        "fr-FR": "Nous avons gardé l’horloge simple : un début, une fin et les heures entre les deux. Notez les pauses ailleurs, ou tenez les heures dans le planning du personnel, qui les connaît. Parcourez les heures chaque semaine.",
+        "da-DK": "Vi holdt uret enkelt: start, slut og timerne imellem. Notér pauser et andet sted, eller før timerne i vagtplanen, som kender dem. Gå tiderne igennem hver uge.",
+        "cs-CZ": "Hodiny jsme nechali jednoduché: začátek, konec a hodiny mezi nimi. Přestávky zapisujte jinde, nebo veďte hodiny v rozpisu směn, který je zná. Časy každý týden projděte.",
+        "ar-EG": "أبقينا الساعة بسيطة: بداية ونهاية والساعات بينهما. دوّن الاستراحات في مكان آخر، أو احفظ الساعات في جدول المناوبات الذي يعرفها. وراجع الأوقات كل أسبوع.",
+        "zh-CN": "我们让打卡保持简单：开始、结束以及其间的工时。休息请另行记录，或在能记录休息的排班功能中管理工时。请每周查看一次。",
+        "zh-TW": "我們讓打卡保持簡單：開始、結束以及其間的工時。休息請另行記錄，或在能記錄休息的排班功能中管理工時。請每週查看一次。"
+      }
+    },
+    {
+      "key": "staff-data",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "setting:tickets.staff_id",
+        "setting:shifts.over_short"
+      ],
+      "title": {
+        "en-US": "What the till knows about your team",
+        "de-DE": "Was die Kasse über Ihr Team weiß",
+        "fr-FR": "Ce que la caisse sait de votre équipe",
+        "da-DK": "Hvad kassen ved om dit personale",
+        "cs-CZ": "Co pokladna ví o vašich lidech",
+        "ar-EG": "ما يعرفه الصندوق عن فريقك",
+        "zh-CN": "收银台掌握的员工信息",
+        "zh-TW": "收銀台掌握的員工資訊"
+      },
+      "does": {
+        "en-US": "Sales, discounts, voided items, refunds, tips and shifts carry the name of the person who did them, and the time. Nothing is scored or ranked.",
+        "de-DE": "Verkäufe, Rabatte, Stornos, Erstattungen, Trinkgeld und Schichten tragen den Namen der Person und die Uhrzeit. Nichts wird bewertet oder in eine Rangliste gesetzt.",
+        "fr-FR": "Les ventes, remises, annulations, remboursements, pourboires et services portent le nom de la personne et l’heure. Rien n’est noté ni classé.",
+        "da-DK": "Salg, rabatter, annulleringer, refusioner, drikkepenge og vagter bærer navnet på den, der gjorde det, og tidspunktet. Intet får point eller rangeres.",
+        "cs-CZ": "Prodeje, slevy, storna, vrácení, spropitné a směny nesou jméno člověka a čas. Nic se neboduje ani neřadí.",
+        "ar-EG": "تحمل المبيعات والخصومات والأصناف الملغاة والاستردادات والبقشيش والورديات اسم من قام بها ووقتها. ولا يُقيَّم شيء ولا يُرتَّب.",
+        "zh-CN": "销售、折扣、作废、退款、小费和班次都带有操作人的姓名和时间。应用不会评分，也不会排名。",
+        "zh-TW": "銷售、折扣、作廢、退款、小費和班次都帶有操作人的姓名和時間。應用程式不會評分，也不會排名。"
+      },
+      "why": {
+        "en-US": "In the EU and the United Kingdom your team must know what is kept about them and why. In Germany a works council has a say when a device can watch what people do.",
+        "de-DE": "In der EU und im Vereinigten Königreich muss Ihr Team wissen, was über es gespeichert wird und wozu. In Deutschland hat ein Betriebsrat mitzubestimmen, wenn ein Gerät das Verhalten der Leute überwachen kann.",
+        "fr-FR": "Dans l’UE et au Royaume-Uni, votre équipe doit savoir ce qui est conservé sur elle et pourquoi. En Allemagne, le comité d’entreprise a son mot à dire quand un appareil peut surveiller ce que font les gens.",
+        "da-DK": "I EU og Storbritannien skal dit personale vide, hvad der gemmes om dem og hvorfor. I Tyskland har et samarbejdsudvalg medbestemmelse, når et apparat kan overvåge, hvad folk gør.",
+        "cs-CZ": "V EU a ve Spojeném království musí vaši lidé vědět, co se o nich uchovává a proč. V Německu spolurozhoduje rada zaměstnanců, když zařízení může sledovat, co lidé dělají.",
+        "ar-EG": "في الاتحاد الأوروبي والمملكة المتحدة يجب أن يعرف فريقك ما يُحفظ عنه ولماذا. وفي ألمانيا لمجلس العمال رأي عندما يستطيع جهاز مراقبة ما يفعله الناس.",
+        "zh-CN": "在欧盟和英国，您的团队必须知道保存了哪些与他们有关的信息以及原因。在德国，如果设备能够监控员工的行为，企业职工委员会有共同决定权。",
+        "zh-TW": "在歐盟和英國，您的團隊必須知道保存了哪些與他們有關的資訊以及原因。在德國，如果設備能夠監控員工的行為，企業職工委員會有共同決定權。"
+      },
+      "choice": {
+        "en-US": "We keep names because money needs somebody who answers for it. Tell your team in writing before they start, and use the names for questions about money only.",
+        "de-DE": "Namen speichern wir, weil bei Geld jemand Auskunft geben können muss. Sagen Sie es Ihrem Team schriftlich, bevor es anfängt, und nutzen Sie die Namen nur für Fragen zum Geld.",
+        "fr-FR": "Nous gardons les noms parce que, pour l’argent, quelqu’un doit pouvoir répondre. Dites-le par écrit à votre équipe avant qu’elle commence, et n’utilisez les noms que pour des questions d’argent.",
+        "da-DK": "Vi gemmer navne, fordi nogen skal kunne svare for pengene. Fortæl dit personale det skriftligt, før de begynder, og brug kun navnene til spørgsmål om penge.",
+        "cs-CZ": "Jména ukládáme, protože za peníze musí někdo odpovídat. Řekněte to lidem písemně, než začnou, a jména používejte jen u otázek kolem peněz.",
+        "ar-EG": "نحفظ الأسماء لأن المال يحتاج إلى من يُسأل عنه. أخبر فريقك كتابةً قبل أن يبدأ، واستخدم الأسماء للأسئلة المتعلقة بالمال فقط.",
+        "zh-CN": "涉及钱款需要有人负责，所以我们保存姓名。请在员工开始使用前书面告知，并且只在涉及钱款的问题上使用这些姓名。",
+        "zh-TW": "涉及款項需要有人負責，所以我們保存姓名。請在員工開始使用前書面告知，並且只在涉及款項的問題上使用這些姓名。"
+      }
+    },
+    {
+      "key": "allergens",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "EU",
+        "GB"
+      ],
+      "where": [
+        "setting:menu_items.description"
+      ],
+      "title": {
+        "en-US": "Allergens in your food",
+        "de-DE": "Allergene in Ihren Speisen",
+        "fr-FR": "Les allergènes dans vos plats",
+        "da-DK": "Allergener i din mad",
+        "cs-CZ": "Alergeny ve vašich jídlech",
+        "ar-EG": "مسببات الحساسية في طعامك",
+        "zh-CN": "食物中的过敏原",
+        "zh-TW": "食物中的過敏原"
+      },
+      "does": {
+        "en-US": "The app has no field of its own for allergens. What you write into an item's description is for your team; guests see no menu here.",
+        "de-DE": "Ein eigenes Feld für Allergene hat die App nicht. Was Sie in die Beschreibung eines Artikels schreiben, ist für Ihr Team; Gäste sehen hier keine Karte.",
+        "fr-FR": "L’application n’a pas de champ pour les allergènes. Ce que vous écrivez dans la description d’un article est pour votre équipe ; les clients ne voient pas de carte ici.",
+        "da-DK": "Appen har ikke et felt til allergener. Det, du skriver i en vares beskrivelse, er til dit personale; gæster ser ingen menu her.",
+        "cs-CZ": "Aplikace nemá vlastní pole pro alergeny. Co napíšete do popisu položky, je pro vaše lidi; hosté tu žádný jídelní lístek nevidí.",
+        "ar-EG": "لا يوجد في التطبيق حقل خاص بمسببات الحساسية. وما تكتبه في وصف الصنف هو لفريقك، ولا يرى الضيوف قائمة هنا.",
+        "zh-CN": "应用没有专门的过敏原字段。您在商品说明中填写的内容供团队查看，客人在这里看不到菜单。",
+        "zh-TW": "應用程式沒有專門的過敏原欄位。您在品項說明中填寫的內容供團隊查看，客人在這裡看不到菜單。"
+      },
+      "why": {
+        "en-US": "Guests must be able to learn which of the 14 allergens are in each dish. In the United Kingdom that is in writing, or in person with a sign that says so. Germany also allows word of mouth only with a sign and a written list behind it.",
+        "de-DE": "Gäste müssen erfahren können, welche der 14 Allergene in jedem Gericht sind. Im Vereinigten Königreich geht das schriftlich oder mündlich mit einem Hinweisschild. Auch in Deutschland genügt die mündliche Auskunft nur mit Hinweisschild und einer schriftlichen Liste dahinter.",
+        "fr-FR": "Le client doit pouvoir savoir lesquels des 14 allergènes se trouvent dans chaque plat. Au Royaume-Uni, c’est par écrit, ou de vive voix avec une affiche qui le dit. L’Allemagne aussi n’admet l’information orale qu’avec une affiche et une liste écrite à l’appui.",
+        "da-DK": "Gæster skal kunne få at vide, hvilke af de 14 allergener der er i hver ret. I Storbritannien skriftligt eller mundtligt med et skilt, der siger det. Tyskland tillader også kun mundtlig besked med et skilt og en skriftlig liste bag.",
+        "cs-CZ": "Host musí mít možnost zjistit, které ze 14 alergenů jsou v každém jídle. Ve Spojeném království písemně, nebo ústně s cedulí, která na to upozorní. I Německo připouští ústní informaci jen s cedulí a písemným seznamem v pozadí.",
+        "ar-EG": "يجب أن يستطيع الضيوف معرفة أي من مسببات الحساسية الـ14 موجود في كل طبق. ففي المملكة المتحدة يكون ذلك كتابةً، أو شفهيًا مع لافتة تذكر ذلك. ولا تسمح ألمانيا أيضًا بالإجابة الشفهية إلا مع لافتة وقائمة مكتوبة خلفها.",
+        "zh-CN": "客人必须能够了解每道菜含有 14 种过敏原中的哪些。在英国，可以书面提供，也可以口头告知并配有告示。德国同样只在有告示和书面清单的情况下允许口头告知。",
+        "zh-TW": "客人必須能夠了解每道菜含有 14 種過敏原中的哪些。在英國，可以書面提供，也可以口頭告知並配有告示。德國同樣只在有告示和書面清單的情況下允許口頭告知。"
+      },
+      "choice": {
+        "en-US": "A till is the wrong place to promise that a dish is safe, so we left it out. Keep a list for every dish, up to date, where your team and your guests can read it.",
+        "de-DE": "Eine Kasse ist der falsche Ort für das Versprechen, dass ein Gericht unbedenklich ist, deshalb fehlt es hier. Führen Sie für jedes Gericht eine aktuelle Liste, die Ihr Team und Ihre Gäste lesen können.",
+        "fr-FR": "Une caisse n’est pas l’endroit où promettre qu’un plat est sans danger, nous l’avons donc laissé de côté. Tenez pour chaque plat une liste à jour, que votre équipe et vos clients peuvent lire.",
+        "da-DK": "En kasse er det forkerte sted at love, at en ret er sikker, så vi udelod det. Hav en opdateret liste for hver ret, som dit personale og dine gæster kan læse.",
+        "cs-CZ": "Pokladna není místo, kde slibovat, že je jídlo bezpečné, proto jsme to vynechali. Veďte ke každému jídlu aktuální seznam, který si mohou přečíst vaši lidé i hosté.",
+        "ar-EG": "الصندوق ليس المكان المناسب للوعد بأن الطبق آمن، لذلك تركنا ذلك. احتفظ لكل طبق بقائمة محدّثة يستطيع فريقك وضيوفك قراءتها.",
+        "zh-CN": "收银台不适合用来承诺某道菜是安全的，所以我们没有加入。请为每道菜准备一份最新清单，让团队和客人都能查看。",
+        "zh-TW": "收銀台不適合用來承諾某道菜是安全的，所以我們沒有加入。請為每道菜準備一份最新清單，讓團隊和客人都能查看。"
+      }
+    },
+    {
+      "key": "health-notes",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "words:customer:guest.requestsHint",
+        "setting:reservations.guest_request",
+        "setting:reservations.staff_note"
+      ],
+      "title": {
+        "en-US": "Notes about a guest",
+        "de-DE": "Notizen über einen Gast",
+        "fr-FR": "Les notes sur un client",
+        "da-DK": "Noter om en gæst",
+        "cs-CZ": "Poznámky o hostovi",
+        "ar-EG": "ملاحظات عن الضيف",
+        "zh-CN": "关于客人的备注",
+        "zh-TW": "關於客人的備註"
+      },
+      "does": {
+        "en-US": "Guests can write a wish when they book a table, and your team can write a note. An allergy may end up there. Both stay with the booking until somebody deletes them.",
+        "de-DE": "Gäste können beim Reservieren einen Wunsch schreiben, und Ihr Team kann eine Notiz machen. Dort kann auch eine Allergie landen. Beides bleibt bei der Reservierung, bis jemand es löscht.",
+        "fr-FR": "Les clients peuvent écrire un souhait en réservant, et votre équipe une note. Une allergie peut s’y retrouver. Les deux restent avec la réservation jusqu’à ce que quelqu’un les efface.",
+        "da-DK": "Gæster kan skrive et ønske, når de bestiller bord, og dit personale kan skrive en note. Der kan en allergi havne. Begge dele bliver på reservationen, til nogen sletter dem.",
+        "cs-CZ": "Hosté mohou při rezervaci napsat přání a vaši lidé poznámku. Může se tam objevit alergie. Obojí zůstává u rezervace, dokud to někdo nesmaže.",
+        "ar-EG": "يمكن للضيوف كتابة طلب عند حجز طاولة، ويمكن لفريقك كتابة ملاحظة. وقد ترد فيهما حساسية ما. ويبقى الاثنان مع الحجز حتى يحذفهما أحد.",
+        "zh-CN": "客人订桌时可以填写要求，您的团队也可以写备注，其中可能出现过敏信息。两者都会随预订保留，直到有人删除。",
+        "zh-TW": "客人訂桌時可以填寫要求，您的團隊也可以寫備註，其中可能出現過敏資訊。兩者都會隨訂位保留，直到有人刪除。"
+      },
+      "why": {
+        "en-US": "Health is specially protected. In the EU you usually need an express yes to keep it, and only as long as you need it.",
+        "de-DE": "Gesundheit ist besonders geschützt. In der EU brauchen Sie in der Regel ein ausdrückliches Ja, um so etwas aufzuheben, und nur so lange wie nötig.",
+        "fr-FR": "La santé est spécialement protégée. Dans l’UE, il faut en général un oui exprès pour la conserver, et seulement le temps nécessaire.",
+        "da-DK": "Helbred er særligt beskyttet. I EU skal du som regel have et udtrykkeligt ja for at gemme det, og kun så længe det er nødvendigt.",
+        "cs-CZ": "Zdraví je zvlášť chráněné. V EU obvykle potřebujete výslovný souhlas, abyste to uchovali, a jen po nezbytnou dobu.",
+        "ar-EG": "الصحة محمية حماية خاصة. وفي الاتحاد الأوروبي تحتاج عادة إلى موافقة صريحة للاحتفاظ بها، وبقدر ما يلزم فقط.",
+        "zh-CN": "健康信息受到特别保护。在欧盟，保存此类信息通常需要明确同意，且只能保存必要的时间。",
+        "zh-TW": "健康資訊受到特別保護。在歐盟，保存此類資訊通常需要明確同意，且只能保存必要的時間。"
+      },
+      "choice": {
+        "en-US": "The page gives a high chair or a quiet corner as examples and never asks about health. Talk about an allergy at the table instead of storing it, and delete such a note after the visit.",
+        "de-DE": "Die Seite nennt Kinderstuhl oder ruhige Ecke als Beispiele und fragt nie nach der Gesundheit. Sprechen Sie über eine Allergie am Tisch, statt sie zu speichern, und löschen Sie solche Notizen nach dem Besuch.",
+        "fr-FR": "La page donne en exemple une chaise haute ou un coin calme et ne pose jamais de question sur la santé. Parlez d’une allergie à table plutôt que de l’enregistrer, et effacez une telle note après la visite.",
+        "da-DK": "Siden nævner en høj stol eller et roligt hjørne som eksempler og spørger aldrig om helbred. Tal om en allergi ved bordet i stedet for at gemme den, og slet sådan en note efter besøget.",
+        "cs-CZ": "Stránka uvádí jako příklad dětskou židličku nebo klidný kout a na zdraví se nikdy neptá. O alergii mluvte u stolu, místo abyste ji ukládali, a takovou poznámku po návštěvě smažte.",
+        "ar-EG": "تذكر الصفحة كرسي الأطفال أو الركن الهادئ كمثال ولا تسأل أبدًا عن الصحة. تحدّث عن الحساسية على الطاولة بدلًا من حفظها، واحذف مثل هذه الملاحظة بعد الزيارة.",
+        "zh-CN": "页面以儿童座椅或安静角落为例，从不询问健康情况。请在餐桌旁当面谈过敏问题，而不要保存下来，并在用餐后删除此类备注。",
+        "zh-TW": "頁面以兒童座椅或安靜角落為例，從不詢問健康情況。請在餐桌旁當面談過敏問題，而不要保存下來，並在用餐後刪除此類備註。"
+      }
+    },
+    {
+      "key": "points-terms",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "words:shared:points.termsText"
+      ],
+      "title": {
+        "en-US": "The terms of your customers' points",
+        "de-DE": "Die Bedingungen für Kundenpunkte",
+        "fr-FR": "Les conditions des points de vos clients",
+        "da-DK": "Vilkår for dine kunders point",
+        "cs-CZ": "Podmínky bodů pro zákazníky",
+        "ar-EG": "شروط نقاط عملائك",
+        "zh-CN": "顾客积分的条款",
+        "zh-TW": "顧客點數的條款"
+      },
+      "does": {
+        "en-US": "When you move your guests' points to Offers, the app puts in a short text as their terms. It says that points end after three years, that a refund takes its points back, and that guests can leave at any time.",
+        "de-DE": "Wenn Sie die Punkte Ihrer Gäste zu den Angeboten umziehen, trägt die App dort einen kurzen Text als Bedingungen ein. Er sagt, dass Punkte nach drei Jahren enden, dass eine Erstattung ihre Punkte zurücknimmt und dass Gäste jederzeit gehen können.",
+        "fr-FR": "Quand vous transférez les points de vos clients vers les offres, l’application y met un court texte comme conditions. Il dit que les points expirent après trois ans, qu’un remboursement reprend ses points et que le client peut partir à tout moment.",
+        "da-DK": "Når du flytter dine gæsters point til tilbud, indsætter appen en kort tekst som vilkår. Den siger, at point udløber efter tre år, at en refusion tager sine point tilbage, og at gæster kan melde sig ud når som helst.",
+        "cs-CZ": "Když přesunete body hostů do nabídek, aplikace tam vloží krátký text jako podmínky. Říká, že body končí po třech letech, že vrácení peněz si své body vezme zpět a že host může kdykoli odejít.",
+        "ar-EG": "عند نقل نقاط ضيوفك إلى العروض، يضع التطبيق نصًا قصيرًا كشروط لها. ويقول إن النقاط تنتهي بعد ثلاث سنوات، وإن الاسترداد يستعيد نقاطه، وإن الضيف يستطيع المغادرة في أي وقت.",
+        "zh-CN": "将客人的积分转到优惠功能时，应用会填入一段简短文字作为条款：积分三年后失效，退款会收回相应积分，客人可以随时退出。",
+        "zh-TW": "將客人的點數轉到優惠功能時，應用程式會填入一段簡短文字作為條款：點數三年後失效，退款會收回相應點數，客人可以隨時退出。"
+      },
+      "why": {
+        "en-US": "People collect points because of what you promised. Terms that let you take points away or lower their worth as you like may not hold.",
+        "de-DE": "Die Leute sammeln Punkte wegen dessen, was Sie versprochen haben. Bedingungen, nach denen Sie Punkte beliebig streichen oder entwerten dürfen, können unwirksam sein.",
+        "fr-FR": "Les gens gagnent des points à cause de ce que vous avez promis. Des conditions qui vous laissent les retirer ou les dévaluer à votre gré peuvent ne pas être valables.",
+        "da-DK": "Folk samler point på grund af det, du har lovet. Vilkår, der lader dig fjerne point eller sænke deres værdi, som du vil, gælder måske ikke.",
+        "cs-CZ": "Lidé sbírají body kvůli tomu, co jste slíbili. Podmínky, podle nichž můžete body libovolně rušit nebo znehodnotit, nemusí platit.",
+        "ar-EG": "يجمع الناس النقاط بسبب ما وعدتهم به. وقد لا تصح شروط تتيح لك سحب النقاط أو خفض قيمتها كما تشاء.",
+        "zh-CN": "人们是因为您的承诺才积累积分。允许您随意取消积分或降低其价值的条款可能无效。",
+        "zh-TW": "人們是因為您的承諾才累積點數。允許您隨意取消點數或降低其價值的條款可能無效。"
+      },
+      "choice": {
+        "en-US": "We chose a long time and plain words, so that nobody feels tricked. Read the text, change it in Offers if you do it differently, and add what happens if you stop the program.",
+        "de-DE": "Wir haben eine lange Frist und einfache Worte gewählt, damit sich niemand getäuscht fühlt. Lesen Sie den Text, ändern Sie ihn bei den Angeboten, wenn Sie es anders machen, und ergänzen Sie, was beim Ende des Programms geschieht.",
+        "fr-FR": "Nous avons choisi une longue durée et des mots simples, pour que personne ne se sente trompé. Lisez le texte, modifiez-le dans les offres si vous faites autrement, et ajoutez ce qui se passe si vous arrêtez le programme.",
+        "da-DK": "Vi valgte en lang frist og enkle ord, så ingen føler sig snydt. Læs teksten, ret den under tilbud, hvis du gør det anderledes, og tilføj, hvad der sker, hvis du stopper programmet.",
+        "cs-CZ": "Zvolili jsme dlouhou dobu a prostá slova, aby se nikdo necítil oklamaný. Text si přečtěte, pokud to děláte jinak, upravte ho v nabídkách a doplňte, co se stane, když program skončíte.",
+        "ar-EG": "اخترنا مدة طويلة وكلمات بسيطة حتى لا يشعر أحد بأنه خُدع. اقرأ النص، وغيّره في العروض إن كنت تعمل بطريقة أخرى، وأضف ما يحدث إذا أوقفت البرنامج.",
+        "zh-CN": "我们选择了较长的期限和简明的文字，以免有人觉得受骗。请阅读这段文字，如果您的做法不同，请在优惠功能中修改，并补充停止该计划时会怎样。",
+        "zh-TW": "我們選擇了較長的期限和簡明的文字，以免有人覺得受騙。請閱讀這段文字，如果您的做法不同，請在優惠功能中修改，並補充停止該計畫時會怎樣。"
+      }
+    },
+    {
+      "key": "gift-card-end",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "US"
+      ],
+      "title": {
+        "en-US": "How long a gift card is good for",
+        "de-DE": "Wie lange eine Geschenkkarte gilt",
+        "fr-FR": "La durée de validité d’une carte cadeau",
+        "da-DK": "Hvor længe et gavekort gælder",
+        "cs-CZ": "Jak dlouho platí dárková karta",
+        "ar-EG": "مدة صلاحية بطاقة الهدايا",
+        "zh-CN": "礼品卡的有效期",
+        "zh-TW": "禮物卡的有效期"
+      },
+      "does": {
+        "en-US": "A gift card has no end unless you set one in Offers & gift cards. The app never pays out what is left on it.",
+        "de-DE": "Eine Geschenkkarte läuft nicht ab, außer Sie legen es in „Angebote & Geschenkkarten“ fest. Ein Restguthaben zahlt die App nie aus.",
+        "fr-FR": "Une carte cadeau n’expire pas, sauf si vous fixez une fin dans « Offres et cartes cadeaux ». L’application ne rembourse jamais le solde.",
+        "da-DK": "Et gavekort udløber ikke, medmindre du sætter en slutdato i “Tilbud og gavekort”. Appen udbetaler aldrig en rest.",
+        "cs-CZ": "Dárková karta nekončí, pokud konec nenastavíte v doplňku „Nabídky a dárkové karty“. Zbytek na ní aplikace nikdy nevyplácí.",
+        "ar-EG": "لا تنتهي بطاقة الهدايا إلا إذا حددت نهاية لها في «العروض وبطاقات الهدايا». ولا يدفع التطبيق المتبقي فيها نقدًا أبدًا.",
+        "zh-CN": "除非您在“优惠与礼品卡”中设置期限，礼品卡不会过期。应用从不兑付卡内余额。",
+        "zh-TW": "除非您在「優惠與禮品卡」中設定期限，禮物卡不會過期。應用程式從不兌付卡內餘額。"
+      },
+      "why": {
+        "en-US": "Federal law lets a card end after five years at the earliest, and some states are stricter. In California a buyer can ask for the rest in cash once it is below 15 dollars.",
+        "de-DE": "Nach Bundesrecht der USA darf eine Karte frühestens nach fünf Jahren enden, und manche Staaten sind strenger. In Kalifornien kann man sich den Rest auszahlen lassen, sobald er unter 15 Dollar liegt.",
+        "fr-FR": "La loi fédérale permet la fin d’une carte après cinq ans au plus tôt, et certains États sont plus stricts. En Californie, on peut demander le solde en espèces dès qu’il passe sous 15 dollars.",
+        "da-DK": "Føderal lov lader tidligst et kort udløbe efter fem år, og nogle delstater er strengere. I Californien kan man få resten udbetalt, når den er under 15 dollars.",
+        "cs-CZ": "Federální zákon dovoluje konec karty nejdříve po pěti letech a některé státy jsou přísnější. V Kalifornii lze žádat o vyplacení zbytku, jakmile klesne pod 15 dolarů.",
+        "ar-EG": "يسمح القانون الفيدرالي بانتهاء البطاقة بعد خمس سنوات على الأقل، وبعض الولايات أشد. وفي كاليفورنيا يمكن طلب المتبقي نقدًا متى قل عن 15 دولارًا.",
+        "zh-CN": "联邦法律规定礼品卡最早五年后才能过期，有些州更严格。在加利福尼亚州，余额低于 15 美元时可要求兑付现金。",
+        "zh-TW": "聯邦法律規定禮物卡最早五年後才能過期，有些州更嚴格。在加州，餘額低於 15 美元時可要求兌付現金。"
+      },
+      "choice": {
+        "en-US": "No end is the safest, so that is how it starts. If somebody asks for a small rest in cash, pay it yourself and take it off the card.",
+        "de-DE": "Kein Ablauf ist am sichersten, deshalb ist es so voreingestellt. Möchte jemand einen kleinen Rest ausgezahlt haben, zahlen Sie ihn selbst aus und buchen ihn von der Karte ab.",
+        "fr-FR": "Sans fin, c’est le plus sûr, et c’est le réglage de départ. Si quelqu’un demande un petit solde en espèces, versez-le vous-même et retirez-le de la carte.",
+        "da-DK": "Ingen slutdato er det sikreste, så sådan starter det. Beder nogen om en lille rest i kontanter, så udbetal den selv, og træk den fra kortet.",
+        "cs-CZ": "Bez konce je to nejbezpečnější, proto je to tak nastavené. Když někdo chce malý zbytek v hotovosti, vyplaťte ho sami a odečtěte ho z karty.",
+        "ar-EG": "عدم وجود نهاية هو الأكثر أمانًا، ولذلك هو الإعداد الأول. وإذا طلب أحد مبلغًا صغيرًا متبقيًا نقدًا، فادفعه بنفسك واخصمه من البطاقة.",
+        "zh-CN": "不设期限最稳妥，因此这是初始设置。如果有人要求兑付小额余额，请您自行支付并从卡中扣除。",
+        "zh-TW": "不設期限最穩妥，因此這是初始設定。如果有人要求兌付小額餘額，請您自行支付並從卡中扣除。"
+      }
+    },
+    {
+      "key": "privacy-text",
+      "rev": 1,
+      "ask": "lawyer",
+      "where": [
+        "legal:privacy",
+        "words:customer:guest.privacyLine"
+      ],
+      "title": {
+        "en-US": "Your privacy page",
+        "de-DE": "Ihre Datenschutzerklärung",
+        "fr-FR": "Votre page de confidentialité",
+        "da-DK": "Din side om privatliv",
+        "cs-CZ": "Vaše stránka o soukromí",
+        "ar-EG": "صفحة الخصوصية لديك",
+        "zh-CN": "您的隐私页面",
+        "zh-TW": "您的隱私頁面"
+      },
+      "does": {
+        "en-US": "You write it. The app stores who booked a table, with phone and e-mail, your members and their points, the addresses receipts were sent to, and your team's hours.",
+        "de-DE": "Sie schreiben sie. Die App speichert, wer einen Tisch reserviert hat, mit Telefon und E-Mail, Ihre Mitglieder und deren Punkte, die Adressen, an die Belege gingen, und die Stunden Ihres Teams.",
+        "fr-FR": "C’est vous qui l’écrivez. L’application enregistre qui a réservé une table, avec téléphone et e-mail, vos membres et leurs points, les adresses où des tickets ont été envoyés et les heures de votre équipe.",
+        "da-DK": "Du skriver den. Appen gemmer, hvem der bestilte bord, med telefon og e-mail, dine medlemmer og deres point, de adresser, bonner blev sendt til, og dit personales timer.",
+        "cs-CZ": "Píšete ji vy. Aplikace ukládá, kdo si rezervoval stůl, s telefonem a e-mailem, vaše členy a jejich body, adresy, kam šly účtenky, a hodiny vašich lidí.",
+        "ar-EG": "أنت من يكتبها. يحفظ التطبيق من حجز طاولة مع هاتفه وبريده الإلكتروني، وأعضاءك ونقاطهم، والعناوين التي أُرسلت إليها الإيصالات، وساعات فريقك.",
+        "zh-CN": "由您撰写。应用会保存订桌客人的电话和电子邮件、您的会员及其积分、收据发送的地址，以及团队的工时。",
+        "zh-TW": "由您撰寫。應用程式會保存訂桌客人的電話和電子郵件、您的會員及其點數、收據寄送的地址，以及團隊的工時。"
+      },
+      "why": {
+        "en-US": "Only you know which hosting, e-mail, text and payment services you use, where they are, and what else you collect.",
+        "de-DE": "Nur Sie wissen, welche Dienste für Hosting, E-Mail, SMS und Zahlung Sie nutzen, wo sie sitzen und was Sie sonst noch erheben.",
+        "fr-FR": "Vous seul savez quels services d’hébergement, d’e-mail, de SMS et de paiement vous utilisez, où ils se trouvent et ce que vous collectez encore.",
+        "da-DK": "Kun du ved, hvilke tjenester til hosting, e-mail, sms og betaling du bruger, hvor de ligger, og hvad du ellers indsamler.",
+        "cs-CZ": "Jen vy víte, které služby pro hosting, e-mail, SMS a platby používáte, kde sídlí a co ještě sbíráte.",
+        "ar-EG": "أنت وحدك تعرف خدمات الاستضافة والبريد والرسائل والدفع التي تستخدمها، وأين تقع، وماذا تجمع غير ذلك.",
+        "zh-CN": "只有您知道自己使用哪些托管、电子邮件、短信和支付服务，它们在哪里，以及您还收集哪些信息。",
+        "zh-TW": "只有您知道自己使用哪些託管、電子郵件、簡訊和支付服務，它們在哪裡，以及您還收集哪些資訊。"
+      },
+      "choice": {
+        "en-US": "The app brings no finished text. Name each service, what it gets and how long you keep things. Nothing is deleted by itself, so decide when old bookings go.",
+        "de-DE": "Einen fertigen Text bringt die App nicht mit. Nennen Sie jeden Dienst, was er bekommt und wie lange Sie etwas aufbewahren. Von selbst wird nichts gelöscht, also legen Sie fest, wann alte Reservierungen verschwinden.",
+        "fr-FR": "L’application n’apporte pas de texte tout fait. Nommez chaque service, ce qu’il reçoit et combien de temps vous gardez les choses. Rien ne s’efface tout seul : décidez quand supprimer les anciennes réservations.",
+        "da-DK": "Appen har ingen færdig tekst med. Nævn hver tjeneste, hvad den får, og hvor længe du gemmer ting. Intet slettes af sig selv, så bestem, hvornår gamle reservationer skal væk.",
+        "cs-CZ": "Hotový text aplikace nemá. Uveďte každou službu, co dostává a jak dlouho věci uchováváte. Samo se nic nesmaže, a tak určete, kdy staré rezervace zmizí.",
+        "ar-EG": "لا يأتي التطبيق بنص جاهز. اذكر كل خدمة وما تحصل عليه ومدة احتفاظك بالبيانات. لا يُحذف شيء من تلقاء نفسه، لذلك قرّر متى تُحذف الحجوزات القديمة.",
+        "zh-CN": "应用不提供现成的文本。请写明每项服务、它获得的信息以及您的保存期限。任何内容都不会自动删除，因此请决定何时清除旧预订。",
+        "zh-TW": "應用程式不提供現成的文字。請寫明每項服務、它獲得的資訊以及您的保存期限。任何內容都不會自動刪除，因此請決定何時清除舊訂位。"
+      }
+    },
+    {
+      "key": "legal-notice",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "DE"
+      ],
+      "where": [
+        "legal:legal_notice"
+      ],
+      "title": {
+        "en-US": "Your legal notice (Impressum)",
+        "de-DE": "Ihr Impressum",
+        "fr-FR": "Vos mentions légales (Impressum)",
+        "da-DK": "Dine juridiske oplysninger (Impressum)",
+        "cs-CZ": "Vaše právní údaje (Impressum)",
+        "ar-EG": "البيانات القانونية لديك (Impressum)",
+        "zh-CN": "您的法律声明（Impressum）",
+        "zh-TW": "您的法律聲明（Impressum）"
+      },
+      "does": {
+        "en-US": "You write it. Once it is there, every page your guests open links to it at the bottom.",
+        "de-DE": "Sie schreiben es. Sobald es da ist, verlinkt es jede Seite, die Ihre Gäste öffnen, ganz unten.",
+        "fr-FR": "C’est vous qui les écrivez. Dès qu’elles existent, chaque page ouverte par vos clients y renvoie en bas.",
+        "da-DK": "Du skriver dem. Når de er der, linker hver side, dine gæster åbner, til dem nederst.",
+        "cs-CZ": "Píšete je vy. Jakmile existují, odkazuje na ně dole každá stránka, kterou hosté otevřou.",
+        "ar-EG": "أنت من يكتبها. وما إن توجد حتى تحمل كل صفحة يفتحها ضيوفك رابطًا إليها في أسفلها.",
+        "zh-CN": "由您撰写。写好后，客人打开的每个页面底部都会有链接。",
+        "zh-TW": "由您撰寫。寫好後，客人打開的每個頁面底部都會有連結。"
+      },
+      "why": {
+        "en-US": "What belongs in it depends on your legal form: who represents the company, its register number, its VAT ID, and a fast way to reach you.",
+        "de-DE": "Was hineingehört, hängt von Ihrer Rechtsform ab: wer das Unternehmen vertritt, die Registernummer, die Umsatzsteuer-ID und ein schneller Weg, Sie zu erreichen.",
+        "fr-FR": "Leur contenu dépend de votre forme juridique : qui représente la société, son numéro de registre, son numéro de TVA et un moyen rapide de vous joindre.",
+        "da-DK": "Hvad der skal stå, afhænger af din virksomhedsform: hvem der tegner selskabet, registernummeret, momsnummeret og en hurtig måde at få fat i dig på.",
+        "cs-CZ": "Co do nich patří, závisí na právní formě: kdo firmu zastupuje, číslo v rejstříku, DIČ a rychlý způsob, jak vás zastihnout.",
+        "ar-EG": "يتوقف محتواها على شكلك القانوني: من يمثل الشركة ورقم السجل ورقم ضريبة القيمة المضافة وطريقة سريعة للتواصل معك.",
+        "zh-CN": "应包含的内容取决于您的法律形式：公司代表人、登记号、增值税号，以及能迅速联系到您的方式。",
+        "zh-TW": "應包含的內容取決於您的法律形式：公司代表人、登記號、增值稅號，以及能迅速聯絡到您的方式。"
+      },
+      "choice": {
+        "en-US": "The app fills in nothing for you; “Guest pages” on the till lists what is still missing. Never print your tax number (Steuernummer).",
+        "de-DE": "Die App füllt nichts für Sie aus; unter „Gästeseiten“ an der Kasse steht, was noch fehlt. Nennen Sie nie Ihre Steuernummer.",
+        "fr-FR": "L’application ne remplit rien à votre place ; « Pages clients » à la caisse liste ce qui manque encore. N’indiquez jamais votre numéro fiscal (Steuernummer).",
+        "da-DK": "Appen udfylder intet for dig; „Gæstesider“ på kassen viser, hvad der mangler. Skriv aldrig dit skattenummer (Steuernummer).",
+        "cs-CZ": "Aplikace za vás nic nevyplní; co ještě chybí, ukáže na pokladně obrazovka „Stránky pro hosty“. Nikdy neuvádějte své daňové číslo (Steuernummer).",
+        "ar-EG": "لا يملأ التطبيق شيئًا نيابة عنك، وتعرض شاشة «صفحات الضيوف» على الصندوق ما ينقص. لا تذكر أبدًا رقمك الضريبي (Steuernummer).",
+        "zh-CN": "应用不会替您填写；收银台的“客人页面”会列出还缺什么。切勿公开您的税号（Steuernummer）。",
+        "zh-TW": "應用程式不會替您填寫；收銀台的「客人頁面」會列出還缺什麼。切勿公開您的稅號（Steuernummer）。"
+      }
+    },
+    {
+      "key": "accessibility",
+      "rev": 1,
+      "ask": "lawyer",
+      "countries": [
+        "EU"
+      ],
+      "where": [
+        "legal:legal_notice"
+      ],
+      "title": {
+        "en-US": "Whether everybody can use your guests' pages",
+        "de-DE": "Ob alle Ihre Gästeseiten nutzen können",
+        "fr-FR": "Si tout le monde peut utiliser vos pages clients",
+        "da-DK": "Om alle kan bruge dine gæstesider",
+        "cs-CZ": "Zda vaše stránky pro hosty může používat každý",
+        "ar-EG": "هل يستطيع الجميع استخدام صفحات ضيوفك",
+        "zh-CN": "是否人人都能使用您的客人页面",
+        "zh-TW": "是否人人都能使用您的客人頁面"
+      },
+      "does": {
+        "en-US": "Our tests check the pages for booking a table for common barriers. There is no page of its own for an accessibility statement.",
+        "de-DE": "Unsere Tests prüfen die Seiten für Tischreservierungen auf häufige Hürden. Eine eigene Seite für eine Erklärung zur Barrierefreiheit gibt es nicht.",
+        "fr-FR": "Nos tests vérifient les obstacles courants sur les pages de réservation. Il n’y a pas de page à part pour une déclaration d’accessibilité.",
+        "da-DK": "Vores test tjekker siderne til bordbestilling for almindelige barrierer. Der er ingen særskilt side til en tilgængelighedserklæring.",
+        "cs-CZ": "Naše testy kontrolují běžné překážky na stránkách pro rezervaci stolu. Samostatná stránka pro prohlášení o přístupnosti tu není.",
+        "ar-EG": "تفحص اختباراتنا صفحات حجز الطاولات بحثًا عن العوائق الشائعة. ولا توجد صفحة خاصة لبيان إمكانية الوصول.",
+        "zh-CN": "我们的测试会检查订桌页面的常见障碍。没有单独的无障碍声明页面。",
+        "zh-TW": "我們的測試會檢查訂桌頁面的常見障礙。沒有單獨的無障礙聲明頁面。"
+      },
+      "why": {
+        "en-US": "The EU's rules hold for selling online, but not for services of the smallest businesses: fewer than ten people and at most two million euros a year.",
+        "de-DE": "Die EU-Regeln gelten für den Verkauf im Netz, aber nicht für Dienstleistungen der kleinsten Betriebe: unter zehn Beschäftigte und höchstens zwei Millionen Euro im Jahr.",
+        "fr-FR": "Les règles de l'UE valent pour la vente en ligne, mais pas pour les services des plus petites entreprises : moins de dix personnes et deux millions d'euros par an au plus.",
+        "da-DK": "EU's regler gælder for salg på nettet, men ikke for tjenester fra de mindste virksomheder: under ti ansatte og højst to millioner euro om året.",
+        "cs-CZ": "Pravidla EU platí pro prodej online, ne však pro služby nejmenších firem: méně než deset lidí a nejvýš dva miliony eur ročně.",
+        "ar-EG": "تنطبق قواعد الاتحاد الأوروبي على البيع عبر الإنترنت، لكن لا تنطبق على خدمات أصغر المنشآت: أقل من عشرة أشخاص ومليوني يورو سنويًا على الأكثر.",
+        "zh-CN": "欧盟规则适用于在线销售，但不适用于最小企业的服务：员工少于十人，且年营业额不超过两百万欧元。",
+        "zh-TW": "歐盟規則適用於線上銷售，但不適用於最小企業的服務：員工少於十人，且年營業額不超過兩百萬歐元。"
+      },
+      "choice": {
+        "en-US": "If the rules hold for you, put the statement on your own website. Whether booking a table without paying counts as selling online is open, so ask if your business is larger.",
+        "de-DE": "Gelten die Regeln für Sie, stellen Sie die Erklärung auf Ihre eigene Website. Ob eine Tischreservierung ohne Zahlung als Verkauf im Netz zählt, ist offen. Fragen Sie also, wenn Ihr Betrieb größer ist.",
+        "fr-FR": "Si les règles vous concernent, publiez la déclaration sur votre propre site. On ne sait pas encore si réserver une table sans payer compte comme une vente en ligne ; renseignez-vous si votre entreprise est plus grande.",
+        "da-DK": "Gælder reglerne for dig, så læg erklæringen på dit eget websted. Om en bordbestilling uden betaling tæller som salg på nettet, er uafklaret, så spørg, hvis din virksomhed er større.",
+        "cs-CZ": "Platí-li pro vás pravidla, dejte prohlášení na vlastní web. Zda se rezervace stolu bez placení počítá jako prodej online, není jasné, proto se u většího podniku zeptejte.",
+        "ar-EG": "إذا كانت القواعد تسري عليك، فضع البيان على موقعك. ولم يُحسم بعد هل يُعدّ حجز طاولة دون دفع بيعًا عبر الإنترنت، لذلك اسأل إن كان نشاطك أكبر.",
+        "zh-CN": "如果这些规定适用于您，请把声明放在您自己的网站上。不付款的订桌是否算作在线销售尚无定论，因此如果您的企业规模较大，请咨询。",
+        "zh-TW": "如果這些規定適用於您，請把聲明放在您自己的網站上。不付款的訂桌是否算作線上銷售尚無定論，因此如果您的企業規模較大，請諮詢。"
+      }
+    },
+    {
+      "key": "languages",
+      "rev": 1,
+      "ask": "lawyer",
+      "title": {
+        "en-US": "The words in other languages",
+        "de-DE": "Die Texte in anderen Sprachen",
+        "fr-FR": "Les textes dans d'autres langues",
+        "da-DK": "Teksterne på andre sprog",
+        "cs-CZ": "Texty v jiných jazycích",
+        "ar-EG": "النصوص باللغات الأخرى",
+        "zh-CN": "其他语言的文字",
+        "zh-TW": "其他語言的文字"
+      },
+      "does": {
+        "en-US": "The app speaks eight languages. We wrote English and German first; the others are our translations.",
+        "de-DE": "Die App spricht acht Sprachen. Englisch und Deutsch haben wir zuerst geschrieben, die anderen sind unsere Übersetzungen.",
+        "fr-FR": "L'application parle huit langues. Nous avons d'abord écrit l'anglais et l'allemand ; les autres sont nos traductions.",
+        "da-DK": "Appen taler otte sprog. Vi skrev engelsk og tysk først; de andre er vores oversættelser.",
+        "cs-CZ": "Aplikace mluví osmi jazyky. Nejdřív jsme psali anglicky a německy; ostatní jsou naše překlady.",
+        "ar-EG": "يتحدث التطبيق ثماني لغات. كتبنا الإنجليزية والألمانية أولًا، والبقية ترجماتنا.",
+        "zh-CN": "应用支持八种语言。我们先写了英语和德语，其余为我们的译文。",
+        "zh-TW": "應用程式支援八種語言。我們先寫了英語和德語，其餘為我們的譯文。"
+      },
+      "why": {
+        "en-US": "No native speaker has checked the other words, and a legal word can mean something else in another country.",
+        "de-DE": "Die anderen Texte hat niemand geprüft, dessen Muttersprache es ist, und ein Rechtsbegriff kann in einem anderen Land etwas anderes bedeuten.",
+        "fr-FR": "Aucune personne de langue maternelle n'a vérifié les autres textes, et un terme juridique peut avoir un autre sens dans un autre pays.",
+        "da-DK": "Ingen med sproget som modersmål har tjekket de andre tekster, og et juridisk ord kan betyde noget andet i et andet land.",
+        "cs-CZ": "Ostatní texty nezkontroloval rodilý mluvčí a právní pojem může v jiné zemi znamenat něco jiného.",
+        "ar-EG": "لم يراجع النصوص الأخرى متحدث أصلي، وقد يعني المصطلح القانوني شيئًا آخر في بلد آخر.",
+        "zh-CN": "其他语言的文字未经母语人士检查，法律用语在其他国家也可能含义不同。",
+        "zh-TW": "其他語言的文字未經母語人士檢查，法律用語在其他國家也可能含義不同。"
+      },
+      "choice": {
+        "en-US": "Your own legal texts are never translated by the app. If a word is wrong, please suggest a better one.",
+        "de-DE": "Ihre eigenen Rechtstexte übersetzt die App nie. Wenn ein Wort falsch ist, schlagen Sie bitte ein besseres vor.",
+        "fr-FR": "Vos propres textes juridiques ne sont jamais traduits par l'application. Si un mot est faux, proposez-en un meilleur.",
+        "da-DK": "Appen oversætter aldrig dine egne juridiske tekster. Hvis et ord er forkert, så foreslå gerne et bedre.",
+        "cs-CZ": "Vaše vlastní právní texty aplikace nikdy nepřekládá. Je-li některé slovo špatně, navrhněte prosím lepší.",
+        "ar-EG": "لا يترجم التطبيق نصوصك القانونية أبدًا. إن كانت كلمة خاطئة، فاقترح كلمة أفضل.",
+        "zh-CN": "应用从不翻译您自己的法律文本。如有用词不当，欢迎提出更好的建议。",
+        "zh-TW": "應用程式從不翻譯您自己的法律文本。如有用詞不當，歡迎提出更好的建議。"
+      }
+    }
+  ]
+}

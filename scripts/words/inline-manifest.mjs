@@ -46,7 +46,8 @@
  * A map whose values are not all strings is not a label (an e-mail's
  * languages). The config's `skip` names places a label must never be read
  * from, by a part of their path (`textConsent`: the words a customer agrees
- * to, which a log keeps as they read them).
+ * to, which a log keeps as they read them), or as `/name` a whole block at
+ * the manifest's top, whatever else in it has that name.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -113,7 +114,7 @@ export function splitKey(english, id, place) {
 export function labelsOf(manifest, skip = []) {
   const out = [];
   const walk = (value, place) => {
-    if (skip.some((part) => place.split(/[.[\]]/).includes(part))) return;
+    if (skip.some((part) => (part.startsWith('/') ? place === part.slice(1) : place.split(/[.[\]]/).includes(part)))) return;
     if (Array.isArray(value)) {
       value.forEach((item, at) => walk(item, `${place}[${itemName(value, at)}]`));
       return;
